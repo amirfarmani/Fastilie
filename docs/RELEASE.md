@@ -1,11 +1,16 @@
-# Automated release packaging
+# Release packaging
 
-The GitHub Actions workflow at `.github/workflows/build-release.yml` builds installation ZIP archives from the tracked source files and publishes them as the GitHub release assets for **v0.6.0**.
+The current `main` branch contains the Fastilie 0.7.0 development build. It is **not published as a GitHub Release yet**.
 
-The workflow runs on pushes to `main` and can also be started manually from the Actions tab when workflow dispatch is available.
+## Validation
+The `.github/workflows/validate.yml` workflow runs on pushes and pull requests to `main`. It checks PHP syntax and JavaScript syntax.
 
-The generated archives are:
-- `Fastilie-v0.6.zip`
+## Publishing
+The `.github/workflows/build-release.yml` workflow is manual-only. It packages the current source as:
+- `Fastilie-v0.7.zip`
 - `Fastilie-latest.zip`
 
-The archive is built from the repository contents, excluding documentation, repository metadata, and the workflow itself. A successful `unzip -t` check is required before publishing.
+It publishes or updates the `v0.7.0` GitHub Release only when manually dispatched. Do not run that workflow until the installation, upload/import, and deployment flows have been fully tested.
+
+## Current release
+The latest published release remains [Fastilie v0.6.0](https://github.com/amirfarmani/Fastilie/releases/tag/v0.6.0). Its package does not include the current 0.7.0 development changes.

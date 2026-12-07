@@ -149,6 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     symbol: value => /[^A-Za-z0-9]/.test(value)
   };
 
+  const touched = new Set();
   function check() {
     const value = password.value;
     let validPassword = true;
@@ -161,16 +162,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     const tokenValid = token.value.trim().length > 0;
     const confirmValid = confirm.value.length > 0 && confirm.value === value;
-    tokenError.textContent = token.value && !tokenValid ? 'کلید راه‌اندازی را وارد کن.' : '';
-    passwordError.textContent = value && !validPassword ? 'رمز هنوز همه شرایط امنیتی را ندارد.' : '';
-    confirmError.textContent = confirm.value && !confirmValid ? 'تکرار رمز با رمز اصلی یکسان نیست.' : '';
+    tokenError.textContent = touched.has(token) && !tokenValid ? 'وارد کردن کلید راه‌اندازی الزامی است.' : '';
+    passwordError.textContent = touched.has(password) && !validPassword ? 'رمز هنوز همه شرایط امنیتی را ندارد.' : '';
+    confirmError.textContent = touched.has(confirm) && !confirmValid ? (confirm.value ? 'تکرار رمز با رمز اصلی یکسان نیست.' : 'تکرار رمز عبور الزامی است.') : '';
     submit.disabled = !(tokenValid && validPassword && confirmValid);
     return tokenValid && validPassword && confirmValid;
   }
 
   [token, password, confirm].forEach(field => {
     field.addEventListener('input', check);
-    field.addEventListener('blur', check);
+    field.addEventListener('blur', function () { touched.add(field); check(); });
   });
 
   form.addEventListener('submit', function (event) {

@@ -44,7 +44,7 @@ function fi_scan_site(string $root): array {
   if(!class_exists(DOMDocument::class))return ['ok'=>false,'error'=>'php_dom_missing','message'=>'افزونه DOM در PHP فعال نیست؛ آن را از بخش PHP Extensions هاست فعال کنید.'];
   if(!is_dir($root))return ['ok'=>false,'error'=>'site_folder_missing','message'=>'پوشه سایت پیدا نشد. ابتدا فایل HTML یا ZIP سایت را بارگذاری کنید.'];
   $items=[];$files=[];$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS));
-  foreach($it as $file){if(!$file->isFile()||strtolower($file->getExtension())!=='html')continue;$path=$file->getPathname();$rel=ltrim(str_replace('\\','/',substr($path,strlen(rtrim($root,'/')))),'/');if(preg_match('#(^|/)(fastilie|uploads|\.git|node_modules|blog)(/|$)#i',$rel))continue;$files[]=$rel;}
+  foreach($it as $file){if(!$file->isFile()||strtolower($file->getExtension())!=='html')continue;$path=$file->getPathname();$rel=ltrim(str_replace('\\','/',substr($path,strlen(rtrim($root,'/')))),'/');if(preg_match('#(^|/)(admin|api|assets|config|storage|modules|docs|fastilie|uploads|\.git|node_modules|blog|vendor)(/|$)#i',$rel))continue;$files[]=$rel;}
   sort($files);
   foreach($files as $rel){$html=(string)@file_get_contents($root.'/'.$rel);if($html==='')continue;$dom=new DOMDocument();$prev=libxml_use_internal_errors(true);$loaded=$dom->loadHTML('<?xml encoding="UTF-8">'.$html,LIBXML_NONET|LIBXML_NOWARNING|LIBXML_NOERROR);libxml_clear_errors();libxml_use_internal_errors($prev);if(!$loaded)continue;
     $xp=new DOMXPath($dom);$nodes=$xp->query('//body//*[not(self::script or self::style or self::noscript or self::svg)]');
@@ -56,5 +56,15 @@ function fi_scan_site(string $root): array {
   return ['ok'=>true,'files'=>count($files),'items'=>array_values($items),'count'=>count($items)];
 }
 function fi_dom_selector(DOMNode $node): string {
-  $parts=[];$n=$node;while($n instanceof DOMElement&&count($parts)<8){$part=strtolower($n->tagName);if($n->hasAttribute('id')){$part.='#'.preg_replace('/[^a-zA-Z0-9_-]/','',$n->getAttribute('id'));array_unshift($parts,$part);break;}if($n->parentNode){$same=0;$index=0;foreach($n->parentNode->childNodes as $sib){if($sib instanceof DOMElement&&strtolower($sib->tagName)===$part){$same++;if($sib===$n)$index=$same;}}if($same>1)$part.=':nth-of-type('.$index.')';}$parts[]=$part;$n=$n->parentNode;}return implode(' > ',array_reverse($parts));
+  $parts=[];$n=$node;
+  while($n instanceof DOMElement&&count($parts)<8){
+    $part=strtolower($n->tagName);
+    if($n->hasAttribute('id')){
+      $id=preg_replace('/[^a-zA-Z0-9_-]/','',$n->getAttribute('id'));
+      if($id!==''){$parts[]=$part.'#'.$id;break;}
+    }
+    if($n->parentNode){$same=0;$index=0;foreach($n->parentNode->childNodes as $sib){if($sib instanceof DOMElement&&strtolower($sib->tagName)===$part){$same++;if($sib===$n)$index=$same;}}if($same>1)$part.=':nth-of-type('.$index.')';}
+    array_unshift($parts,$part);$n=$n->parentNode;
+  }
+  return implode(' > ',$parts);
 }

@@ -1,7 +1,7 @@
 # راهنمای نصب Fastilie روی هاست cPanel
 
 ## پیش‌نیازها
-- PHP 8.1 یا بالاتر با افزونه‌های DOM، fileinfo و json
+- PHP 8.1 یا بالاتر با افزونه‌های DOM، mbstring، fileinfo و json
 - Apache با پشتیبانی از .htaccess
 - HTTPS فعال
 - دسترسی نوشتن PHP به پوشه‌های storage و uploads

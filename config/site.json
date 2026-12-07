@@ -1,0 +1,19 @@
+{
+  "site_name": "My Website",
+  "site_url": "https://example.com",
+  "language": "fa",
+  "direction": "rtl",
+  "fields": [
+    {"key":"site_title","label":"عنوان سایت","type":"text","group":"محتوای اصلی","max":300},
+    {"key":"hero_title","label":"تیتر اصلی","type":"text","group":"محتوای اصلی","max":500},
+    {"key":"hero_description","label":"توضیح اصلی","type":"textarea","group":"محتوای اصلی","max":5000},
+    {"key":"about_text","label":"درباره سایت","type":"textarea","group":"محتوا","max":10000},
+    {"key":"contact_email","label":"ایمیل تماس","type":"email","group":"اطلاعات تماس","max":254}
+  ],
+  "images": [
+    {"key":"hero_image","label":"تصویر اصلی","group":"تصاویر"},
+    {"key":"og_image","label":"تصویر اشتراک‌گذاری (OG)","group":"تصاویر"},
+    {"key":"favicon","label":"فاوآیکن","group":"تصاویر"}
+  ],
+  "seo": true
+}

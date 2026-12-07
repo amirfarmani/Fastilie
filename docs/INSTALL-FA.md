@@ -1,55 +1,35 @@
 # راهنمای نصب Fastilie روی هاست cPanel
 
 ## پیش‌نیازها
-- PHP نسخه 8.1 یا بالاتر
-- وب‌سرور Apache با پشتیبانی از .htaccess
-- افزونه‌های PHP با نام‌های fileinfo و json
-- گواهی SSL و دسترسی HTTPS
+- PHP 8.1 یا بالاتر با افزونه‌های DOM، fileinfo و json
+- Apache با پشتیبانی از .htaccess
+- HTTPS فعال
+- دسترسی نوشتن PHP به پوشه‌های storage و uploads
 - دیتابیس و Node.js لازم نیست.
 
-## ۱. دانلود بسته نصب
-از صفحه [آخرین انتشار Fastilie](https://github.com/amirfarmani/Fastilie/releases/latest) فایل ZIP آماده نصب را دریافت کن. برای نصب عادی، ZIP بخش Releases را دانلود کن؛ لازم نیست گزینه Code → Download ZIP را بزنی.
+## نصب
+1. از صفحه [آخرین انتشار Fastilie](https://github.com/amirfarmani/Fastilie/releases/latest) بسته ZIP را دریافت کن.
+2. در cPanel وارد File Manager شو و پوشه ریشه دامنه، معمولاً public_html، را باز کن.
+3. ZIP را مستقیماً در ریشه دامنه Extract کن؛ Fastilie را داخل پوشه‌ای مثل /fastilie نصب نکن.
+4. آدرس https://YOUR-DOMAIN/setup.php را باز کن.
+5. فایل storage/setup-token.txt را از File Manager باز کن و مقدار آن را در فرم Setup وارد کن.
+6. رمز مدیر را با حداقل ۸ کاراکتر شامل حروف بزرگ و کوچک انگلیسی، عدد و نماد بساز.
+7. پس از نصب، پنل از https://YOUR-DOMAIN/admin/ در دسترس است.
 
-## ۲. آپلود در هاست
-1. وارد cPanel شو و File Manager را باز کن.
-2. وارد public_html شو.
-3. فایل ZIP را Upload و Extract کن.
-4. مطمئن شو پوشه نهایی public_html/fastilie/ است.
-5. آدرس https://YOUR-DOMAIN/fastilie/admin/setup.php را باز کن.
+## اسکن و اتصال خودکار سایت
+1. فایل‌های سایت استاتیک HTML/CSS/JS را در ریشه دامنه قرار بده.
+2. وارد پنل و بخش «تحلیل و اتصال خودکار» شو.
+3. گزینه «اسکن و اتصال خودکار» را اجرا کن.
+4. Fastilie صفحات HTML را تحلیل می‌کند و عناصر متنی، تصاویر و لینک‌های قابل تشخیص را شناسایی می‌کند.
+5. مقادیر را در پنل ویرایش و ذخیره کن.
 
-## ۳. راه‌اندازی مدیر
-1. صفحه Setup یک کلید تصادفی مخصوص این نصب ایجاد می‌کند.
-2. در cPanel → File Manager فایل fastilie/storage/setup-token.txt را باز کن و کلید را کپی کن.
-3. کلید را در صفحه Setup وارد کن.
-4. رمز مدیر باید حداقل ۸ کاراکتر و شامل حرف بزرگ، حرف کوچک، عدد و نماد باشد.
-5. کلید راه‌اندازی پس از تکمیل نصب حذف می‌شود.
-6. وارد https://YOUR-DOMAIN/fastilie/admin/ شو.
+اتصال اولیه به data-attribute، تعریف کلید در config/site.json یا افزودن دستی client.js نیاز ندارد. اسکنر در حال حاضر صفحات HTML موجود در ریشه نصب را بررسی می‌کند؛ برای سایت‌هایی با ساختار پیچیده، عناصر تکراری یا محتوای تولیدشده با JavaScript ممکن است تطبیق کامل ممکن نباشد. اگر مورد قابل‌ویرایشی شناسایی نشود، پیام خطا نمایش داده می‌شود.
 
-رمز را در جای امن نگه دار. بازیابی ایمیلی در این نسخه وجود ندارد.
+## نکات مهم
+- اسکنر برای اعمال اتصال، تگ بارگذاری client.js را به صفحات HTML اضافه می‌کند و فایل‌های HTML را بازنویسی می‌کند؛ پیش از اولین اسکن از سایت بکاپ بگیر.
+- افزونه PHP DOM برای تحلیل HTML الزامی است. اگر فعال نباشد، پیام خطای مشخص نمایش داده می‌شود.
+- پوشه‌های storage و uploads باید قابل نوشتن باشند. از Permission 777 استفاده نکن.
+- رمز مدیر و setup token را برای کسی ارسال نکن.
 
-## ۴. دسترسی نوشتن
-پوشه‌های fastilie/storage و fastilie/uploads باید برای PHP قابل نوشتن باشند. ابتدا سطح دسترسی معمول 755 را امتحان کن. از تنظیم 777 خودداری کن.
-
-## ۵. اتصال سایت HTML
-در فایل HTML سایت، پیش از </body> اسکریپت زیر را اضافه کن:
-
-```html
-<script src="/fastilie/assets/client.js" defer></script>
-```
-
-برای اتصال متن:
-```html
-<h1 data-fastilie="hero_title">عنوان فعلی</h1>
-<p data-fastilie="hero_description">توضیح فعلی</p>
-```
-
-برای تصویر و لینک:
-```html
-<img src="/images/hero.jpg" data-fastilie-src="hero_image" alt="تصویر اصلی">
-<a href="https://example.com" data-fastilie-href="primary_link">مشاهده</a>
-```
-
-کلیدهای استفاده‌شده باید در fastilie/config/site.json تعریف شده باشند.
-
-## ۶. پشتیبان‌گیری و ارتقا
-پیش از ارتقا از fastilie/storage، fastilie/uploads و فایل‌های سایت نسخه پشتیبان بگیر. هنگام جایگزینی برنامه، پوشه‌های داده را حذف نکن.
+## پشتیبان‌گیری و ارتقا
+پیش از هر ارتقا از فایل‌های سایت، storage و uploads بکاپ بگیر. هنگام جایگزینی هسته، پوشه‌های داده را حذف نکن.

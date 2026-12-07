@@ -1,0 +1,11 @@
+{
+  "slug": "blog",
+  "name": "وبلاگ",
+  "description": "مدیریت مقاله‌ها و انتشار صفحات استاتیک وبلاگ",
+  "version": "1.0.0",
+  "fastilie_api": "1",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/blog",
+  "templates": ["templates/index.html", "templates/post.html"]
+}

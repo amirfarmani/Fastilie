@@ -34,6 +34,7 @@ jobs:
           target_commitish: main
           generate_release_notes: true
           make_latest: true
+          overwrite_files: true
           files: |
             dist/Fastilie-v0.6.zip
             dist/Fastilie-latest.zip

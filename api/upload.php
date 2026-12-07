@@ -9,6 +9,6 @@ if (!isset($types[$mime])) fi_json(['ok'=>false,'error'=>'unsupported_type'],422
 if ($mime!=='image/svg+xml' && @getimagesize($f['tmp_name'])===false) fi_json(['ok'=>false,'error'=>'invalid_image'],422);
 $ext=$types[$mime]; $name=bin2hex(random_bytes(16)).'.'.$ext; $dir=FASTILIE_ROOT.'/uploads'; if (!is_dir($dir)) mkdir($dir,0755,true);
 if (!move_uploaded_file($f['tmp_name'],$dir.'/'.$name)) fi_json(['ok'=>false,'error'=>'move_failed'],500);
-@chmod($dir.'/'.$name,0644); $url='/fastilie/uploads/'.$name;
+@chmod($dir.'/'.$name,0644); $base=rtrim(dirname(dirname((string)($_SERVER['SCRIPT_NAME']??'/api/upload.php'))),'/'); $url=$base.'/uploads/'.$name;
 $d=fi_read(); $d['images']=$d['images']??[]; $d['images'][$key]=$url; if (!fi_write($d)) { @unlink($dir.'/'.$name); fi_json(['ok'=>false,'error'=>'write_failed'],500); }
 fi_json(['ok'=>true,'url'=>$url]);

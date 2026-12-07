@@ -1,9 +1,6 @@
 name: Build Fastilie release
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -13,28 +10,24 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Build installation archives
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
-          zip -qr dist/Fastilie-v0.6.zip . \
-            -x ".git/*" ".github/*" "dist/*"
-          cp dist/Fastilie-v0.6.zip dist/Fastilie-latest.zip
-          unzip -t dist/Fastilie-v0.6.zip
-
+          zip -qr dist/Fastilie-v0.7.zip . -x ".git/*" ".github/*" "dist/*"
+          cp dist/Fastilie-v0.7.zip dist/Fastilie-latest.zip
+          unzip -t dist/Fastilie-v0.7.zip
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.0
-          name: Fastilie v0.6.0
+          tag_name: v0.7.0
+          name: Fastilie v0.7.0
           target_commitish: main
           generate_release_notes: true
           make_latest: true
           overwrite_files: true
           files: |
-            dist/Fastilie-v0.6.zip
+            dist/Fastilie-v0.7.zip
             dist/Fastilie-latest.zip

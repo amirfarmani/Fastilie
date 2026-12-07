@@ -19,7 +19,7 @@ $writeJson=static function(string $path,array $value): bool { $tmp=$path.'.'.bin
 $removeTree=static function(string $path) use (&$removeTree): void { if(!is_dir($path))return; foreach(scandir($path)?:[] as $name){if($name==='.'||$name==='..')continue;$p=$path.'/'.$name;if(is_link($p))@unlink($p);elseif(is_dir($p))$removeTree($p);else @unlink($p);} @rmdir($path); };
 $copyTree=static function(string $src,string $dst) use (&$copyTree): bool { if(!is_dir($dst)&&!@mkdir($dst,0755,true))return false; foreach(scandir($src)?:[] as $name){if($name==='.'||$name==='..')continue;$a=$src.'/'.$name;$b=$dst.'/'.$name;if(is_link($a))continue;if(is_dir($a)){if(!$copyTree($a,$b))return false;}elseif(!@copy($a,$b))return false;}return true; };
 $render=static function(array $candidate) use ($dir,$e,$removeTree,$copyTree): array {
-  $siteRoot=dirname(FASTILIE_ROOT);
+  $siteRoot=FASTILIE_ROOT;
   $target=$siteRoot.'/blog';
   if(file_exists($target)&&(!is_dir($target)||!is_file($target.'/.fastilie-generated'))) return ['ok'=>false,'error'=>'blog_path_exists'];
   $stage=$siteRoot.'/.fastilie-blog-stage-'.bin2hex(random_bytes(5));

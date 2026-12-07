@@ -16,7 +16,7 @@ Fastilie is a lightweight PHP content-management layer for static HTML, CSS, and
 ## Requirements
 - PHP 8.1+
 - Apache with `.htaccess` support
-- PHP extensions: `DOM`, `fileinfo`, and `json`
+- PHP extensions: `DOM`, `mbstring`, `fileinfo`, and `json`
 - Writable `storage` and `uploads` directories
 
 ## Installation

@@ -1,43 +1,31 @@
 # Fastilie
 
-**Version:** 0.6.0  
-**Status:** Early public release — review before production use.
+**Version:** 0.7.0  
+**Status:** Development build — validate on a backup before production use.
 
 Fastilie is a lightweight PHP content-management layer for static HTML, CSS, and JavaScript websites, designed for Linux shared hosting with Apache.
 
-## Download
-
-Get the installation package from the [Fastilie v0.6.0 release](https://github.com/amirfarmani/Fastilie/releases/tag/v0.6.0):
-- `Fastilie-v0.6.zip`
-- `Fastilie-latest.zip`
-
-## Features in this release
-
-- PHP setup and password-protected admin panel.
-- JSON-based content storage; no database or Node.js required.
-- Editable text, image, and link fields.
+## Current capabilities
+- Root-level setup at `/setup.php` and admin panel at `/admin/`.
+- JSON-based storage; no database or Node.js required.
+- Automatic analysis of static HTML pages to discover editable text, image, and link elements.
+- Selector-based content mapping and frontend synchronization without manually authored data attributes or config keys.
 - SEO metadata settings.
-- Modular structure with a blog module that publishes static HTML pages.
-- Persian installation and user guides.
+- Modular architecture, including a blog module that publishes static HTML pages.
 
 ## Requirements
-
 - PHP 8.1+
 - Apache with `.htaccess` support
-- PHP `json` and `fileinfo` extensions
+- PHP extensions: `DOM`, `fileinfo`, and `json`
 - Writable `storage` and `uploads` directories
 
-## Documentation
+## Installation
+Download the ZIP from [GitHub Releases](https://github.com/amirfarmani/Fastilie/releases). Extract it directly into the domain document root and open `https://YOUR-DOMAIN/setup.php`.
 
-- [Installation guide (Persian)](docs/INSTALL-FA.md)
-- [User guide (Persian)](docs/USER-GUIDE-FA.md)
-- [Module structure](MODULES.md)
-- [Security policy](SECURITY.md)
+See the [Persian installation guide](docs/INSTALL-FA.md) and [user guide](docs/USER-GUIDE-FA.md).
 
-## Important
-
-This is an early release. It has not been validated through a real cPanel installation. Review the code, test on a non-production site, and keep backups before upgrading or deploying.
+## Important limitations
+The current scanner works with static HTML files present in the installation root. JavaScript-rendered content, complex repeated components, and advanced DOM structures may not be matched reliably. The scanner modifies HTML files to add the client connector; create a backup before the first scan. A real cPanel installation test is still required before production use.
 
 ## License
-
 MIT. See [LICENSE](LICENSE).

@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           zip -qr dist/Fastilie-v0.6.zip . \
-            -x ".git/*" ".github/*" "dist/*" "docs/*" "*.md" "LICENSE" "NOTICE" "VERSION" "CHANGELOG.md" "MODULES.md" "SECURITY.md"
+            -x ".git/*" ".github/*" "dist/*"
           cp dist/Fastilie-v0.6.zip dist/Fastilie-latest.zip
           unzip -t dist/Fastilie-v0.6.zip
 

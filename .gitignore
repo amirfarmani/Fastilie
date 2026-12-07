@@ -1,0 +1,9 @@
+/config.local.php
+/data/
+/storage/
+/cache/
+/backups/
+*.log
+.env
+.DS_Store
+Thumbs.db

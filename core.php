@@ -2,7 +2,7 @@
 declare(strict_types=1);
 const FASTILIE_ROOT = __DIR__;
 const FASTILIE_VERSION = '0.7.0';
-function fi_site_root(): string { return dirname(FASTILIE_ROOT); }
+function fi_site_root(): string { return FASTILIE_ROOT; }
 function fi_config(): array {
   static $c=null;
   if($c===null){$raw=@file_get_contents(FASTILIE_ROOT.'/config/site.json');$c=json_decode((string)$raw,true);if(!is_array($c))$c=[];}

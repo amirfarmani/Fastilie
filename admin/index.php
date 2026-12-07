@@ -1,20 +1,30 @@
 <?php
-declare(strict_types=1); require dirname(__DIR__).'/core.php'; fi_start_session();
-$adminFile=dirname(__DIR__).'/storage/admin.json';
-if (!is_file($adminFile)) { header('Location: /setup.php'); exit; }
+declare(strict_types=1);
+require dirname(__DIR__).'/core.php';
+fi_start_session();
+
+$adminFile = dirname(__DIR__) . '/storage/admin.json';
+$adminData = is_file($adminFile) ? json_decode((string) @file_get_contents($adminFile), true) : null;
+$adminHash = is_array($adminData) ? (string) ($adminData['password_hash'] ?? '') : '';
+$hashInfo = $adminHash !== '' ? password_get_info($adminHash) : ['algoName' => 'unknown'];
+
+if (($hashInfo['algoName'] ?? 'unknown') === 'unknown') {
+  header('Location: /setup.php');
+  exit;
+}
 $error='';
 if ($_SERVER['REQUEST_METHOD']==='POST' && !fi_logged_in()) {
   $attemptFile=dirname(__DIR__).'/storage/login-attempts.json'; $a=json_decode((string)@file_get_contents($attemptFile),true)?:[]; $ip=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??'unknown')); $now=time();
   $recent=array_values(array_filter($a[$ip]??[],fn($t)=>is_int($t)&&$t>$now-900));
   if(count($recent)>=8) $error='تلاش ناموفق زیاد است. ۱۵ دقیقه دیگر دوباره امتحان کنید.';
-  else { $saved=json_decode((string)file_get_contents($adminFile),true)?:[];
-    if(password_verify((string)($_POST['password']??''),(string)($saved['password_hash']??''))) { session_regenerate_id(true); $_SESSION['fi_admin']=true; $_SESSION['fi_csrf']=bin2hex(random_bytes(32)); unset($a[$ip]); @file_put_contents($attemptFile,json_encode($a),LOCK_EX); header('Location: index.php'); exit; }
+  else {
+    if(password_verify((string)($_POST['password']??''),$adminHash)) { session_regenerate_id(true); $_SESSION['fi_admin']=true; $_SESSION['fi_csrf']=bin2hex(random_bytes(32)); unset($a[$ip]); @file_put_contents($attemptFile,json_encode($a),LOCK_EX); header('Location: index.php'); exit; }
     $recent[]=$now; $a[$ip]=$recent; @file_put_contents($attemptFile,json_encode($a),LOCK_EX); $error='رمز عبور صحیح نیست.';
   }
 }
 $cfg=fi_config(); $d=fi_read(); $e=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 if (!fi_logged_in()): ?>
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/admin.css"><body><main class="login"><form method="post"><div class="brand"><img src="../assets/logo.svg" alt="Fastilie"><div class="brand-copy">FASTILIE <span>CONTROL PANEL</span></div></div><h1>ورود به پنل</h1><?php if($error):?><p class="error"><?=$e($error)?></p><?php endif;?><label>رمز عبور<input type="password" name="password" required autofocus autocomplete="current-password"></label><button>ورود</button></form></main></body></html><?php exit; endif;
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/admin.css"><body><main class="login"><form method="post"><div class="brand"><img src="../assets/logo.svg" alt="Fastilie"><div class="brand-copy">FASTILIE <span>CONTROL PANEL</span></div></div><h1>ورود به پنل</h1><?php if($error):?><p class="error"><?=$e($error)?></p><?php endif;?><label>رمز عبور<input type="password" name="password" required autofocus autocomplete="current-password"></label><button>ورود</button></form></main></body></html><?php exit; endif;
 $groups=[]; foreach(($cfg['fields']??[]) as $f) $groups[$f['group']??'محتوا'][]=$f;
 $groups['تصاویر']=$cfg['images']??[];
 $seo=$d['seo']??[];

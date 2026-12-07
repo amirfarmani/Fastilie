@@ -1,25 +1,29 @@
 # Fastilie
 
 **Version:** 0.6.0  
-**Status:** Partial publication — source package not yet uploaded.
+**Status:** Partial source publication.
 
 Fastilie is a lightweight PHP-based deployment and content-management layer for static HTML, CSS, and JavaScript websites, designed for Linux shared hosting environments such as cPanel and Apache.
 
-## Goals
+## Included in this repository
 
-- Deploy static websites from HTML files or ZIP archives.
-- Manage selected website content through an administration panel.
-- Preserve website asset paths.
-- Provide SEO, publishing, security, and backup capabilities.
-- Support independent installations with isolated data.
-- Run without Node.js or a database for the basic installation.
+- PHP core, admin login/setup pages, and content APIs.
+- Static-site content connector JavaScript and admin interface assets.
+- Blog module source, templates, and Persian documentation.
+- Initial project and security documentation.
 
-Fastilie is not intended to be a full visual website builder.
+## Still missing
 
-## Repository status
+- Installation ZIP / release archives.
+- Binary brand assets (logo and favicons).
+- Some supplementary project assets and files from the complete distribution.
 
-This repository currently contains only this project overview. The complete v0.6.0 application source, documentation, and distribution ZIPs are not included yet. This is not a complete or production-ready release.
+This repository is an incomplete source snapshot, not a complete or production-ready release. The installation ZIP has not been published.
+
+## Requirements
+
+The intended hosting environment is PHP 8.1+ with Apache and .htaccess support. The basic installation is designed not to require Node.js or a database.
 
 ## License
 
-The intended project license is MIT. The license file has not yet been published.
+MIT. See [LICENSE](LICENSE).

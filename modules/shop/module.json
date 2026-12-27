@@ -1,0 +1,21 @@
+{
+  "slug": "shop",
+  "name": "فروشگاه (Shop)",
+  "description": "محصولات ساده، متغیر و دانلودی، دسته‌بندی، کد تخفیف، ارسال و سبد خرید با اتصال به HTML هوش مصنوعی",
+  "version": "0.8.1",
+  "api_version": "1",
+  "fastilie_api": "1",
+  "tier": "optional",
+  "perm": "shop",
+  "icon": "shopping-bag",
+  "bootstrap": "bootstrap.php",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/shop",
+  "requires": {
+    "storage": "sql",
+    "modules": [
+      "users"
+    ]
+  }
+}

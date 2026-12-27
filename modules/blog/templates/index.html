@@ -3,7 +3,47 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{BLOG_TITLE}}</title><meta name="description" content="{{BLOG_DESCRIPTION}}">
+<link rel="icon" href="/assets/favicon.svg">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf9fc;color:#211b35;font-family:Tahoma,Arial,sans-serif;line-height:1.9}.wrap{max-width:980px;margin:auto;padding:48px 22px}.eyebrow{color:#7654e8;font-size:13px;font-weight:bold}.heading{font-size:clamp(30px,5vw,48px);margin:8px 0}.intro{color:#777187;max-width:650px}.posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:38px}.post{display:block;background:white;border:1px solid #eae6f1;border-radius:18px;overflow:hidden;color:inherit;text-decoration:none;transition:.2s}.post:hover{transform:translateY(-3px);box-shadow:0 12px 30px #30205b12}.post img{width:100%;height:190px;object-fit:cover;background:#eee}.post-content{padding:20px}.post h2{font-size:19px;margin:0 0 8px}.post p{font-size:14px;color:#777187;margin:0}.date{font-size:12px;color:#8b849b;margin-top:14px}.empty{padding:30px;background:#fff;border:1px dashed #d8d1e6;border-radius:16px;color:#777187}
-</style></head>
-<body><main class="wrap"><span class="eyebrow">{{BLOG_LABEL}}</span><h1 class="heading">{{BLOG_TITLE}}</h1><p class="intro">{{BLOG_DESCRIPTION}}</p><section class="posts">{{POST_LIST}}</section></main></body></html>
+@font-face{font-family:'FastilieStoreFA';src:url('/assets/fonts/fastilie-fa-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'FastilieStoreFA';src:url('/assets/fonts/fastilie-fa-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+{{BRAND_CSS}}
+</style>
+<link rel="stylesheet" href="/assets/storefront.css">
+<style>
+.bl-wrap{max-width:1080px;margin:0 auto;padding:34px 20px 64px}
+.bl-head{margin-bottom:32px}
+.bl-eyebrow{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--st-pri-soft);color:var(--st-pri);font-size:12px;font-weight:700;margin-bottom:10px}
+.bl-title{font-size:clamp(26px,4vw,40px);line-height:1.35;margin:0 0 10px;font-weight:800;letter-spacing:-.3px}
+.bl-intro{color:var(--st-muted);max-width:640px;margin:0;font-size:15px;line-height:1.85}
+.bl-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
+.post{display:flex;flex-direction:column;background:var(--st-card);border:1px solid var(--st-bd);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--st-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.post:hover{transform:translateY(-3px);box-shadow:var(--st-shadow-h);border-color:var(--st-bd-strong)}
+.post img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--st-alt);display:block}
+.post-content{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.post h2{font-size:17px;line-height:1.5;margin:0;font-weight:800;color:var(--st-text)}
+.post p{font-size:13.5px;color:var(--st-muted);margin:0;line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.date{font-size:12px;color:var(--st-muted);margin-top:auto;padding-top:10px;border-top:1px solid var(--st-bd)}
+.empty{grid-column:1/-1;padding:44px 20px;text-align:center;background:var(--st-card);border:1px dashed var(--st-bd-strong);border-radius:14px;color:var(--st-muted);font-size:14px}
+</style>
+</head>
+<body>
+<header data-fi-partial="header"></header>
+<div class="st-bar"><div class="st-bar-in">
+  <a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a>
+  <nav class="st-nav" aria-label="منوی وبلاگ"><a href="/">صفحه اصلی</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop">فروشگاه</a></nav>
+</div></div>
+<main class="bl-wrap">
+  <div class="bl-head">
+    <span class="bl-eyebrow">{{BLOG_LABEL}}</span>
+    <h1 class="bl-title">{{BLOG_TITLE}}</h1>
+    <p class="bl-intro">{{BLOG_DESCRIPTION}}</p>
+  </div>
+  <section class="bl-posts">{{POST_LIST}}</section>
+</main>
+<footer class="st-footer"><div class="st-footer-in"><nav class="st-footer-nav"><a href="/">صفحه اصلی</a><a href="/blog/">وبلاگ</a><a href="/shop">فروشگاه</a></nav><div class="st-footer-meta"><p class="st-footer-copy">© {{SITE_NAME}}</p>{{POWERED_BY}}</div></div></footer>
+<footer data-fi-partial="footer"></footer>
+<script src="/assets/client.js" defer></script>
+<script src="/assets/router.js" defer></script>
+</body>
+</html>

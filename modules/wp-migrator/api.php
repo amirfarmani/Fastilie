@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Admin-only CSRF-protected AJAX endpoints for Fastilie WordPress Importer.
+ * Actions: upload, test_connection, dry_run, run_batch, retry_failed, status, report.
+ */
+
+require dirname(__DIR__, 2) . '/core.php';
+fi_require_module_enabled('wp-migrator', 'api', FASTILIE_ROOT);
+require_once __DIR__ . '/engine.php';
+
+if (!fi_logged_in()) {
+  fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'برای دسترسی به این بخش باید به‌عنوان مدیر وارد شوید.'], 403);
+}
+fi_require_perm('settings');
+
+$method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
+
+if ($method === 'GET') {
+  $action = (string)($_GET['action'] ?? 'status');
+  if ($action === 'elementor_pages') {
+    fi_json(['ok' => true, 'pages' => fi_wpm_list_elementor_pages(FASTILIE_ROOT)]);
+  }
+  if ($action === 'sync_state') {
+    $latestRest = fi_wpm_sync_state_latest(FASTILIE_ROOT, 'rest');
+    $latestAny = $latestRest ?? fi_wpm_sync_state_latest(FASTILIE_ROOT);
+    fi_json(['ok' => true, 'latest_rest' => $latestRest, 'latest' => $latestAny]);
+  }
+  if ($action === 'elementor_prompt') {
+    $slug = trim((string)($_GET['slug'] ?? ''));
+    $rec = $slug !== '' ? fi_wpm_read_elementor_page($slug, FASTILIE_ROOT) : null;
+    if ($rec === null) {
+      fi_json(['ok' => false, 'error' => 'not_found', 'message' => 'برگه المنتور مورد نظر یافت نشد.'], 404);
+    }
+    $tokens = (!empty($rec['design_tokens']) && is_array($rec['design_tokens'])) ? $rec['design_tokens'] : fi_wpm_read_design_tokens(FASTILIE_ROOT);
+    $prompt = fi_wpm_build_elementor_prompt($rec, '', $tokens);
+    if (!empty($_GET['download'])) {
+      $fname = 'fastilie-elementor-prompt-' . fi_wpm_elementor_file_key((string)($rec['slug'] ?? $slug)) . '.txt';
+      header('Content-Type: text/plain; charset=utf-8');
+      header('Content-Disposition: attachment; filename="' . $fname . '"');
+      echo $prompt;
+      exit;
+    }
+    fi_json(['ok' => true, 'slug' => (string)($rec['slug'] ?? $slug), 'title' => (string)($rec['title'] ?? ''), 'prompt' => $prompt]);
+  }
+  $jobId = trim((string)($_GET['job_id'] ?? ''));
+  $job = fi_wpm_job_read($jobId, FASTILIE_ROOT);
+  if ($job === null) {
+    fi_json(['ok' => false, 'error' => 'job_not_found', 'message' => 'نشست مهاجرت یافت نشد.'], 404);
+  }
+  if ($action === 'report') {
+    $summary = fi_wpm_build_migration_report($job, FASTILIE_ROOT, true);
+    if (!empty($_GET['download'])) {
+      header('Content-Type: application/json; charset=utf-8');
+      header('Content-Disposition: attachment; filename="fastilie-wp-migration-report-' . $job['job_id'] . '.json"');
+      echo json_encode($summary, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+      exit;
+    }
+    fi_json(['ok' => true, 'report' => $summary]);
+  }
+  fi_json([
+    'ok' => true,
+    'status' => $job['status'],
+    'progress' => $job['progress'],
+    'stats' => $job['stats'],
+    'failed_count' => count($job['failed'] ?? []),
+    'elementor_drafts' => $job['elementor_drafts'] ?? [],
+    'password_reset_customers' => (int)($job['password_reset_customers'] ?? 0),
+  ]);
+}
+
+if ($method !== 'POST') {
+  fi_json(['ok' => false, 'error' => 'method_not_allowed', 'message' => 'متد درخواست مجاز نیست.'], 405);
+}
+
+fi_verify_csrf();
+
+$ct = strtolower((string)($_SERVER['CONTENT_TYPE'] ?? ''));
+$in = str_contains($ct, 'application/json') ? fi_read_json_body(1048576, true) : $_POST;
+$action = trim((string)($in['action'] ?? ($_GET['action'] ?? '')));
+
+if ($action === 'upload') {
+  if (!isset($_FILES['file']) || !is_array($_FILES['file']) || (int)($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+    fi_json(['ok' => false, 'error' => 'upload_failed', 'message' => 'آپلود فایل ZIP ناموفق بود یا فایلی انتخاب نشده است.'], 422);
+  }
+  $origName = strtolower((string)($_FILES['file']['name'] ?? ''));
+  if (!str_ends_with($origName, '.zip')) {
+    fi_json(['ok' => false, 'error' => 'not_zip', 'message' => 'فقط فایل با پسوند .zip مجاز است.'], 422);
+  }
+  $tmpPath = (string)($_FILES['file']['tmp_name'] ?? '');
+  $res = fi_wpm_init_zip_job($tmpPath, FASTILIE_ROOT);
+  if (!$res['ok']) {
+    fi_json($res, 422);
+  }
+  fi_json($res);
+}
+
+if ($action === 'test_connection') {
+  $siteUrl = trim((string)($in['site_url'] ?? ''));
+  $token = trim((string)($in['token'] ?? ''));
+  if ($siteUrl === '') {
+    fi_json(['ok' => false, 'error' => 'missing_url', 'message' => 'آدرس سایت وردپرس الزامی است.'], 422);
+  }
+  $res = fi_wpm_fetch_rest_manifest($siteUrl, $token);
+  if (!$res['ok']) {
+    fi_json($res, 422);
+  }
+  $manifest = $res['manifest'];
+  $currInfo = fi_wpm_detect_currency_info($manifest, FASTILIE_ROOT);
+  $manifest['currency_info'] = $currInfo;
+  $job = fi_wpm_job_create([
+    'currency_info' => $currInfo,
+    'source_type' => 'rest',
+    'site_url' => (string)$manifest['site_url'],
+    'site_hash' => fi_wpm_site_hash((string)$manifest['site_url']),
+    'manifest' => $manifest,
+    'design_tokens' => (!empty($manifest['design_tokens']) && is_array($manifest['design_tokens']))
+      ? (array)fi_wpm_rewrite_blocks_recursive($manifest['design_tokens'], [])
+      : [],
+    'rest_url' => rtrim($siteUrl, '/'),
+    'rest_token' => $token,
+  ], FASTILIE_ROOT);
+  if (!empty($job['design_tokens']) && is_array($job['design_tokens'])) { fi_wpm_save_design_tokens($job['design_tokens'], FASTILIE_ROOT); }
+  fi_json(['ok' => true, 'job_id' => $job['job_id'], 'manifest' => $manifest]);
+}
+
+if ($action === 'dry_run') {
+  $jobId = trim((string)($in['job_id'] ?? ''));
+  $entities = is_array($in['entities'] ?? null) ? $in['entities'] : [];
+  $policy = (string)($in['conflict_policy'] ?? 'skip');
+  $elMode = (string)($in['elementor_mode'] ?? 'draft');
+  $extraOpts = [];
+  if (array_key_exists('convert_currency', $in)) { $extraOpts['convert_currency'] = (bool)$in['convert_currency']; }
+  $res = fi_wpm_dry_run($jobId, $entities, $policy, $elMode, FASTILIE_ROOT, $extraOpts);
+  if (!$res['ok']) {
+    fi_json($res, 422);
+  }
+  fi_json($res);
+}
+
+if ($action === 'run_batch') {
+  $jobId = trim((string)($in['job_id'] ?? ''));
+  $retry = !empty($in['retry_failed']);
+  $res = fi_wpm_run_batch($jobId, $retry, FASTILIE_ROOT);
+  if (!$res['ok']) {
+    fi_json($res, 422);
+  }
+  fi_json($res);
+}
+
+if ($action === 'delta_sync') {
+  $siteUrl = trim((string)($in['site_url'] ?? ''));
+  $token = trim((string)($in['token'] ?? ''));
+  $rawAfter = trim((string)($in['updated_after'] ?? ''));
+  if ($siteUrl === '') {
+    $latest = fi_wpm_sync_state_latest(FASTILIE_ROOT, 'rest');
+    $siteUrl = (string)($latest['source_site_url'] ?? '');
+  }
+  if ($siteUrl === '') {
+    fi_json(['ok' => false, 'error' => 'missing_url', 'message' => 'آدرس سایت وردپرس برای همگام‌سازی الزامی است.'], 422);
+  }
+  if ($rawAfter === '') {
+    $st = fi_wpm_sync_state_get(fi_wpm_site_hash($siteUrl), FASTILIE_ROOT);
+    $rawAfter = (string)($st['last_synced_at'] ?? '');
+  }
+  $validAfter = fi_wpm_validate_iso8601($rawAfter);
+  if ($validAfter === null) {
+    fi_json(['ok' => false, 'error' => 'invalid_updated_after', 'message' => 'فرمت تاریخ آخرین همگام‌سازی (updated_after) نامعتبر است.'], 422);
+  }
+  $res = fi_wpm_fetch_rest_manifest($siteUrl, $token, $validAfter);
+  if (!$res['ok']) { fi_json($res, 422); }
+  $manifest = $res['manifest'];
+  $currInfo = fi_wpm_detect_currency_info($manifest, FASTILIE_ROOT);
+  $manifest['currency_info'] = $currInfo;
+  $job = fi_wpm_job_create([
+    'source_type' => 'rest', 'site_url' => (string)$manifest['site_url'],
+    'site_hash' => fi_wpm_site_hash((string)$manifest['site_url']),
+    'manifest' => $manifest, 'currency_info' => $currInfo,
+    'rest_url' => rtrim($siteUrl, '/'), 'rest_token' => $token, 'updated_after' => $validAfter,
+  ], FASTILIE_ROOT);
+  $deltaEntities = ['media', 'products', 'customers', 'orders', 'posts', 'comments', 'reviews'];
+  $dry = fi_wpm_dry_run($job['job_id'], $deltaEntities, 'update', 'draft', FASTILIE_ROOT, ['convert_currency' => (bool)$currInfo['mismatch']]);
+  fi_json(['ok' => true, 'job_id' => $job['job_id'], 'updated_after' => $validAfter, 'manifest' => $manifest, 'dry_run' => $dry]);
+}
+
+if ($action === 'verify_redirects') {
+  $jobId = trim((string)($in['job_id'] ?? ''));
+  if ($jobId !== '') {
+    $job = fi_wpm_job_read($jobId, FASTILIE_ROOT);
+    if ($job === null) {
+      fi_json(['ok' => false, 'error' => 'job_not_found', 'message' => 'نشست مهاجرت یافت نشد.'], 404);
+    }
+    $audit = fi_wpm_audit_all_legacy_urls($job, FASTILIE_ROOT);
+    fi_json([
+      'ok' => true,
+      'url_audit' => $audit,
+      'total_redirects' => (int)$audit['total'],
+      'tested' => (int)$audit['total'],
+      'passed' => (int)$audit['ok_count'],
+      'results' => array_map(static fn(array $r): array => [
+        'from' => $r['url'],
+        'to' => $r['resolved_to'] !== '' ? $r['resolved_to'] : '—',
+        'code' => $r['http_code'],
+        'status' => $r['status'],
+        'ok' => $r['ok'],
+        'hops' => $r['hops'],
+        'issue' => $r['issue'],
+      ], $audit['items']),
+    ]);
+  }
+  $limit = max(1, min(20, (int)($in['limit'] ?? 5)));
+  fi_json(fi_wpm_verify_sample_redirects($limit, FASTILIE_ROOT));
+}
+
+fi_json(['ok' => false, 'error' => 'unknown_action', 'message' => 'عملیات درخواستی معتبر نیست.'], 400);

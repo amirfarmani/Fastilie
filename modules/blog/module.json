@@ -2,10 +2,18 @@
   "slug": "blog",
   "name": "وبلاگ",
   "description": "مدیریت مقاله‌ها و انتشار صفحات استاتیک وبلاگ",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "api_version": "1",
   "fastilie_api": "1",
+  "tier": "default",
+  "perm": "blog",
+  "icon": "pen-tool",
+  "bootstrap": "bootstrap.php",
   "admin": "admin.php",
   "api": "api.php",
   "storage": "storage/modules/blog",
-  "templates": ["templates/index.html", "templates/post.html"]
+  "templates": [
+    "templates/index.html",
+    "templates/post.html"
+  ]
 }

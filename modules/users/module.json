@@ -1,0 +1,13 @@
+{
+  "slug": "users",
+  "name": "کاربران و پروفایل",
+  "description": "ثبت‌نام، ورود با ایمیل یا موبایل، پروفایل کامل و بازیابی رمز عبور",
+  "version": "0.7.0",
+  "api_version": "1",
+  "tier": "default",
+  "perm": "users",
+  "icon": "users",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/users"
+}

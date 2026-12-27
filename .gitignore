@@ -1,9 +1,25 @@
-/config.local.php
-/data/
-/storage/
-/cache/
-/backups/
-*.log
+# Runtime storage data (keep security .htaccess guards)
+storage/*
+!storage/.htaccess
+!storage/modules/
+storage/modules/*
+!storage/modules/.htaccess
+
+# User uploads & generated builds
+uploads/*
+!uploads/.htaccess
+dist/
+
+# Environment, local DB & temporary files
 .env
+.env.*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+*.orig
+*.tmp
+*.log
+*.lock
 .DS_Store
 Thumbs.db

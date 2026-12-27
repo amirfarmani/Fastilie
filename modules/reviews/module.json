@@ -1,0 +1,13 @@
+{
+  "slug": "reviews",
+  "name": "دیدگاه‌ها و امتیازدهی (Reviews)",
+  "description": "مدیریت نظرات، امتیاز ۱ تا ۵ ستاره، نشان خریدار واقعی و پاسخ مدیر برای محصولات و وبلاگ.",
+  "version": "0.8.0",
+  "api_version": "1",
+  "tier": "default",
+  "perm": "reviews",
+  "icon": "star",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/reviews"
+}

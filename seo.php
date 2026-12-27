@@ -1,4 +1,5 @@
 <?php
+declare(strict_types=1);
 // Include this file inside the <head> of a PHP-served page: require __DIR__.'/fastilie/seo.php';
 require_once __DIR__.'/core.php';
 $fi=fi_read(); $s=$fi['seo']??[]; $esc=fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
@@ -12,4 +13,4 @@ if($ogt!=='')echo '<meta property="og:title" content="'.$esc($ogt).'">'."\n";
 if($ogd!=='')echo '<meta property="og:description" content="'.$esc($ogd).'">'."\n";
 $img=$fi['images']['og_image']??''; if($img!=='')echo '<meta property="og:image" content="'.$esc($img).'">'."\n";
 if(!empty($s['google_site_verification']))echo '<meta name="google-site-verification" content="'.$esc($s['google_site_verification']).'">'."\n";
-$ga=$s['google_analytics_id']??''; if(preg_match('/^G-[A-Z0-9]+$/',$ga))echo '<script async src="https://www.googletagmanager.com/gtag/js?id='.$esc($ga).'"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","'.$esc($ga).'");</script>'."\n";
+$ga=(string)($s['google_analytics_id']??''); if(preg_match('/^G-[A-Z0-9]+$/',$ga))echo '<script async src="https://www.googletagmanager.com/gtag/js?id='.$esc($ga).'"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","'.$esc($ga).'");</script>'."\n";

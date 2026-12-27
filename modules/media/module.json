@@ -1,0 +1,13 @@
+{
+  "slug": "media",
+  "name": "کتابخانه رسانه (Media)",
+  "description": "آپلود، تبدیل خودکار به WebP، ساخت تامبنیل ۴۰۰px و مدیریت تصاویر و فایل‌های سایت.",
+  "version": "0.8.0",
+  "api_version": "1",
+  "tier": "default",
+  "perm": "media",
+  "icon": "image",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/media"
+}

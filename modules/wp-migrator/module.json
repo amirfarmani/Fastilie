@@ -1,0 +1,13 @@
+{
+  "slug": "wp-migrator",
+  "name": "مهاجرت از وردپرس",
+  "description": "انتقال امن محصولات ووکامرس، نوشته‌های وبلاگ، برگه‌های المنتور، مشتریان، سفارش‌ها، رسانه‌ها، سئو و ریدایرکت‌های ۳۰۱ از وردپرس به فستی‌لای",
+  "version": "1.0.0",
+  "api_version": "1",
+  "tier": "optional",
+  "perm": "settings",
+  "icon": "download-cloud",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/wp-migrator"
+}

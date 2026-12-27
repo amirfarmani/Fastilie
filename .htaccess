@@ -1,9 +1,75 @@
 Options -Indexes
+ErrorDocument 404 /404.php
+
+<IfModule mod_rewrite.c>
+ RewriteEngine On
+
+ # Fresh install: route / to /setup.php until index.html is published
+ RewriteCond %{REQUEST_URI} ^/?$
+ RewriteCond %{DOCUMENT_ROOT}/index.html !-f
+ RewriteCond %{DOCUMENT_ROOT}/index.htm !-f
+ RewriteRule ^$ /setup.php [L]
+
+ # Hard-deny direct web access to private storage, config, and backups directories
+ RewriteRule ^(storage|config|backups)(/|$) - [F,L]
+
+ # Maintenance Mode for static HTML pages (bypassed for admin/api/assets & logged-in admins)
+ RewriteCond %{DOCUMENT_ROOT}/storage/maintenance.flag -f
+ RewriteCond %{REQUEST_URI} !^/(admin|api|assets|modules|maintenance\.php|404\.php)(/|$)
+ RewriteCond %{HTTP_COOKIE} !fi_admin_bypass=__FASTILIE_UNSET__
+ RewriteRule ^ /maintenance.php [L]
+
+ # Clean URLs: 301 redirect /index.html, /index.php -> / and /*.html -> /* (GET/HEAD only, loop-free, subfolder-safe)
+ RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+ RewriteRule ^(.*)$ - [E=FI_BASE:%1]
+
+ RewriteCond %{THE_REQUEST} ^(GET|HEAD)\s+(.*/)?index\.(html?|php)(\s|\?) [NC]
+ RewriteCond %{REQUEST_URI} !^/(admin|api|assets|modules|storage|shop|uploads|config|backups)(/|$) [NC]
+ RewriteRule ^index\.(html?|php)$ %{ENV:FI_BASE} [R=301,L,NE]
+
+ RewriteCond %{THE_REQUEST} ^(GET|HEAD)\s+/([^\s?]+)\.html(\s|\?) [NC]
+ RewriteCond $1 !^(admin|api|assets|modules|storage|shop|uploads|config|backups)(/|$) [NC]
+ RewriteCond %{REQUEST_URI} !^/(admin|api|assets|modules|storage|shop|uploads|config|backups)(/|$) [NC]
+ RewriteRule ^(.+)\.html$ %{ENV:FI_BASE}$1 [R=301,L,NE]
+
+ # Legacy WordPress /?p=<id> shortlink redirect handler (resolved via 404.php)
+ RewriteCond %{QUERY_STRING} (^|&)p=[0-9]+(&|$)
+ RewriteRule ^$ /404.php [L,QSA]
+
+ # Clean /shop URL (uses custom shop.html if uploaded, else default /shop/index.php)
+ RewriteCond %{REQUEST_URI} ^/shop/?$
+ RewriteCond %{DOCUMENT_ROOT}/shop.html -f
+ RewriteRule ^shop/?$ /shop.html [L]
+ RewriteCond %{REQUEST_URI} ^/shop/?$
+ RewriteCond %{DOCUMENT_ROOT}/shop/index.html !-f
+ RewriteRule ^shop/?$ /shop/index.php [L]
+
+ # Clean overridable storefront routes (/cart, /checkout, /account, /track)
+ RewriteCond %{REQUEST_URI} ^/(cart|checkout|account|track)/?$
+ RewriteCond %{DOCUMENT_ROOT}/%1.html -f
+ RewriteRule ^(cart|checkout|account|track)/?$ /$1.html [L]
+ RewriteCond %{REQUEST_URI} ^/(cart|checkout|account|track)/?$
+ RewriteCond %{DOCUMENT_ROOT}/%1/index.html !-f
+ RewriteRule ^(cart|checkout|account|track)/?$ /shop/$1.php [L]
+
+ # Clean URLs: internal rewrite /slug -> slug.html (only when not a real file/dir and .html exists)
+ RewriteCond %{REQUEST_FILENAME} !-f
+ RewriteCond %{REQUEST_FILENAME} !-d
+ RewriteCond %{REQUEST_URI} !^/(admin|api|assets|modules|storage|shop|uploads|config|backups)(/|$) [NC]
+ RewriteCond %{REQUEST_FILENAME}.html -f
+ RewriteRule ^(.+?)$ $1.html [L]
+</IfModule>
+
 <IfModule mod_headers.c>
  Header always set X-Content-Type-Options "nosniff"
  Header always set Referrer-Policy "strict-origin-when-cross-origin"
  Header always set X-Frame-Options "SAMEORIGIN"
+ Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+ Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
 </IfModule>
-<FilesMatch "(^\.|\.json$|\.log$|\.bak$|\.tmp$|\.md$|\.txt$)">
+<FilesMatch "(^\.|\.json$|\.log$|\.bak$|\.tmp$|\.md$|\.txt$|\.sqlite$|\.sqlite3$|\.db$|\.sql$|\.lock$|\.zip$|\.flag$)">
  Require all denied
 </FilesMatch>
+<Files "robots.txt">
+ Require all granted
+</Files>

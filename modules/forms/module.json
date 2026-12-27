@@ -1,0 +1,13 @@
+{
+  "slug": "forms",
+  "name": "فرم‌ها و پیام‌ها",
+  "description": "دریافت پیام از هر فرم HTML با data-fi-form بدون کدنویسی (ضداسپم و خروجی CSV)",
+  "version": "0.7.0",
+  "api_version": "1",
+  "tier": "default",
+  "perm": "forms",
+  "icon": "inbox",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/forms"
+}

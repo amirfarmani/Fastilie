@@ -1,0 +1,66 @@
+# Fastilie CMS & Shop — Production Nginx Configuration Example (v0.9.7.2)
+# Place inside your server { ... } block and adjust root & php-fpm socket.
+
+# 1. Security Headers
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "SAMEORIGIN" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+# 2. Block direct web access to storage/, config/, backups/, databases, logs, locks, and dotfiles
+location ^~ /storage/ {
+    deny all;
+    return 403;
+}
+
+location ~* ^/(config|backups)/ {
+    deny all;
+    return 403;
+}
+
+location ~* /\.(?!well-known/) {
+    deny all;
+    return 403;
+}
+
+location ~* \.(sqlite|sqlite3|db|sql|json|log|bak|tmp|lock|zip|md)$ {
+    deny all;
+    return 403;
+}
+
+# Allow robots.txt and sitemap.xml
+location = /robots.txt { allow all; }
+location = /sitemap.xml { allow all; }
+
+# 3. Disable PHP execution inside user uploads
+location ^~ /uploads/ {
+    location ~* \.php$ {
+        deny all;
+        return 403;
+    }
+    expires 30d;
+    add_header Cache-Control "public, immutable";
+}
+
+# 4. Cache static assets (including local Persian WOFF2 fonts)
+location ^~ /assets/ {
+    expires 7d;
+    add_header Cache-Control "public";
+}
+
+# 5. Clean static HTML & PHP routing (with UTF-8 & /?p=ID 301 redirect fallback via 404.php)
+error_page 404 /404.php;
+location = / {
+    if ($arg_p ~ "^[0-9]+$") {
+        rewrite ^ /404.php last;
+    }
+    try_files /index.html /index.php?$query_string =404;
+}
+location / {
+    try_files $uri $uri/ /404.php?$query_string;
+}
+
+location ~ \.php$ {
+    include snippets/fastcgi-php.conf;
+    fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+}

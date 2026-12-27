@@ -3,7 +3,54 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{POST_TITLE}} | {{BLOG_TITLE}}</title><meta name="description" content="{{POST_EXCERPT}}">
+{{POST_CANONICAL}}
+<link rel="icon" href="/assets/favicon.svg">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf9fc;color:#211b35;font-family:Tahoma,Arial,sans-serif;line-height:2}.wrap{max-width:820px;margin:auto;padding:42px 22px}.back{color:#7654e8;text-decoration:none;font-size:13px}.article{background:white;border:1px solid #eae6f1;border-radius:20px;padding:clamp(22px,5vw,48px);margin-top:24px}.date{color:#8b849b;font-size:13px}.title{font-size:clamp(28px,5vw,44px);line-height:1.5;margin:12px 0}.cover{width:100%;max-height:430px;object-fit:cover;border-radius:14px;margin:18px 0}.excerpt{font-size:18px;color:#777187}.body{white-space:normal;overflow-wrap:anywhere}.body p{margin:0 0 18px}.body a{color:#7654e8}
-</style></head>
-<body><main class="wrap"><a class="back" href="/blog/">← بازگشت به وبلاگ</a><article class="article"><div class="date">{{POST_DATE}}</div><h1 class="title">{{POST_TITLE}}</h1><p class="excerpt">{{POST_EXCERPT}}</p>{{POST_COVER}}<div class="body">{{POST_BODY}}</div></article></main></body></html>
+@font-face{font-family:'FastilieStoreFA';src:url('/assets/fonts/fastilie-fa-regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'FastilieStoreFA';src:url('/assets/fonts/fastilie-fa-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+{{BRAND_CSS}}
+</style>
+<link rel="stylesheet" href="/assets/storefront.css">
+<style>
+.bp-wrap{max-width:800px;margin:0 auto;padding:28px 20px 72px}
+.bp-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--st-muted);margin-bottom:18px;transition:color .15s}
+.bp-back:hover{color:var(--st-pri)}
+.bp-article{background:var(--st-card);border:1px solid var(--st-bd);border-radius:16px;padding:clamp(22px,4.5vw,44px);box-shadow:var(--st-shadow)}
+.bp-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--st-muted);margin-bottom:12px}
+.bp-title{font-size:clamp(24px,4.2vw,36px);line-height:1.45;margin:0 0 14px;font-weight:800;letter-spacing:-.3px;color:var(--st-text)}
+.bp-excerpt{font-size:16px;line-height:1.85;color:var(--st-muted);margin:0 0 22px}
+.cover{width:100%;max-height:440px;object-fit:cover;border-radius:12px;margin:0 0 26px;border:1px solid var(--st-bd);display:block}
+.bp-body{font-size:15.5px;line-height:2.05;color:#27272a;overflow-wrap:anywhere}
+.bp-body h2{font-size:21px;font-weight:800;color:var(--st-text);margin:28px 0 12px;line-height:1.45}
+.bp-body h3{font-size:18px;font-weight:800;color:var(--st-text);margin:22px 0 10px;line-height:1.5}
+.bp-body p{margin:0 0 18px}
+.bp-body a{color:var(--st-pri);text-decoration:underline;text-underline-offset:3px}
+.bp-body ul,.bp-body ol{padding-right:22px;margin:0 0 18px}
+.bp-body li{margin-bottom:8px}
+.bp-body blockquote{margin:20px 0;padding:14px 18px;border-right:3px solid var(--st-pri);background:var(--st-alt);border-radius:10px;color:var(--st-muted)}
+.bp-body pre{background:#18181b;color:#f4f4f5;padding:14px 16px;border-radius:10px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px;line-height:1.6}
+.bp-body img{max-width:100%;height:auto;border-radius:10px;margin:14px 0}
+</style>
+</head>
+<body>
+<header data-fi-partial="header"></header>
+<div class="st-bar"><div class="st-bar-in">
+  <a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a>
+  <nav class="st-nav" aria-label="منوی وبلاگ"><a href="/">صفحه اصلی</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop">فروشگاه</a></nav>
+</div></div>
+<main class="bp-wrap">
+  <a class="bp-back" href="/blog/">→ بازگشت به وبلاگ</a>
+  <article class="bp-article">
+    <div class="bp-meta"><span class="st-badge">{{BLOG_TITLE}}</span><span>{{POST_DATE}}</span></div>
+    <h1 class="bp-title">{{POST_TITLE}}</h1>
+    <p class="bp-excerpt">{{POST_EXCERPT}}</p>
+    {{POST_COVER}}
+    <div class="bp-body">{{POST_BODY}}</div>
+  </article>
+</main>
+<footer class="st-footer"><div class="st-footer-in"><nav class="st-footer-nav"><a href="/">صفحه اصلی</a><a href="/blog/">وبلاگ</a><a href="/shop">فروشگاه</a></nav><div class="st-footer-meta"><p class="st-footer-copy">© {{SITE_NAME}}</p>{{POWERED_BY}}</div></div></footer>
+<footer data-fi-partial="footer"></footer>
+<script src="/assets/client.js" defer></script>
+<script src="/assets/router.js" defer></script>
+</body>
+</html>

@@ -10,23 +10,61 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: dom, fileinfo, json, mbstring
+          extensions: curl, dom, fileinfo, json, mbstring, zip, pdo_sqlite, pdo_mysql
           coverage: none
-      - name: PHP syntax
+
+      - name: PHP syntax lint
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l
-      - name: JavaScript syntax
+          find . -type f -name '*.php' -not -path './.git/*' -not -path './storage/*' -print0 | xargs -0 -n1 php -l
+
+      - name: JavaScript syntax check (assets & modules)
         shell: bash
         run: |
           set -euo pipefail
-          find assets -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+          find assets modules -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Design system & leftover hygiene gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rn --include='*.css' --include='*.js' 'backdrop-filter' assets/ modules/; then
+            echo "ERROR: backdrop-filter is forbidden by Fastilie design standards."
+            exit 1
+          fi
+          if find . -maxdepth 4 \( -name '*.bak' -o -name '*.orig' -o -name '*.tmp' \) -not -path './.git/*' | grep -q .; then
+            echo "ERROR: Temporary backup files detected in repository."
+            exit 1
+          fi
+          if [ -d storage/.locks ] && find storage/.locks -type f -name '*.lock' | grep -q .; then
+            echo "ERROR: Leftover lock files detected in storage/.locks/."
+            exit 1
+          fi
+          MISSING_STRICT=$(find . -type f -name '*.php' -not -path './.git/*' -not -path './storage/*' -exec grep -L 'declare(strict_types=1)' {} + || true)
+          if [ -n "$MISSING_STRICT" ]; then
+            echo "ERROR: PHP files missing declare(strict_types=1):"
+            echo "$MISSING_STRICT"
+            exit 1
+          fi
+
+      - name: Structural & security static audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/verify-audit.php
+
+      - name: Automated functional & regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/run-tests.php

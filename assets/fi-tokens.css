@@ -1,0 +1,212 @@
+/* ==========================================================================
+   Fastilie Core Design System v1 — Single Source of Truth Tokens
+   RTL-First | Light & Dark Tonal Surfaces | 4px Spacing Scale | Zero CDN
+   ========================================================================== */
+
+@font-face {
+  font-family: 'FastilieFA';
+  src: url('./fonts/fastilie-fa-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FastilieFA';
+  src: url('./fonts/fastilie-fa-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* --- Brand & Interactive (Current Primary Preserved) --- */
+  --fi-primary: #6548dc;
+  --fi-primary-hover: #5034c7;
+  --fi-primary-soft: #f0edff;
+  --fi-primary-ring: rgba(101, 72, 220, .16);
+
+  /* --- Neutral Surfaces & Borders --- */
+  --fi-bg: #f6f7fb;
+  --fi-surface: #ffffff;
+  --fi-surface-alt: #fafbfe;
+  --fi-input-bg: #ffffff;
+  --fi-code-bg: #f3f4fa;
+  --fi-zebra: #f8f9fd;
+  --fi-hover: #f3f1ff;
+  --fi-border: #e6e8f2;
+  --fi-border-strong: #d4d8e8;
+  --fi-overlay: rgba(15, 18, 32, .52);
+
+  /* --- Text Hierarchy --- */
+  --fi-text: #1d2033;
+  --fi-text-secondary: #43485e;
+  --fi-muted: #6c7086;
+
+  /* --- Semantic: Success --- */
+  --fi-ok-bg: #ecfdf3;
+  --fi-ok-fg: #147044;
+  --fi-ok-bd: #b7ebcf;
+  --fi-success: #147044;
+  --fi-success-soft: #ecfdf3;
+
+  /* --- Semantic: Warning --- */
+  --fi-warn-bg: #fff8eb;
+  --fi-warn-fg: #9a5b08;
+  --fi-warn-bd: #f6d899;
+
+  /* --- Semantic: Danger / Error --- */
+  --fi-err-bg: #fff1f2;
+  --fi-err-fg: #b42318;
+  --fi-err-bd: #f7c5c8;
+  --fi-err-hover: #ffe4e6;
+  --fi-danger: #b42318;
+  --fi-danger-soft: #fff1f2;
+
+  /* --- Semantic: Info --- */
+  --fi-info-bg: #eff6ff;
+  --fi-info-fg: #1d4ed8;
+  --fi-info-bd: #bfdbfe;
+
+  /* --- Semantic: Neutral --- */
+  --fi-neutral-bg: #f3f4f8;
+  --fi-neutral-fg: #4b5066;
+  --fi-neutral-bd: #e2e5ef;
+
+  /* --- Toast & Tooltip Surfaces --- */
+  --fi-toast-bg: #181a28;
+  --fi-toast-fg: #f8fafc;
+  --fi-toast-ok-bd: #22c55e;
+  --fi-toast-err-bg: #991b1b;
+  --fi-toast-err-bd: #fca5a5;
+  --fi-toast-warn-bg: #92400e;
+  --fi-toast-warn-bd: #fcd34d;
+  --fi-toast-info-bg: #312e81;
+  --fi-toast-info-bd: #a5b4fc;
+  --fi-tooltip-bg: #1d2033;
+  --fi-tooltip-fg: #ffffff;
+
+  /* --- Typography --- */
+  --fi-font: 'FastilieFA', Vazirmatn, Tahoma, system-ui, -apple-system, sans-serif;
+  --fi-font-admin: var(--fi-font);
+  --fi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --fi-text-xs: 11px;
+  --fi-text-sm: 12px;
+  --fi-text-base: 13px;
+  --fi-text-md: 14px;
+  --fi-text-lg: 16px;
+  --fi-text-xl: 18px;
+  --fi-text-2xl: 22px;
+
+  --fi-leading-tight: 1.35;
+  --fi-leading-normal: 1.65;
+  --fi-leading-relaxed: 1.85;
+
+  --fi-weight-regular: 400;
+  --fi-weight-bold: 700;
+
+  /* --- Spacing Scale (4px Base) --- */
+  --fi-space-1: 4px;
+  --fi-space-2: 8px;
+  --fi-space-3: 12px;
+  --fi-space-4: 16px;
+  --fi-space-5: 20px;
+  --fi-space-6: 24px;
+  --fi-space-8: 32px;
+  --fi-space-10: 40px;
+
+  /* --- Border Radius (8px / 12px / 16px + Pill) --- */
+  --fi-radius-sm: 8px;
+  --fi-radius-md: 12px;
+  --fi-radius-lg: 16px;
+  --fi-radius-pill: 999px;
+  --fi-radius: var(--fi-radius-md);
+
+  /* --- Controlled Matte Shadows --- */
+  --fi-shadow-xs: 0 1px 2px rgba(24, 28, 50, .04);
+  --fi-shadow-sm: 0 1px 3px rgba(24, 28, 50, .06);
+  --fi-shadow-md: 0 10px 28px rgba(17, 24, 39, .12);
+  --fi-shadow-lg: 0 18px 44px rgba(17, 24, 39, .18);
+  --fi-shadow: var(--fi-shadow-sm);
+
+  /* --- Z-Index Layers & Motion --- */
+  --fi-z-sticky: 25;
+  --fi-z-sidebar: 40;
+  --fi-z-dropdown: 60;
+  --fi-z-drawer: 9010;
+  --fi-z-modal: 9500;
+  --fi-z-toast: 9900;
+  --fi-z-tooltip: 9950;
+  --fi-ease: .15s ease;
+
+  /* --- Legacy Aliases (Backward Compatibility) --- */
+  --purple: var(--fi-primary);
+  --purple-dark: var(--fi-primary-hover);
+  --ink: var(--fi-text);
+  --muted: var(--fi-muted);
+  --line: var(--fi-border);
+  --card: var(--fi-surface);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fi-primary: #8468f5;
+  --fi-primary-hover: #9880ff;
+  --fi-primary-soft: rgba(132, 104, 245, .18);
+  --fi-primary-ring: rgba(132, 104, 245, .28);
+
+  --fi-bg: #0f111a;
+  --fi-surface: #171a26;
+  --fi-surface-alt: #1e2233;
+  --fi-input-bg: #121521;
+  --fi-code-bg: #111420;
+  --fi-zebra: #1b1f2f;
+  --fi-hover: #242942;
+  --fi-border: #2a3045;
+  --fi-border-strong: #3a4260;
+  --fi-overlay: rgba(5, 7, 14, .72);
+
+  --fi-text: #edf0f8;
+  --fi-text-secondary: #c5cbe0;
+  --fi-muted: #9aa2bc;
+
+  --fi-ok-bg: rgba(16, 185, 129, .14);
+  --fi-ok-fg: #6ee7b7;
+  --fi-ok-bd: rgba(16, 185, 129, .32);
+  --fi-success: #6ee7b7;
+  --fi-success-soft: rgba(16, 185, 129, .14);
+
+  --fi-warn-bg: rgba(245, 158, 11, .14);
+  --fi-warn-fg: #fcd34d;
+  --fi-warn-bd: rgba(245, 158, 11, .34);
+
+  --fi-err-bg: rgba(239, 68, 68, .15);
+  --fi-err-fg: #fca5a5;
+  --fi-err-bd: rgba(239, 68, 68, .35);
+  --fi-err-hover: rgba(239, 68, 68, .24);
+  --fi-danger: #fca5a5;
+  --fi-danger-soft: rgba(239, 68, 68, .15);
+
+  --fi-info-bg: rgba(59, 130, 246, .15);
+  --fi-info-fg: #93c5fd;
+  --fi-info-bd: rgba(59, 130, 246, .35);
+
+  --fi-neutral-bg: #23283c;
+  --fi-neutral-fg: #c2c8de;
+  --fi-neutral-bd: #343b56;
+
+  --fi-toast-bg: #1e2233;
+  --fi-toast-fg: #edf0f8;
+  --fi-tooltip-bg: #edf0f8;
+  --fi-tooltip-fg: #0f111a;
+
+  --fi-shadow-xs: 0 1px 2px rgba(0, 0, 0, .24);
+  --fi-shadow-sm: 0 2px 8px rgba(0, 0, 0, .28);
+  --fi-shadow-md: 0 14px 36px rgba(0, 0, 0, .44);
+  --fi-shadow-lg: 0 22px 52px rgba(0, 0, 0, .56);
+  --fi-shadow: var(--fi-shadow-sm);
+}

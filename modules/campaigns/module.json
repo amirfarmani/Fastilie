@@ -1,0 +1,13 @@
+{
+  "slug": "campaigns",
+  "name": "بنرها، اسلایدرها و کمپین‌ها",
+  "description": "مدیریت بنرهای تبلیغاتی، اسلایدر صفحه اصلی، نوار اطلاع‌رسانی و پاپ‌آپ کمپین با تصویر دسکتاپ/موبایل، زمان‌بندی خودکار و آمار کلیک.",
+  "version": "0.8.0",
+  "api_version": "1",
+  "tier": "default",
+  "perm": "campaigns",
+  "icon": "megaphone",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/campaigns"
+}

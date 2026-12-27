@@ -1,0 +1,33 @@
+{
+  "slug": "starter",
+  "name": "ماژول نمونه",
+  "description": "الگوی رسمی ساخت ماژول مستقل در فستی‌لای (بدون نیاز به تغییر هسته)",
+  "version": "1.0.0",
+  "api_version": "1",
+  "tier": "optional",
+  "perm": "starter_manage",
+  "icon": "layers",
+  "bootstrap": "bootstrap.php",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/starter",
+  "requires": {
+    "storage": "json",
+    "modules": []
+  },
+  "permissions": [
+    {
+      "key": "starter_manage",
+      "label": "مدیریت ماژول نمونه",
+      "roles": ["owner", "admin"]
+    }
+  ],
+  "admin_menu": {
+    "id": "starter",
+    "group": "ماژول‌های اضافی",
+    "label": "ماژول نمونه",
+    "href": "/modules/starter/admin.php",
+    "perm": "starter_manage",
+    "icon": "layers"
+  }
+}

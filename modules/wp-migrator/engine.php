@@ -1,0 +1,494 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Core orchestration engine for Fastilie WordPress Importer (Schema v1.0).
+ * Supports ZIP and live REST API sources, Dry Run validation, dependency-ordered
+ * batched execution, pause/resume, failed-item retry, and Persian reporting.
+ */
+
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/mapping-store.php';
+require_once __DIR__ . '/importer-media.php';
+require_once __DIR__ . '/importer-shop.php';
+require_once __DIR__ . '/elementor-prompt.php';
+require_once __DIR__ . '/link-rewriter.php';
+require_once __DIR__ . '/importer-content.php';
+require_once __DIR__ . '/importer-site.php';
+require_once __DIR__ . '/importer-forms.php';
+require_once __DIR__ . '/report-audit.php';
+
+function fi_wpm_entity_order(): array {
+  return [
+    'media', 'site_identity', 'product_categories', 'product_tags', 'product_brands',
+    'products', 'coupons', 'shipping', 'customers', 'orders', 'reviews',
+    'categories', 'tags', 'posts', 'comments', 'pages', 'forms', 'menus', 'redirects',
+  ];
+}
+
+function fi_wpm_entity_labels(): array {
+  return [
+    'media' => 'رسانه‌ها و تصاویر',
+    'product_categories' => 'دسته‌بندی محصولات',
+    'product_tags' => 'برچسب محصولات',
+    'product_brands' => 'برندهای محصولات',
+    'products' => 'محصولات و متغیرها',
+    'coupons' => 'کدهای تخفیف',
+    'customers' => 'مشتریان',
+    'orders' => 'سفارش‌ها',
+    'reviews' => 'دیدگاه‌های محصول',
+    'categories' => 'دسته‌بندی وبلاگ',
+    'tags' => 'برچسب‌های وبلاگ',
+    'posts' => 'نوشته‌های وبلاگ',
+    'comments' => 'دیدگاه‌های وبلاگ',
+    'site_identity' => 'هویت سایت (نام، لوگو، فاوآیکون)',
+    'shipping' => 'روش‌های ارسال فروشگاه',
+    'pages' => 'برگه‌ها (شامل المنتور)',
+    'forms' => 'فرم‌های تماس',
+    'menus' => 'منوهای ناوبری',
+    'redirects' => 'ریدایرکت‌های ۳۰۱',
+  ];
+}
+
+function fi_wpm_validate_manifest(array $manifest): array {
+  $ver = trim((string)($manifest['schema_version'] ?? ''));
+  if (!in_array($ver, ['1.0', '1.1', '2.0'], true)) {
+    return ['ok' => false, 'error' => 'schema_mismatch', 'message' => 'نسخه اسکیما پشتیبانی نمی‌شود (نسخه‌های مجاز: 1.0، 1.1، 2.0، نسخه دریافتی: ' . ($ver !== '' ? $ver : 'نامشخص') . ').'];
+  }
+  $siteUrl = trim((string)($manifest['site_url'] ?? ''));
+  if ($siteUrl === '') {
+    return ['ok' => false, 'error' => 'missing_site_url', 'message' => 'آدرس سایت مبدا (site_url) در manifest.json یافت نشد.'];
+  }
+  $counts = is_array($manifest['counts'] ?? null) ? $manifest['counts'] : [];
+  $normCounts = [];
+  foreach (fi_wpm_entity_order() as $ent) {
+    $normCounts[$ent] = max(0, (int)($counts[$ent] ?? 0));
+  }
+  if ($normCounts['site_identity'] === 0 && !empty($manifest['site_profile']) && is_array($manifest['site_profile'])) {
+    $normCounts['site_identity'] = 1;
+  }
+  return [
+    'ok' => true,
+    'manifest' => array_merge($manifest, ['counts' => $normCounts]),
+  ];
+}
+
+function fi_wpm_load_zip_entity(string $extractDir, string $entity): array {
+  if (!in_array($entity, fi_wpm_entity_order(), true)) return [];
+  $path = rtrim($extractDir, '/') . '/data/' . $entity . '.json';
+  if (!is_file($path)) return [];
+  $raw = json_decode((string)@file_get_contents($path), true);
+  if (!is_array($raw)) return [];
+  return (isset($raw['items']) && is_array($raw['items'])) ? array_values($raw['items']) : array_values($raw);
+}
+
+function fi_wpm_fetch_rest_manifest(string $siteUrl, string $token, string $updatedAfter = ''): array {
+  $base = rtrim(trim($siteUrl), '/');
+  $endpoint = $base . '/wp-json/fastilie-migrator/v1/manifest';
+  if ($updatedAfter !== '') { $endpoint .= '?updated_after=' . rawurlencode($updatedAfter); }
+  $headers = ['Accept: application/json'];
+  if ($token !== '') {
+    $headers[] = 'Authorization: Bearer ' . $token;
+  }
+  $resp = fi_wpm_http_get($endpoint, $headers, null, 2097152);
+  if (!$resp['ok']) {
+    return $resp;
+  }
+  if ((int)$resp['status'] === 401 || (int)$resp['status'] === 403) {
+    return ['ok' => false, 'error' => 'rest_unauthorized', 'message' => 'توکن اتصال توسط سایت وردپرس رد شد (خطای دسترسی).'];
+  }
+  if ((int)$resp['status'] !== 200) {
+    return ['ok' => false, 'error' => 'rest_http_' . (int)$resp['status'], 'message' => 'پاسخ نامعتبر از سایت وردپرس (کد HTTP ' . (int)$resp['status'] . ').'];
+  }
+  $data = json_decode((string)$resp['body'], true);
+  if (!is_array($data)) {
+    return ['ok' => false, 'error' => 'rest_invalid_json', 'message' => 'پاسخ دریافتی از سایت وردپرس فرمت JSON معتبر ندارد.'];
+  }
+  return fi_wpm_validate_manifest($data);
+}
+
+function fi_wpm_fetch_rest_page(array $job, string $entity, int $page, int $perPage = 50): array {
+  $base = rtrim((string)($job['rest_url'] ?? ''), '/');
+  $token = (string)($job['rest_token'] ?? '');
+  $url = $base . '/wp-json/fastilie-migrator/v1/export/' . rawurlencode($entity) . '?page=' . $page . '&per_page=' . $perPage;
+  $ua = trim((string)($job['updated_after'] ?? ''));
+  if ($ua !== '') { $url .= '&updated_after=' . rawurlencode($ua); }
+  $headers = ['Accept: application/json'];
+  if ($token !== '') {
+    $headers[] = 'Authorization: Bearer ' . $token;
+  }
+  $resp = fi_wpm_http_get($url, $headers, null, 10485760);
+  if (!$resp['ok']) {
+    return $resp;
+  }
+  if ((int)$resp['status'] !== 200) {
+    return ['ok' => false, 'error' => 'rest_http', 'message' => 'خطا در دریافت صفحه ' . $page . ' از ' . $entity . ' (HTTP ' . (int)$resp['status'] . ').'];
+  }
+  $data = json_decode((string)$resp['body'], true);
+  if (!is_array($data) || !isset($data['items']) || !is_array($data['items'])) {
+    return ['ok' => false, 'error' => 'rest_bad_shape', 'message' => 'ساختار پاسخ صفحه‌بندی REST نامعتبر است.'];
+  }
+  return [
+    'ok' => true,
+    'items' => array_values($data['items']),
+    'total' => (int)($data['total'] ?? count($data['items'])),
+    'total_pages' => max(1, (int)($data['total_pages'] ?? 1)),
+    'page' => (int)($data['page'] ?? $page),
+  ];
+}
+
+function fi_wpm_init_zip_job(string $zipPath, string $root = FASTILIE_ROOT): array {
+  $job = fi_wpm_job_create(['source_type' => 'zip'], $root);
+  $extractDir = fi_wpm_job_dir($job['job_id'], $root) . '/extracted';
+  $ext = fi_wpm_extract_zip($zipPath, $extractDir);
+  if (!$ext['ok']) {
+    return $ext;
+  }
+  $manifestPath = $extractDir . '/manifest.json';
+  if (!is_file($manifestPath)) {
+    return ['ok' => false, 'error' => 'manifest_missing', 'message' => 'فایل manifest.json در بسته ZIP یافت نشد.'];
+  }
+  $rawManifest = json_decode((string)@file_get_contents($manifestPath), true);
+  if (!is_array($rawManifest)) {
+    return ['ok' => false, 'error' => 'manifest_invalid', 'message' => 'فایل manifest.json ساختار JSON معتبری ندارد.'];
+  }
+  $val = fi_wpm_validate_manifest($rawManifest);
+  if (!$val['ok']) {
+    return $val;
+  }
+  $manifest = $val['manifest'];
+
+  // Reconcile actual ZIP counts & count Elementor pages
+  $elementorCount = 0;
+  foreach (fi_wpm_entity_order() as $ent) {
+    $items = fi_wpm_load_zip_entity($extractDir, $ent);
+    if ($items) {
+      $manifest['counts'][$ent] = count($items);
+    }
+    if ($ent === 'pages') {
+      foreach ($items as $pg) {
+        if (strtolower((string)($pg['builder'] ?? '')) === 'elementor') {
+          $elementorCount++;
+        }
+      }
+    }
+  }
+  $manifest['elementor_pages_count'] = $elementorCount;
+
+  $currInfo = fi_wpm_detect_currency_info($manifest, $root);
+  $manifest['currency_info'] = $currInfo;
+  $job['site_url'] = (string)$manifest['site_url'];
+  $job['site_hash'] = fi_wpm_site_hash($job['site_url']);
+  $job['manifest'] = $manifest;
+  $job['currency_info'] = $currInfo;
+  if (!empty($manifest['design_tokens']) && is_array($manifest['design_tokens'])) {
+    $cleanTokens = fi_wpm_rewrite_blocks_recursive($manifest['design_tokens'], []);
+    $job['design_tokens'] = is_array($cleanTokens) ? $cleanTokens : [];
+    fi_wpm_save_design_tokens($job['design_tokens'], $root);
+  }
+  $job['extract_dir'] = $extractDir;
+  fi_wpm_job_write($job['job_id'], $job, $root);
+
+  return ['ok' => true, 'job_id' => $job['job_id'], 'manifest' => $manifest];
+}
+
+function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflictPolicy, string $elementorMode, string $root = FASTILIE_ROOT, array $extraOpts = []): array {
+  $job = fi_wpm_job_read($jobId, $root);
+  if ($job === null) {
+    return ['ok' => false, 'error' => 'job_not_found', 'message' => 'شناسه نشست مهاجرت یافت نشد.'];
+  }
+  $policy = $conflictPolicy === 'update' ? 'update' : 'skip';
+  $elMode = $elementorMode === 'publish' ? 'publish' : 'draft';
+  $ordered = array_values(array_intersect(fi_wpm_entity_order(), $selectedEntities));
+  $labels = fi_wpm_entity_labels();
+  $siteHash = (string)$job['site_hash'];
+  $isSql = function_exists('fi_db_is_sql') && fi_db_is_sql($root);
+
+  $rows = [];
+  $elementorPages = [];
+  $customersResetCount = 0;
+  $globalWarnings = [];
+  $totalPlanned = 0;
+
+  foreach ($ordered as $ent) {
+    $existingMap = fi_wpm_map_list($siteHash, $ent, $root);
+    $total = 0;
+    $toCreate = 0;
+    $toUpdate = 0;
+    $toSkip = 0;
+    $warns = [];
+
+    if ($ent === 'site_identity') {
+      $hasProf = !empty($job['manifest']['site_profile']) && is_array($job['manifest']['site_profile']);
+      $total = $hasProf ? 1 : 0;
+      $exists = $hasProf && isset($existingMap['profile']);
+      $toCreate = ($hasProf && !$exists) ? 1 : 0;
+      $toUpdate = ($exists && $policy === 'update') ? 1 : 0;
+      $toSkip = ($exists && $policy === 'skip') ? 1 : 0;
+    } elseif ($job['source_type'] === 'zip') {
+      $items = fi_wpm_load_zip_entity((string)$job['extract_dir'], $ent);
+      $total = count($items);
+      foreach ($items as $it) {
+        $wid = $ent === 'redirects'
+          ? ('redir_' . substr(hash('sha256', (string)($it['old_path'] ?? '')), 0, 16))
+          : trim((string)($it['id'] ?? ''));
+        $exists = $wid !== '' && isset($existingMap[$wid]);
+        if ($exists) {
+          if ($policy === 'update') {
+            $toUpdate++;
+          } else {
+            $toSkip++;
+          }
+        } else {
+          $toCreate++;
+        }
+        if ($ent === 'pages' && strtolower((string)($it['builder'] ?? '')) === 'elementor') {
+          $elementorPages[] = [
+            'id' => $wid,
+            'title' => (string)($it['title'] ?? ''),
+            'slug' => (string)($it['slug'] ?? ''),
+          ];
+        }
+        if ($ent === 'customers' && !$exists) {
+          $customersResetCount++;
+        }
+      }
+    } else {
+      $total = (int)($job['manifest']['counts'][$ent] ?? 0);
+      $already = min($total, count($existingMap));
+      $toCreate = max(0, $total - $already);
+      $toUpdate = $policy === 'update' ? $already : 0;
+      $toSkip = $policy === 'skip' ? $already : 0;
+      if ($ent === 'customers') {
+        $customersResetCount = $toCreate;
+      }
+    }
+
+    if (!$isSql && in_array($ent, ['products', 'coupons', 'orders'], true) && $total > 0) {
+      $warns[] = 'نیازمند دیتابیس SQLite یا MySQL (درایور فعلی JSON است).';
+      $globalWarnings[] = 'برای انتقال ' . $labels[$ent] . ' ابتدا درایور دیتابیس را در تنظیمات به SQLite یا MySQL تغییر دهید.';
+    }
+    if (function_exists('fi_module_enabled') && $total > 0) {
+      $entModMap = ['product_categories' => 'shop', 'product_tags' => 'shop', 'product_brands' => 'shop', 'products' => 'shop', 'coupons' => 'shop', 'shipping' => 'shop', 'orders' => 'shop', 'customers' => 'users', 'reviews' => 'reviews', 'comments' => 'reviews', 'posts' => 'blog', 'categories' => 'blog', 'tags' => 'blog', 'forms' => 'forms', 'media' => 'media'];
+      $reqMod = $entModMap[$ent] ?? '';
+      if ($reqMod !== '' && !fi_module_enabled($reqMod, $root)) {
+        $warns[] = 'ماژول «' . $reqMod . '» در پروفایل فعلی غیرفعال است و این بخش رد می‌شود.';
+      }
+    }
+    if ($ent === 'pages' && $elementorPages && $elMode === 'draft') {
+      $warns[] = count($elementorPages) . ' برگه المنتور به‌صورت پیش‌نویس ذخیره می‌شود.';
+    }
+    if ($ent === 'customers' && $customersResetCount > 0) {
+      $warns[] = $customersResetCount . ' مشتری در اولین ورود نیاز به بازیابی رمز عبور دارند.';
+    }
+
+    $totalPlanned += $total;
+    $rows[] = [
+      'entity' => $ent,
+      'label' => $labels[$ent] ?? $ent,
+      'total' => $total,
+      'create' => $toCreate,
+      'update' => $toUpdate,
+      'skip' => $toSkip,
+      'warnings' => $warns,
+    ];
+  }
+
+  // Persist chosen options into job.json (still ZERO writes to Fastilie content/DB)
+  $currInfo = fi_wpm_detect_currency_info(is_array($job['manifest'] ?? null) ? $job['manifest'] : [], $root);
+  $convertCurr = array_key_exists('convert_currency', $extraOpts) ? (bool)$extraOpts['convert_currency'] : (bool)$currInfo['mismatch'];
+  $job['currency_info'] = $currInfo;
+  $job['options'] = [
+    'entities' => $ordered,
+    'conflict_policy' => $policy,
+    'elementor_mode' => $elMode,
+    'convert_currency' => $convertCurr,
+    'currency_multiplier' => $convertCurr ? (float)$currInfo['multiplier'] : 1.0,
+  ];
+  $job['link_map'] = fi_wpm_build_internal_link_map($job, $root);
+  $job['progress'] = [
+    'queue' => $ordered,
+    'entity_index' => 0,
+    'offset' => 0,
+    'page' => 1,
+    'processed' => 0,
+    'total' => $totalPlanned,
+  ];
+  $job['status'] = 'dry_run_ok';
+  fi_wpm_job_write($jobId, $job, $root);
+
+  return [
+    'ok' => true,
+    'rows' => $rows,
+    'total' => $totalPlanned,
+    'elementor_pages' => $elementorPages,
+    'password_reset_customers' => $customersResetCount,
+    'warnings' => array_values(array_unique($globalWarnings)),
+    'currency_info' => $currInfo,
+    'convert_currency' => $convertCurr,
+  ];
+}
+
+function fi_wpm_dispatch_item(string $entity, array $item, array &$job, string $root): array {
+  return match ($entity) {
+    'media' => fi_wpm_import_media_item($item, $job, $root),
+    'site_identity' => fi_wpm_import_site_identity($item, $job, $root),
+    'product_categories', 'product_tags', 'product_brands' => fi_wpm_import_product_taxonomy($entity, $item, $job, $root),
+    'products' => fi_wpm_import_product($item, $job, $root),
+    'coupons' => fi_wpm_import_coupon($item, $job, $root),
+    'shipping' => fi_wpm_import_shipping_item($item, $job, $root),
+    'customers' => fi_wpm_import_customer($item, $job, $root),
+    'orders' => fi_wpm_import_order($item, $job, $root),
+    'reviews' => fi_wpm_import_review($item, $job, $root),
+    'categories', 'tags' => fi_wpm_import_blog_taxonomy($entity, $item, $job, $root),
+    'posts' => fi_wpm_import_post($item, $job, $root),
+    'comments' => fi_wpm_import_comment($item, $job, $root),
+    'pages' => fi_wpm_import_page($item, $job, $root),
+    'forms' => fi_wpm_import_form_item($item, $job, $root),
+    'menus' => fi_wpm_import_menu_item($item, $job, $root),
+    default => ['status' => 'skipped'],
+  };
+}
+
+function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $root = FASTILIE_ROOT): array {
+  $job = fi_wpm_job_read($jobId, $root);
+  if ($job === null) {
+    return ['ok' => false, 'error' => 'job_not_found', 'message' => 'نشست مهاجرت یافت نشد.'];
+  }
+  $labels = fi_wpm_entity_labels();
+  $batchLogs = [];
+
+  if ($retryFailedOnly) {
+    $toRetry = is_array($job['failed'] ?? null) ? $job['failed'] : [];
+    $stillFailed = [];
+    foreach ($toRetry as $f) {
+      $ent = (string)($f['entity'] ?? '');
+      $rawItem = is_array($f['item'] ?? null) ? $f['item'] : [];
+      if ($ent === '' || !$rawItem) {
+        continue;
+      }
+      $res = $ent === 'redirects'
+        ? ['status' => (fi_wpm_import_redirects_batch([$rawItem], $job, $root)['failed'] === 0 ? 'created' : 'failed')]
+        : fi_wpm_dispatch_item($ent, $rawItem, $job, $root);
+      if (($res['status'] ?? '') === 'failed') {
+        $f['error'] = (string)($res['error'] ?? 'خطا در تلاش مجدد');
+        $stillFailed[] = $f;
+      } else {
+        $stKey = (string)($res['status'] ?? 'created');
+        $job['stats'][$ent][$stKey] = (int)($job['stats'][$ent][$stKey] ?? 0) + 1;
+        $job['stats'][$ent]['failed'] = max(0, (int)($job['stats'][$ent]['failed'] ?? 1) - 1);
+        $batchLogs[] = 'تلاش مجدد موفق برای ' . ($labels[$ent] ?? $ent) . ' (شناسه ' . (string)($rawItem['id'] ?? '-') . ')';
+      }
+    }
+    $job['failed'] = $stillFailed;
+    $job['logs'] = array_slice(array_merge($job['logs'], $batchLogs), -200);
+    fi_wpm_job_write($jobId, $job, $root);
+    return ['ok' => true, 'done' => true, 'failed_remaining' => count($stillFailed), 'logs' => $batchLogs, 'stats' => $job['stats']];
+  }
+
+  $queue = is_array($job['progress']['queue'] ?? null) ? $job['progress']['queue'] : [];
+  $eIdx = (int)($job['progress']['entity_index'] ?? 0);
+  if ($eIdx >= count($queue)) {
+    $job['status'] = 'completed';
+    fi_wpm_job_write($jobId, $job, $root);
+    return ['ok' => true, 'done' => true, 'progress' => $job['progress'], 'stats' => $job['stats'], 'logs' => ['مهاجرت با موفقیت به پایان رسید.']];
+  }
+
+  $entity = $queue[$eIdx];
+  $batchLimit = ($entity === 'media') ? 5 : 25;
+  $offset = (int)($job['progress']['offset'] ?? 0);
+  $page = max(1, (int)($job['progress']['page'] ?? 1));
+  $slice = [];
+  $entityFinished = false;
+
+  if (in_array($entity, ['products', 'posts', 'pages', 'menus'], true)) {
+    $job['link_map'] = fi_wpm_build_internal_link_map($job, $root);
+  }
+  if ($entity === 'site_identity') {
+    $prof = is_array($job['manifest']['site_profile'] ?? null) ? $job['manifest']['site_profile'] : [];
+    $slice = $prof ? [$prof] : [];
+    $entityFinished = true;
+  } elseif ($job['source_type'] === 'zip') {
+    $allItems = fi_wpm_load_zip_entity((string)$job['extract_dir'], $entity);
+    $slice = array_slice($allItems, $offset, $batchLimit);
+    $offset += count($slice);
+    $entityFinished = ($offset >= count($allItems));
+  } else {
+    $fetched = fi_wpm_fetch_rest_page($job, $entity, $page, $batchLimit);
+    if (!$fetched['ok']) {
+      return $fetched;
+    }
+    $slice = $fetched['items'];
+    $entityFinished = ($page >= $fetched['total_pages'] || !$slice);
+    $page++;
+  }
+
+  if (!isset($job['stats'][$entity])) {
+    $job['stats'][$entity] = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
+  }
+
+  if ($entity === 'redirects') {
+    foreach ($slice as $item) { if (is_array($item)) fi_wpm_collect_item_legacy_urls('redirects', $item, [], $job); }
+    $r = fi_wpm_import_redirects_batch($slice, $job, $root);
+    foreach (['created', 'updated', 'skipped', 'failed'] as $k) { $job['stats'][$entity][$k] += (int)$r[$k]; }
+    if ($slice) {
+      $batchLogs[] = 'ریدایرکت‌های ۳۰۱: ' . $r['created'] . ' ایجاد، ' . $r['updated'] . ' به‌روزرسانی، ' . $r['skipped'] . ' ردشده.';
+    }
+  } else {
+    foreach ($slice as $item) {
+      $res = fi_wpm_dispatch_item($entity, $item, $job, $root);
+      if (is_array($item)) fi_wpm_collect_item_legacy_urls($entity, $item, $res, $job);
+      $st = (string)($res['status'] ?? 'failed');
+      $job['stats'][$entity][$st] = (int)($job['stats'][$entity][$st] ?? 0) + 1;
+      if ($st === 'failed') {
+        $errMsg = (string)($res['error'] ?? 'خطای نامشخص');
+        $job['failed'][] = ['entity' => $entity, 'id' => (string)($item['id'] ?? ''), 'error' => $errMsg, 'item' => $item];
+        $batchLogs[] = 'خطا در ' . ($labels[$entity] ?? $entity) . ' #' . (string)($item['id'] ?? '-') . ': ' . $errMsg;
+      }
+    }
+    if ($slice) { $batchLogs[] = ($labels[$entity] ?? $entity) . ': ' . count($slice) . ' مورد پردازش شد.'; }
+  }
+
+  $job['progress']['processed'] = (int)$job['progress']['processed'] + count($slice);
+  if ($entityFinished) {
+    if ($entity === 'posts' && function_exists('fi_wpm_render_blog_static')) {
+      fi_wpm_render_blog_static($root);
+    }
+    $job['progress']['entity_index'] = $eIdx + 1;
+    $job['progress']['offset'] = 0;
+    $job['progress']['page'] = 1;
+  } else {
+    $job['progress']['offset'] = $offset;
+    $job['progress']['page'] = $page;
+  }
+
+  $done = ($job['progress']['entity_index'] >= count($queue));
+  $job['status'] = $done ? 'completed' : 'running';
+  if ($done) {
+    if (function_exists('fi_wpm_sync_state_save') && !empty($job['site_url'])) {
+      fi_wpm_sync_state_save((string)$job['site_url'], gmdate('Y-m-d\TH:i:s\Z'), (string)($job['source_type'] ?? 'zip'), ['job_id' => $jobId], $root);
+    }
+    if (function_exists('fi_wpm_cleanup_job_artifacts')) { fi_wpm_cleanup_job_artifacts($job, $root); }
+    if (function_exists('fi_seo_sync_all_links')) { $sr = fi_seo_sync_all_links($root); $batchLogs[] = (string)($sr['message'] ?? 'همگام‌سازی سئو انجام شد.'); }
+    if (function_exists('fi_wpm_build_migration_report')) {
+      $autoRep = fi_wpm_build_migration_report($job, $root, true);
+      $rc = $autoRep['reconciliation'];
+      $ua = $autoRep['url_audit'];
+      $job['audit_summary'] = ['all_matched' => $rc['all_matched'], 'mismatch_count' => $rc['mismatch_count'], 'url_total' => $ua['total'], 'url_ok' => $ua['ok_count'], 'url_broken' => $ua['broken_count']];
+      $batchLogs[] = 'گزارش خودکار مهاجرت: تطبیق داده ' . $rc['total_live_verified'] . '/' . $rc['total_source'] . ' | آدرس‌های قدیمی: ' . $ua['ok_count'] . ' سالم (' . $ua['same_url_count'] . ' همان آدرس، ' . $ua['redirect_301_count'] . ' ریدایرکت ۳۰۱)، ' . $ua['broken_count'] . ' خطادار.';
+    }
+  }
+  $job['logs'] = array_slice(array_merge($job['logs'], $batchLogs), -200);
+  fi_wpm_job_write($jobId, $job, $root);
+
+  return [
+    'ok' => true,
+    'done' => $done,
+    'current_entity' => $entity,
+    'current_label' => $labels[$entity] ?? $entity,
+    'progress' => $job['progress'],
+    'stats' => $job['stats'],
+    'failed_count' => count($job['failed']),
+    'logs' => $batchLogs,
+  ];
+}

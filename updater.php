@@ -107,7 +107,14 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
     foreach ((array)($data['assets'] ?? []) as $asset) {
       $name = strtolower((string)($asset['name'] ?? ''));
       $u = (string)($asset['browser_download_url'] ?? '');
-      if (str_ends_with($name, '.zip') && $u !== '') { $downloadUrl = $u; break; }
+      if (str_ends_with($name, '.zip') && $u !== '') {
+        $downloadUrl = $u;
+        $dg = (string)($asset['digest'] ?? '');
+        if ($sha256Digest === '' && str_starts_with(strtolower($dg), 'sha256:')) {
+          $sha256Digest = substr($dg, 7);
+        }
+        break;
+      }
     }
   }
   if ($downloadUrl === '') $downloadUrl = (string)($data['zipball_url'] ?? '');

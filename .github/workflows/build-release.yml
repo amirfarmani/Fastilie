@@ -41,6 +41,8 @@ jobs:
             exit 1
           fi
           cp "$ARCHIVE" dist/Fastilie-latest.zip
+          (cd dist && sha256sum "Fastilie-v${VER}.zip" > "Fastilie-v${VER}.zip.sha256")
+          cat "dist/Fastilie-v${VER}.zip.sha256"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -53,3 +55,4 @@ jobs:
           files: |
             dist/Fastilie-v${{ steps.meta.outputs.version }}.zip
             dist/Fastilie-latest.zip
+            dist/Fastilie-v${{ steps.meta.outputs.version }}.zip.sha256

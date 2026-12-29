@@ -161,8 +161,6 @@ if ($canCampaigns && is_file(dirname(__DIR__) . '/modules/campaigns/campaigns-co
   $kpi['campaigns'] = count(fi_campaigns_list(null, true, null, FASTILIE_ROOT));
 }
 
-
-
 $dashUser = fi_admin_username() ?: 'owner';
 $roleLabel = FASTILIE_ROLE_LABELS[fi_admin_role()] ?? fi_admin_role();
 $profState = function_exists('fi_profile_read') ? fi_profile_read(FASTILIE_ROOT) : ['profile' => 'corporate'];
@@ -170,35 +168,6 @@ $profKey = (string)($profState['profile'] ?? 'corporate');
 $profShort = (defined('FASTILIE_PROFILES') && isset(FASTILIE_PROFILES[$profKey]['label'])) ? (string)FASTILIE_PROFILES[$profKey]['label'] : ($profKey === 'ecommerce' ? 'فروشگاهی' : 'شرکتی / شخصی');
 $dbDriverLbl = strtoupper((string)(function_exists('fi_db_config_public') ? (fi_db_config_public(FASTILIE_ROOT)['driver'] ?? 'json') : 'json'));
 $maintOn = function_exists('fi_maintenance_read') && !empty(fi_maintenance_read(FASTILIE_ROOT)['enabled']);
-
-
-// Quick-Start Setup Checklist (for owners / editors on new sites)
-$qsSteps = [];
-if ($canSite || $canContent || $canShop) {
-  $brandName = trim((string)($cfg['brand']['name'] ?? ''));
-  $hasBrand = ($brandName !== '' && mb_strtolower($brandName) !== 'fastilie' && $brandName !== 'فستی‌لای');
-  $hasPages = is_file(dirname(__DIR__) . '/index.html') && (int)@filesize(dirname(__DIR__) . '/index.html') > 200;
-  $seoData = function_exists('fi_seo_read') ? fi_seo_read(FASTILIE_ROOT) : [];
-  $homeSeoTitle = trim((string)($seoData['pages']['/']['title'] ?? ($seoData['site_name'] ?? '')));
-  $hasSeo = ($homeSeoTitle !== '' && mb_strtolower($homeSeoTitle) !== 'fastilie');
-  if ($canSite) {
-    $qsSteps[] = ['done' => $hasBrand, 'title' => 'تنظیم نام برند و اطلاعات پایه سایت', 'desc' => 'نام برند، لوگو و اطلاعات تماس سایت را مشخص کنید.', 'href' => '/admin/site.php', 'cta' => 'تنظیم برند'];
-  }
-  if ($canContent || $canSite) {
-    $qsSteps[] = ['done' => $hasPages, 'title' => 'انتخاب قالب یا ویرایش صفحه اصلی', 'desc' => 'قالب دلخواه را بارگذاری کنید یا صفحه اصلی را با ویرایشگر بصری بسازید.', 'href' => $hasPages ? '/admin/visual-editor.php' : '/admin/site.php?tab=upload', 'cta' => $hasPages ? 'ویرایش صفحه اصلی' : 'آپلود قالب'];
-  }
-  if ($canShop && $kpi['has_shop']) {
-    $qsSteps[] = ['done' => ($kpi['products'] > 0), 'title' => 'افزودن اولین محصول فروشگاه', 'desc' => 'اولین کالا یا فایل دانلودی خود را ثبت کنید تا فروشگاه فعال شود.', 'href' => '/modules/shop/admin.php?tab=products', 'cta' => 'مدیریت محصولات'];
-  } elseif ($canBlog) {
-    $qsSteps[] = ['done' => ($kpi['blog_posts'] > 0), 'title' => 'انتشار اولین مقاله وبلاگ', 'desc' => 'اولین نوشته وبلاگ را برای جذب مخاطب و رشد سئو منتشر کنید.', 'href' => '/modules/blog/admin.php', 'cta' => 'نوشتن مقاله'];
-  }
-  if ($canSeo) {
-    $qsSteps[] = ['done' => $hasSeo, 'title' => 'تنظیم عنوان و توضیحات سئو صفحه اصلی', 'desc' => 'عنوان و توضیحی بنویسید که کاربران در نتایج گوگل می‌بینند.', 'href' => '/admin/seo.php', 'cta' => 'تنظیم سئو'];
-  }
-}
-$qsDone = count(array_filter($qsSteps, static fn($s) => !empty($s['done'])));
-$qsTotal = count($qsSteps);
-
 
 
 fi_admin_shell_start('داشبورد', 'dashboard', [
@@ -226,50 +195,6 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
 <div class="fi-notice warn" style="display:block;margin-bottom:14px;border-radius:10px;">دیتابیس SQL برای فروشگاه فعال نیست (موتور فعلی: <strong><?= $e($dbDriverLbl) ?></strong>). برای ثبت و مشاهده سفارش‌ها، مالک سایت باید موتور دیتابیس را روی SQLite یا MySQL تنظیم کند.</div>
 <?php endif; ?>
 
-
-<?php if ($qsTotal > 0 && $qsDone < $qsTotal): ?>
-<section class="fi-card" id="dashQuickStart" aria-label="چک‌لیست شروع کار" style="margin-bottom:16px">
-  <div class="fi-card-hd" style="margin-bottom:10px">
-    <div>
-      <h2 class="fi-card-title" style="display:flex;align-items:center;gap:8px">مسیر شروع سریع راه‌اندازی سایت <span class="fi-badge fi-badge--ok"><?= $qsDone ?> از <?= $qsTotal ?> انجام شده</span></h2>
-      <p class="fi-card-sub">این مراحل کوتاه را به ترتیب انجام دهید تا سایت شما آماده انتشار و جذب مشتری باشد.</p>
-    </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <?php if ($canContent || $canShop): ?>
-        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/ai-sync.php">تولید محتوا با هوش مصنوعی</a>
-      <?php endif; ?>
-      <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="qsDismissBtn">مخفی کردن راهنما</button>
-    </div>
-  </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-    <?php foreach ($qsSteps as $idx => $st): ?>
-      <div style="border:1px solid var(--fi-border);border-radius:10px;padding:12px;background:<?= $st['done'] ? 'var(--fi-surface-alt)' : 'var(--fi-surface)' ?>;display:flex;flex-direction:column;justify-content:space-between;gap:8px;opacity:<?= $st['done'] ? '0.78' : '1' ?>">
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-            <strong style="font-size:13px"><?= ($idx + 1) ?>. <?= $e($st['title']) ?></strong>
-            <span class="fi-badge <?= $st['done'] ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= $st['done'] ? 'انجام شد ✓' : 'در انتظار' ?></span>
-          </div>
-          <p style="margin:0;font-size:12px;color:var(--fi-muted);line-height:1.6"><?= $e($st['desc']) ?></p>
-        </div>
-        <div>
-          <a class="fi-btn <?= $st['done'] ? 'fi-btn--ghost' : 'fi-btn--primary' ?> fi-btn--sm" href="<?= $e($st['href']) ?>"><?= $e($st['cta']) ?></a>
-        </div>
-      </div>
-    <?php endforeach; ?>
-  </div>
-</section>
-<script nonce="<?= fi_csp_nonce() ?>">
-(() => {
-  const box = document.getElementById('dashQuickStart');
-  if (!box) return;
-  try { if (localStorage.getItem('fi_qs_dismissed') === '1') box.style.display = 'none'; } catch (_) {}
-  document.getElementById('qsDismissBtn')?.addEventListener('click', () => {
-    box.style.display = 'none';
-    try { localStorage.setItem('fi_qs_dismissed', '1'); } catch (_) {}
-  });
-})();
-</script>
-<?php endif; ?>
 
 <section class="kpi-grid" aria-label="آمار کلیدی">
   <?php if ($canShop && $kpi['has_shop']): ?>

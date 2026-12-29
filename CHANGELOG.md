@@ -1,3 +1,8 @@
+## 0.9.8.0 (2026-12-29)
+
+- **Unified Dashboard Setup Checklist (`admin/index.php`, `admin/views/setup-checklist.php`)**: Consolidated duplicate dashboard quick-start blocks into a single unified RBAC-aware setup checklist with idempotent `&from=checklist` navigation and accurate progress tracking (brand, homepage, published blog post).
+- **Release Metadata & Verification (`core.php`, `VERSION`, `release-manifest.json`, `tests/`)**: Synced version metadata across `core.php`, `VERSION`, and `release-manifest.json` to `0.9.8.0`, expanding automated coverage to `28/28` audit checks and `59/59` functional/security tests.
+
 ## 0.9.7.9 (2026-12-28)
 
 - **Collections Module — SLC V1 (`modules/collections/`)**: Added structured content collections with reserved-slug guards, `fi_repo` hybrid storage, safe XSS/URI sanitization, and static HTML baking (`{{collection.*}}` & `{{#items}}`).

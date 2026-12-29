@@ -146,13 +146,13 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         </label>
 
         <details class="fi-seo-details"<?= $hasAdvSeo ? ' open' : '' ?>>
-          <summary>تنظیمات اشتراک‌گذاری شبکه‌های اجتماعی (Open Graph)، Canonical و عدم ایندکس</summary>
+          <summary>تنظیمات پیشرفته نمایش در شبکه‌های اجتماعی و موتورهای جستجو</summary>
           <div class="s-form">
             <div class="s-grid">
               <label>عنوان اشتراک‌گذاری (OG Title — تلگرام و لینکدین)
                 <input type="text" name="og_title" value="<?= $e($curPageSeo['og_title'] ?? '') ?>" placeholder="اختیاری (در صورت خالی بودن از عنوان صفحه استفاده می‌شود)">
               </label>
-              <label>آدرس Canonical (اختیاری)
+              <label>آدرس اصلی و مرجع صفحه (اختیاری)
                 <input type="url" name="canonical" dir="ltr" value="<?= $e($curPageSeo['canonical'] ?? '') ?>" placeholder="https://example.com/about/">
               </label>
             </div>

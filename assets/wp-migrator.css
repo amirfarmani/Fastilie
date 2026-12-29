@@ -112,3 +112,24 @@
 .wpm-cloner-callout { padding: 12px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fi-primary) 35%, var(--fi-border)); background: color-mix(in srgb, var(--fi-primary) 7%, var(--fi-surface)); font-size: 13px; line-height: 1.8; color: var(--fi-text); }
 .wpm-cloner-callout strong { display: block; margin-bottom: 4px; font-size: 13.5px; }
 .wpm-cloner-callout p { margin: 0; }
+.wpm-guide-strip { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 10px 14px; margin-bottom: 16px; border-radius: 10px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt, var(--fi-bg)); font-size: 12.5px; color: var(--fi-muted); line-height: 1.7; }
+.wpm-guide-strip strong { color: var(--fi-primary); }
+.wpm-tools-details { margin-top: 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt, var(--fi-bg)); }
+.wpm-tools-details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--fi-text); }
+.wpm-tools-body { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.wpm-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.wpm-preset-btn { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt, transparent); color: var(--fi-muted); font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.wpm-preset-btn.active { background: var(--fi-primary-soft); border-color: color-mix(in srgb, var(--fi-primary) 35%, transparent); color: var(--fi-primary); }
+.wpm-dep-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 11px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fi-warning, #d97706) 45%, transparent); background: color-mix(in srgb, var(--fi-warning, #d97706) 10%, var(--fi-surface)); font-size: 13px; color: var(--fi-text); }
+.wpm-filter-card { margin-bottom: 16px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt, var(--fi-bg)); display: flex; flex-direction: column; gap: 10px; }
+.wpm-filter-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--fi-text); }
+.wpm-muted-inline { font-size: 12px; color: var(--fi-muted); }
+.wpm-filter-check { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--fi-text); }
+.wpm-cat-filter { padding-top: 8px; border-top: 1px dashed var(--fi-border); }
+.wpm-cat-head { font-size: 12.5px; color: var(--fi-muted); margin-bottom: 8px; }
+.wpm-cat-chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 150px; overflow-y: auto; }
+.wpm-cat-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--fi-border); background: var(--fi-surface); font-size: 12px; color: var(--fi-text); cursor: pointer; }
+.wpm-adv-details { margin-bottom: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt, transparent); }
+.wpm-adv-details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--fi-text); }
+.wpm-adv-details[open] summary { margin-bottom: 12px; }
+.wpm-run-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }

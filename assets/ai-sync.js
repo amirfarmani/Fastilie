@@ -16,6 +16,51 @@
   const diffTbody = document.getElementById('diffTableBody');
   const snapBody = document.getElementById('snapshotsBody');
   const snapCountBadge = document.getElementById('snapCountBadge');
+  const applyHint = document.getElementById('aiApplyHint');
+  const presetsWrap = document.getElementById('aiSyncPresets');
+
+  function setApplyReady(ready, hintText) {
+    lastAnalyzedReady = !!ready;
+    if (btnApply) btnApply.disabled = !lastAnalyzedReady;
+    if (applyHint && hintText) applyHint.textContent = hintText;
+  }
+
+  if (presetsWrap) {
+    presetsWrap.querySelectorAll('[data-ai-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.aiPreset || 'all';
+        presetsWrap.querySelectorAll('[data-ai-preset]').forEach((b) => {
+          b.classList.toggle('fi-btn--primary', b === btn);
+          b.classList.toggle('fi-btn--secondary', b !== btn && b.dataset.aiPreset !== 'custom');
+        });
+        if (mode === 'custom') return;
+        const setCb = (id, val) => {
+          const el = document.getElementById(id);
+          if (el && !el.disabled) el.checked = val;
+        };
+        if (mode === 'all') {
+          setCb('expIncludePages', true);
+          setCb('expIncludeBlog', true);
+          setCb('expIncludeShop', true);
+          setCb('expIncludeReviews', true);
+          setCb('expIncludeCampaigns', true);
+        } else if (mode === 'shop') {
+          setCb('expIncludePages', false);
+          setCb('expIncludeBlog', false);
+          setCb('expIncludeShop', true);
+          setCb('expIncludeReviews', false);
+          setCb('expIncludeCampaigns', false);
+          setCb('expIncludeImages', true);
+        } else if (mode === 'content') {
+          setCb('expIncludePages', true);
+          setCb('expIncludeBlog', true);
+          setCb('expIncludeShop', false);
+          setCb('expIncludeReviews', false);
+          setCb('expIncludeCampaigns', false);
+        }
+      });
+    });
+  }
 
   let lastAnalyzedReady = false;
 
@@ -207,8 +252,9 @@
 
   [fileInput, rawInput].forEach((el) => {
     if (!el) return;
-    el.addEventListener('change', () => { lastAnalyzedReady = false; if (btnApply) btnApply.disabled = true; });
-    el.addEventListener('input', () => { lastAnalyzedReady = false; if (btnApply) btnApply.disabled = true; });
+    const onDirty = () => setApplyReady(false, 'فایل یا متن تغییر کرد؛ ابتدا «بررسی و پیش‌نمایش تغییرات» را بزنید.');
+    el.addEventListener('change', onDirty);
+    el.addEventListener('input', onDirty);
   });
 
   if (btnAnalyze) {
@@ -222,8 +268,12 @@
         }
         renderPreview(res);
         const total = Number(res.summary?.total_changes || 0) + Number(res.summary?.media_files || 0);
-        lastAnalyzedReady = total > 0;
-        if (btnApply) btnApply.disabled = !lastAnalyzedReady;
+        setApplyReady(
+          total > 0,
+          total > 0
+            ? `پیش‌نمایش آماده شد (${total} تغییر). با کلیک روی دکمه بالا، پشتیبان خودکار ذخیره و تغییرات اعمال می‌شود.`
+            : 'تغییری برای اعمال وجود ندارد؛ فایل جدیدی انتخاب کنید.'
+        );
         showNotice(total > 0
           ? `پیش‌نمایش آماده شد: ${total} تغییر شناسایی شد. پس از بررسی روی «تایید و اعمال نهایی» کلیک کنید.`
           : 'فایل معتبر است اما هیچ تغییری نسبت به وضعیت فعلی ندارد.', total > 0 ? 'ok' : 'info');
@@ -247,7 +297,7 @@
           return;
         }
         if (Array.isArray(res.snapshots)) renderSnapshots(res.snapshots);
-        lastAnalyzedReady = false;
+        setApplyReady(false, 'تغییرات با موفقیت اعمال شد و نسخه پشتیبان در جدول پایین ذخیره گردید.');
         showNotice(res.message || 'تغییرات با موفقیت اعمال شد.', 'ok');
       } catch (e) {
         showNotice(e?.message || 'خطا در اعمال تغییرات.', 'error');

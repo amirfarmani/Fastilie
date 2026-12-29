@@ -1,6 +1,6 @@
 # Fastilie
 
-**Current version:** `0.9.7.6`  
+**Current version:** `0.9.7.9`  
 **Status:** Production-hardened pre-1.0 release with tiered storage (JSON / SQLite / MySQL), full RBAC & CSRF enforcement, and automated security/functional test coverage.
 
 Fastilie is a lightweight PHP content-management layer for static HTML, CSS, and JavaScript websites, designed for Linux shared hosting (cPanel & DirectAdmin) with Apache—no database or Node.js required.
@@ -11,7 +11,7 @@ Fastilie is a lightweight PHP content-management layer for static HTML, CSS, and
 - **WordPress Migration Plugin:** [fastilie-migrator.zip](https://github.com/amirfarmani/fastilie-migrator/releases/latest/download/fastilie-migrator.zip)
 - **All Releases:** [GitHub Releases](https://github.com/amirfarmani/Fastilie/releases)
 
-## Key Capabilities (`v0.9.7.6`)
+## Key Capabilities (`v0.9.7.9`)
 
 - **Guided Day-1 Onboarding & Page Manager:** Two-step setup wizard, per-page AI HTML uploads with custom slugs (`/`, `/about`, `/login`, `/profile`), independent backups/rollback, and optional private-page auth protection.
 - **ZIP Site Import, Isolated Preview & Rollback:** Secure ZIP validation (Path Traversal, symlinks, executables/PHP, embedded `<?php`, reserved paths, size/count limits), authenticated isolated preview (`/admin/preview.php`), automatic backups, and one-click rollback without touching content, users, settings, or module data.

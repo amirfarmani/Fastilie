@@ -25,6 +25,12 @@
     manifest: null,
     paused: false,
     running: false,
+    batchTimer: null,
+  };
+  const PRESET_MAP = {
+    all: null,
+    shop: ['media', 'tax', 'products', 'coupons', 'customers', 'orders', 'reviews', 'shipping', 'site_identity', 'redirects'],
+    blog: ['media', 'blog', 'pages', 'forms', 'site_identity', 'redirects'],
   };
   const alertBox = document.getElementById('wpmGlobalAlert');
   const dropzone = document.getElementById('wpmDropzone');
@@ -53,6 +59,14 @@
   const finalElSection = document.getElementById('wpmFinalElSection');
   const savedElCard = document.getElementById('wpmSavedElCard');
   const savedElBody = document.getElementById('wpmSavedElBody');
+  const presetsWrap = document.getElementById('wpmPresets');
+  const depWarn = document.getElementById('wpmDepWarn');
+  const enableMediaBtn = document.getElementById('wpmEnableMediaBtn');
+  const productFilters = document.getElementById('wpmProductFilters');
+  const pubProductsOnly = document.getElementById('wpmPubProductsOnly');
+  const catFilterWrap = document.getElementById('wpmCatFilterWrap');
+  const catChecks = document.getElementById('wpmCatChecks');
+  const runStateBadge = document.getElementById('wpmRunStateBadge');
   const EL_INTRO = 'برای حفظ ظاهر مدرن سایت قبلی بدون کدهای سنگین المنتور، پرامپت آماده هر برگه را کپی کرده و به هوش مصنوعی دلخواهتان (Gemini، ChatGPT یا Claude) بدهید. فایل HTML تمیز و راست‌چین خروجی را مستقیماً در ویرایشگر برگه‌های فستی‌لای جایگزین کنید.';
   const EL_TIP = 'نکته برای دقت بالای ۹۵٪: هنگام ارسال این پرامپت به هوش مصنوعی، اسکرین‌شات صفحه قبلی را هم ضمیمه کنید (برای صفحات بلند مثل صفحه اصلی، اسکرین‌شات را در ۲ تا ۳ تکه بالا، وسط و پایین بفرستید تا جزئیات تار نشود).';
   function showAlert(msg, type = 'error') {
@@ -141,8 +155,83 @@
       const badge = document.createElement('span');
       badge.className = 'wpm-badge';
       badge.textContent = fmtNum(cnt) + ' مورد';
+      cb.addEventListener('change', () => {
+        if (presetsWrap) {
+          presetsWrap.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === 'custom'));
+        }
+        syncStep2Helpers();
+      });
       label.append(left, badge);
       entityChecks.appendChild(label);
+    });
+    if (catChecks && catFilterWrap) {
+      catChecks.innerHTML = '';
+      const cats = Array.isArray(manifest.product_categories_preview) ? manifest.product_categories_preview : [];
+      if (cats.length) {
+        cats.forEach((c) => {
+          const chip = document.createElement('label');
+          chip.className = 'wpm-cat-chip';
+          const ccb = document.createElement('input');
+          ccb.type = 'checkbox';
+          ccb.value = String(c.id || '');
+          const sp = document.createElement('span');
+          sp.textContent = String(c.name || c.id || '');
+          chip.append(ccb, sp);
+          catChecks.appendChild(chip);
+        });
+        catFilterWrap.hidden = false;
+      } else {
+        catFilterWrap.hidden = true;
+      }
+    }
+    if (presetsWrap) {
+      presetsWrap.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === 'all'));
+    }
+    syncStep2Helpers();
+  }
+  function syncStep2Helpers() {
+    const getCb = (key) => entityChecks.querySelector(`input[type="checkbox"][value="${key}"]`);
+    const prodCb = getCb('products');
+    const mediaCb = getCb('media');
+    const hasProd = !!(prodCb && prodCb.checked);
+    const hasMedia = !!(mediaCb && mediaCb.checked);
+    if (depWarn) {
+      const mediaCount = Number(((state.manifest || {}).counts || {}).media || 0);
+      depWarn.hidden = !(hasProd && !hasMedia && mediaCount > 0);
+    }
+    if (productFilters) {
+      productFilters.hidden = !hasProd;
+    }
+  }
+  function applyPreset(presetKey) {
+    if (!presetsWrap) return;
+    presetsWrap.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b.dataset.preset === presetKey));
+    if (presetKey === 'custom') return;
+    const counts = (state.manifest && state.manifest.counts) || {};
+    const allowList = PRESET_MAP[presetKey];
+    entityChecks.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      const grp = ENTITY_GROUPS.find((g) => g.key === cb.value);
+      const cnt = grp ? grp.entities.reduce((sum, e) => sum + Number(counts[e] || 0), 0) : 0;
+      if (allowList === null) {
+        cb.checked = cnt > 0;
+      } else {
+        cb.checked = allowList.includes(cb.value) && cnt > 0;
+      }
+    });
+    syncStep2Helpers();
+  }
+  if (presetsWrap) {
+    presetsWrap.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset || 'all'));
+    });
+  }
+  if (enableMediaBtn) {
+    enableMediaBtn.addEventListener('click', () => {
+      const mediaCb = entityChecks.querySelector('input[type="checkbox"][value="media"]');
+      if (mediaCb) {
+        mediaCb.checked = true;
+        syncStep2Helpers();
+      }
     });
   }
   async function handleZipFile(file) {
@@ -239,6 +328,12 @@
     runDryBtn.disabled = true;
     try {
       const convCb = document.getElementById('wpmConvertCurrency');
+      const selectedCats = [];
+      if (catChecks && productFilters && !productFilters.hidden) {
+        catChecks.querySelectorAll('input[type="checkbox"]:checked').forEach((c) => {
+          if (c.value) selectedCats.push(c.value);
+        });
+      }
       const data = await postJson({
         action: 'dry_run',
         job_id: state.jobId,
@@ -246,6 +341,8 @@
         conflict_policy: policy,
         elementor_mode: elMode,
         convert_currency: !!(convCb && !convCb.closest('[hidden]') && convCb.checked),
+        published_products_only: !!(pubProductsOnly && productFilters && !productFilters.hidden && pubProductsOnly.checked),
+        product_category_ids: selectedCats,
       });
       dryHighlights.innerHTML = '';
       if (data.currency_info && data.currency_info.mismatch) {
@@ -424,9 +521,23 @@
     loadSavedElementorPages();
     if (window.FastilieWpmV2) { window.FastilieWpmV2.initDeltaSync({ apiUrl, postJson, showAlert, onDeltaReady }); }
   }
+  function setRunBadge(text, kind) {
+    if (!runStateBadge) return;
+    runStateBadge.textContent = text;
+    runStateBadge.className = 'wpm-status-badge ' + (kind === 'warn' ? 'warn' : 'ok');
+  }
+  function clearBatchTimer() {
+    if (state.batchTimer !== null) {
+      clearTimeout(state.batchTimer);
+      state.batchTimer = null;
+    }
+  }
   async function runNextBatch() {
-    if (state.paused) return;
+    clearBatchTimer();
+    if (state.paused || state.running) return;
     state.running = true;
+    setRunBadge('در حال انتقال', 'ok');
+    let shouldSchedule = false;
     try {
       const data = await postJson({ action: 'run_batch', job_id: state.jobId });
       const prog = data.progress || { processed: 0, total: 0 };
@@ -436,21 +547,32 @@
       progressCount.textContent = `${fmtNum(prog.processed)} از ${fmtNum(prog.total)} مورد`;
       (data.logs || []).forEach(appendLog);
       if (data.done) {
-        state.running = false;
         pauseBtn.hidden = true;
         runStatusText.textContent = 'عملیات مهاجرت با موفقیت به پایان رسید.';
+        setRunBadge('تکمیل‌شده', 'ok');
         await renderFinalReport();
         return;
       }
+      if (state.paused) {
+        runStatusText.textContent = 'عملیات به‌صورت موقت متوقف شد. برای ادامه روی «ادامه انتقال» کلیک کنید.';
+        setRunBadge('متوقف‌شده', 'warn');
+        return;
+      }
       runStatusText.textContent = `در حال انتقال: ${data.current_label || ''}`;
-      setTimeout(runNextBatch, 120);
+      shouldSchedule = true;
     } catch (err) {
-      state.running = false;
       showAlert(err.message);
       appendLog('خطا: ' + err.message);
+      setRunBadge('متوقف با خطا', 'warn');
+    } finally {
+      state.running = false;
+    }
+    if (shouldSchedule && !state.paused) {
+      state.batchTimer = setTimeout(runNextBatch, 120);
     }
   }
   startImportBtn.addEventListener('click', () => {
+    clearBatchTimer();
     gotoStep(4);
     logBox.innerHTML = '';
     finalReport.hidden = true;
@@ -459,14 +581,25 @@
     pauseBtn.hidden = false;
     pauseBtn.textContent = 'توقف موقت';
     state.paused = false;
+    state.running = false;
+    setRunBadge('در حال انتقال', 'ok');
     appendLog('شروع عملیات مهاجرت دسته‌ای...');
     runNextBatch();
   });
   pauseBtn.addEventListener('click', () => {
     state.paused = !state.paused;
     pauseBtn.textContent = state.paused ? 'ادامه انتقال' : 'توقف موقت';
-    appendLog(state.paused ? 'عملیات توسط مدیر به‌صورت موقت متوقف شد.' : 'ادامه عملیات مهاجرت...');
-    if (!state.paused && !state.running) runNextBatch();
+    if (state.paused) {
+      clearBatchTimer();
+      runStatusText.textContent = 'عملیات به‌صورت موقت متوقف شد. برای ادامه روی «ادامه انتقال» کلیک کنید.';
+      setRunBadge('متوقف‌شده', 'warn');
+      appendLog('عملیات توسط مدیر به‌صورت موقت متوقف شد.');
+    } else {
+      runStatusText.textContent = 'در حال ادامه انتقال...';
+      setRunBadge('در حال انتقال', 'ok');
+      appendLog('ادامه عملیات مهاجرت...');
+      if (!state.running) runNextBatch();
+    }
   });
   retryBtn.addEventListener('click', async () => {
     retryBtn.disabled = true;

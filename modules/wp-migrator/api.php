@@ -109,6 +109,22 @@ if ($action === 'test_connection') {
   $manifest = $res['manifest'];
   $currInfo = fi_wpm_detect_currency_info($manifest, FASTILIE_ROOT);
   $manifest['currency_info'] = $currInfo;
+  if ((int)($manifest['counts']['product_categories'] ?? 0) > 0 && empty($manifest['product_categories_preview'])) {
+    $catFetch = fi_wpm_fetch_rest_page(['rest_url' => rtrim($siteUrl, '/'), 'rest_token' => $token], 'product_categories', 1, 50);
+    if (!empty($catFetch['ok']) && !empty($catFetch['items']) && is_array($catFetch['items'])) {
+      $catPreview = [];
+      foreach ($catFetch['items'] as $cat) {
+        $cid = trim((string)($cat['id'] ?? ''));
+        $cname = trim((string)($cat['name'] ?? ''));
+        if ($cid !== '' && $cname !== '') {
+          $catPreview[] = ['id' => $cid, 'name' => $cname];
+        }
+      }
+      if ($catPreview) {
+        $manifest['product_categories_preview'] = $catPreview;
+      }
+    }
+  }
   $job = fi_wpm_job_create([
     'currency_info' => $currInfo,
     'source_type' => 'rest',
@@ -132,6 +148,8 @@ if ($action === 'dry_run') {
   $elMode = (string)($in['elementor_mode'] ?? 'draft');
   $extraOpts = [];
   if (array_key_exists('convert_currency', $in)) { $extraOpts['convert_currency'] = (bool)$in['convert_currency']; }
+  if (array_key_exists('published_products_only', $in)) { $extraOpts['published_products_only'] = (bool)$in['published_products_only']; }
+  if (isset($in['product_category_ids']) && is_array($in['product_category_ids'])) { $extraOpts['product_category_ids'] = $in['product_category_ids']; }
   $res = fi_wpm_dry_run($jobId, $entities, $policy, $elMode, FASTILIE_ROOT, $extraOpts);
   if (!$res['ok']) {
     fi_json($res, 422);

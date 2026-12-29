@@ -36,7 +36,7 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
 
   <section class="upd-card">
     <h2>۲. آپلود دستی بسته بروزرسانی (ZIP)</h2>
-    <p class="upd-muted">فایل بسته بروزرسانی (<code>hotfix.zip</code> یا <code>complete.zip</code>) را بکشید و رها کنید یا انتخاب کنید؛ بلافاصله آپلود شروع می‌شود و پس از تکمیل ۱۰۰٪ دکمه «نصب بروزرسانی» فعال می‌گردد.</p>
+    <p class="upd-muted">فایل بسته واحد فستی‌لای (همان ZIP رسمی منتشرشده در GitHub) را بکشید و رها کنید؛ پیش از نصب، سازگاری نسخه PHP و دسترسی‌ها خودکار بررسی می‌شود و به تنظیمات و داده‌های شما دست نمی‌خورد.</p>
     <form id="manualUpdForm" class="fi-grid-form">
       <input type="file" id="manualUpdFile" name="update_zip" accept=".zip,application/zip">
       <details class="fi-subbox fi-m0">

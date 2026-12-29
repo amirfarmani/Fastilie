@@ -69,6 +69,35 @@ function fi_wpm_import_product_taxonomy(string $entityType, array $item, array &
   return ['status' => $existing !== null ? 'updated' : 'created', 'fastilie_id' => $fid];
 }
 
+function fi_wpm_product_matches_filters(array $item, array $options): bool {
+  if (!empty($options['published_products_only'])) {
+    $rawStatus = strtolower(trim((string)($item['status'] ?? 'publish')));
+    if ($rawStatus !== 'publish' && $rawStatus !== 'published') {
+      return false;
+    }
+  }
+  $rawCats = $options['product_category_ids'] ?? [];
+  if (is_array($rawCats) && $rawCats) {
+    $allowed = [];
+    foreach ($rawCats as $c) {
+      $s = trim((string)$c);
+      if ($s !== '') $allowed[$s] = true;
+    }
+    if ($allowed) {
+      $itemCats = is_array($item['category_ids'] ?? null) ? $item['category_ids'] : [];
+      $matched = false;
+      foreach ($itemCats as $ic) {
+        if (isset($allowed[trim((string)$ic)])) {
+          $matched = true;
+          break;
+        }
+      }
+      if (!$matched) return false;
+    }
+  }
+  return true;
+}
+
 function fi_wpm_import_product(array $item, array &$job, string $root = FASTILIE_ROOT): array {
   if (!fi_wpm_need_mod('shop', ['shop-core.php', 'products-core.php', 'coupons-shipping.php', 'orders-core.php'], $root)) return ['status' => 'skipped', 'warning' => 'ماژول فروشگاه غیرفعال است.'];
   $wpId = trim((string)($item['id'] ?? ''));
@@ -79,6 +108,9 @@ function fi_wpm_import_product(array $item, array &$job, string $root = FASTILIE
   if ($wpId === '' || $title === '') { return ['status' => 'failed', 'error' => 'شناسه یا عنوان محصول خالی است.']; }
   $existing = fi_wpm_map_get($siteHash, 'products', $wpId, $root);
   if ($existing !== null && $policy === 'skip') { return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id']]; }
+  if (!fi_wpm_product_matches_filters($item, is_array($job['options'] ?? null) ? $job['options'] : [])) {
+    return ['status' => 'skipped', 'reason' => 'filtered'];
+  }
   if (!function_exists('fi_shop_pdo') || fi_shop_pdo($root) === null) {
     return ['status' => 'failed', 'error' => 'ماژول فروشگاه برای ثبت محصولات به دیتابیس SQLite یا MySQL نیاز دارد.'];
   }

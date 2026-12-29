@@ -314,7 +314,11 @@
         if (!op || !ids.length) { showMsg('محصولات و عملیات مورد نظر را انتخاب کنید.', true); return; }
         if (!(await askConfirm(`عملیات روی ${ids.length} محصول انجام شود؟`, { confirmText: 'اجرا', danger: op === 'delete' }))) return;
         try {
-          const j = await apiPost({ action: 'products_bulk', ids, op });
+          const payload = { action: 'products_bulk', ids, op };
+          if (op === 'set_category') {
+            payload.category_id = document.getElementById('prodBulkCat')?.value || '';
+          }
+          const j = await apiPost(payload);
           showMsg(j.message || 'عملیات گروهی انجام شد.');
           setTimeout(() => location.reload(), 450);
         } catch (err) { showMsg(err.message, true); }

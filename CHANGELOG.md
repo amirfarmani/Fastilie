@@ -1,3 +1,23 @@
+## 0.9.7.9 (2026-12-28)
+
+- **Collections Module — SLC V1 (`modules/collections/`)**: Added structured content collections with reserved-slug guards, `fi_repo` hybrid storage, safe XSS/URI sanitization, and static HTML baking (`{{collection.*}}` & `{{#items}}`).
+- **Admin 2.0 Information Architecture (`admin/layout.php`, `admin/content.php`, `admin/audience.php`, `admin/settings.php`)**: Consolidated admin navigation into a clean 5-item sidebar with dedicated Content, Audience, and Settings hubs, dashboard quick-start checklist, and Shop UX upgrades (status/category filters, bulk `set_category`, and gallery dropzone).
+- **Single-Package Release & 1-Click Updater (`release-manifest.json`, `config/site.default.json`, `updater.php`, `.github/workflows/build-release.yml`)**: Bootstrapped fresh `config/site.json` from `config/site.default.json`, added preflight compatibility checks (`min_php`, required extensions, writability) and post-update hooks, and unified release packaging with automatic `.sha256` checksums.
+- **Bugfixes & Verification (`ai-sync-manager.php`, `admin/health.php`, `tests/`)**: Added missing-file guards in AI Sync, OPcache/no-cache recheck in Health, and expanded test coverage to `26/26` audit checks and `54/54` automated tests.
+
+## 0.9.7.8 (2026-12-28)
+
+- **AI Content Sync Full Shop Support (`ai-sync-manager.php`)**: Added Shop product `image`, `gallery`, and in-description local image extraction into ZIP exports and safe import/ZIP-mapping (blocking unsafe `javascript:`/`data:` URLs while keeping `price`, `sale_price`, `stock`, `variants`, and `orders` strictly locked), added `shop.categories` (`name`, `description`) export/plan/apply, and extended automatic snapshot & 1-click rollback to cover Shop products and categories.
+- **Sequential AI Sync UX & Shop Preset (`admin/ai-sync.php`, `assets/ai-sync.js`)**: Redesigned AI Sync into a clear sequential flow with 4 one-click presets including a dedicated Shop preset (`فقط فروشگاه و محصولات`), explained disabled states (`#aiApplyHint` and SQL activation link when Shop is off), collapsible raw JSON paste, and human-readable Jalali backup timestamps.
+- **Admin Language Cleanup (`admin/ai-sync.php`, `admin/site.php`, `admin/index.php`)**: Replaced raw engineering jargon (`اسکیما 1.2`, `Dry-Run`, `Patch`, `XSS-Safe`, `Slug`) with clear Persian labels and removed the technical `موتور: JSON` pill from the Dashboard hero header.
+
+## 0.9.7.7 (2026-12-28)
+
+- **WP Migrator Pause/Resume Fix (`assets/wp-migrator.js`, `modules/wp-migrator/admin.php`)**: Fixed stuck `state.running` flag on Pause → Resume by clearing `batchTimer`, resetting `state.running` in `finally`, and adding a live status badge.
+- **Safe SVG Sanitization & Non-Image Skip (`modules/wp-migrator/security.php`, `modules/wp-migrator/importer-media.php`)**: Added `fi_wpm_sanitize_svg()` (DOM + strict regex fallback; blocks PHP polyglots, XXE `DOCTYPE`/`ENTITY`, scripts, `foreignObject`, `on*` handlers, and unsafe URIs) so valid WordPress SVGs import cleanly, while non-image attachments (`application/json`, `font/sfnt`, fonts, PDFs, videos) are skipped cleanly without red error spam.
+- **PHP Version & `.htaccess` Override Diagnostics (`core-utils.php`, `admin/setup.php`, `admin/health.php`)**: Added `fi_detect_htaccess_php_override()` to scan current and parent `.htaccess` files for legacy `AddHandler`/`SetHandler` PHP directives, surfaced `PHP_SAPI` and active `php.ini`, and added cache-busting "بررسی مجدد" buttons in Setup and Health.
+- **Simplified Migrator UX & Product Filters (`modules/wp-migrator/admin.php`, `assets/wp-migrator.js`, `assets/wp-migrator.css`, `modules/wp-migrator/api.php`, `modules/wp-migrator/engine.php`, `modules/wp-migrator/importer-shop.php`)**: Added 1-click selection presets, live product→media dependency warning, collapsible advanced settings, `published_products_only` filter, and optional product category filtering.
+
 ## 0.9.7.6 (2026-12-27)
 
 - **Admin Anti-Cache Headers & Live RBAC Reload (`admin/layout.php`, `admin/system.php`)**: Added `Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0`, `Pragma: no-cache`, `Expires: 0`, and `X-LiteSpeed-Cache-Control: no-cache` to all `/admin/*.php` responses, and switched post-mutation admin redirects to cache-busting `/admin/system.php?tab=rbac&_t=...` so staff lists stay fresh across browsers and LiteSpeed hosts.
@@ -139,6 +159,11 @@
 - Added overridable default `/shop` storefront (`shop/index.php`), floating-logo `404.php`, and minimal Persian Starter Theme (`starter-theme.php`).
 - Added 3-Step Onboarding Wizard (`admin/onboarding.php`), tabbed `admin/site.php`, filtered/paginated `admin/index.php`, Visual Editor Edit/Interact 2-mode toggle, blog root-relative URL normalization, and smart form auto-capture.
 - Added Dual-Mode Core Auto-Updater (`updater.php`, `api/updater.php`, `admin/updater.php`) supporting GitHub Releases and in-panel manual ZIP uploads with automatic pre-update backups.
+
+## [0.9.7.9] — SLC V1 (Structured Collections + Hotfix Guards)
+- **Bugfix (`admin/ai-sync.php`)**: Added `is_file()` guard before loading `ai-sync-manager.php` so incomplete updates show a clean recovery message instead of a fatal error.
+- **Bugfix (`admin/health.php`, `core-utils.php`)**: Added `clearstatcache(true)`, `opcache_reset()`, and strict `Cache-Control` / `X-LiteSpeed-Cache-Control` headers on `_recheck`; extended `.htaccess` override scanner to include `admin/.htaccess` and `Action`/`lsphp`/`ea-php`/`alt-php` handlers, plus full `php.ini` & `HTTP_HOST` runtime diagnostics.
+- **New Default Module (`modules/collections/` — SLC V1)**: Lightweight structured content collections (Case Studies, Team, Testimonials, Portfolio) defined in `config/collections.json` (with theme `collections.json` import & 3 one-click starter presets), 7 safe field types (`text`, `textarea`, `html`, `image`, `url`, `tags`, `list`), unified `fi_repo_*` storage (JSON/SQLite/MySQL with zero new SQL tables), reserved-slug security guard, safe `{{...}}` token renderer, static HTML baking (`/<slug>/` and `/<slug>/<item>/`), and automatic `sitemap.xml` integration.
 
 ## [0.9.7.2] - 2026-12-23
 ### Fixed & Improved (Live User-Testing UX Overhaul)

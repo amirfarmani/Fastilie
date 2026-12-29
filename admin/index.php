@@ -161,22 +161,7 @@ if ($canCampaigns && is_file(dirname(__DIR__) . '/modules/campaigns/campaigns-co
   $kpi['campaigns'] = count(fi_campaigns_list(null, true, null, FASTILIE_ROOT));
 }
 
-$quickPages = [];
-if ($canContent) {
-  $quickPages = fi_pages_read(FASTILIE_ROOT)['pages'] ?? [];
-  if (function_exists('fi_seo_discover_html_pages')) {
-    $seenUrls = [];
-    foreach ($quickPages as $qp) { $seenUrls[(string)($qp['url'] ?? '/')] = true; }
-    foreach (fi_seo_discover_html_pages(FASTILIE_ROOT) as $hp) {
-      $hu = (string)($hp['url'] ?? '/');
-      if (!isset($seenUrls[$hu])) {
-        $quickPages[] = ['slug' => trim($hu, '/'), 'url' => $hu, 'title' => (string)($hp['title'] ?? '')];
-        $seenUrls[$hu] = true;
-      }
-    }
-  }
-  if (!$quickPages) $quickPages = [['slug' => '', 'url' => '/', 'title' => 'صفحه اصلی']];
-}
+
 
 $dashUser = fi_admin_username() ?: 'owner';
 $roleLabel = FASTILIE_ROLE_LABELS[fi_admin_role()] ?? fi_admin_role();
@@ -186,15 +171,35 @@ $profShort = (defined('FASTILIE_PROFILES') && isset(FASTILIE_PROFILES[$profKey][
 $dbDriverLbl = strtoupper((string)(function_exists('fi_db_config_public') ? (fi_db_config_public(FASTILIE_ROOT)['driver'] ?? 'json') : 'json'));
 $maintOn = function_exists('fi_maintenance_read') && !empty(fi_maintenance_read(FASTILIE_ROOT)['enabled']);
 
-$dashShortcuts = [];
-if ($canShop) $dashShortcuts[] = ['href' => '/modules/shop/admin.php?tab=orders', 'icon' => 'shopping-bag', 'title' => 'سفارش‌ها و فروش', 'desc' => 'بررسی سفارش‌های جدید، تأیید فیش و تغییر وضعیت ارسال'];
-if ($canShop) $dashShortcuts[] = ['href' => '/modules/shop/admin.php?tab=products', 'icon' => 'tag', 'title' => 'محصولات فروشگاه', 'desc' => 'افزودن، ویرایش قیمت، موجودی و دسته‌بندی محصولات'];
-if ($canContent) $dashShortcuts[] = ['href' => '/admin/visual-editor.php', 'icon' => 'palette', 'title' => 'ویرایشگر بصری', 'desc' => 'ویرایش زنده متن‌ها، تصاویر و لینک‌های صفحات سایت'];
-if ($canSite) $dashShortcuts[] = ['href' => '/admin/site.php', 'icon' => 'globe', 'title' => 'قالب و صفحات سایت', 'desc' => 'مدیریت صفحات، آپلود قالب HTML و مرکز اتصال'];
-if ($canBlog) $dashShortcuts[] = ['href' => '/modules/blog/admin.php', 'icon' => 'pen-tool', 'title' => 'وبلاگ و مقالات', 'desc' => 'نگارش، پیش‌نمایش زنده و تنظیم سئوی اختصاصی مقالات'];
-if ($canMedia) $dashShortcuts[] = ['href' => '/modules/media/admin.php', 'icon' => 'image', 'title' => 'کتابخانه رسانه', 'desc' => 'آپلود سریع، سازمان‌دهی پوشه‌ها و استفاده در صفحات'];
-if ($canSeo) $dashShortcuts[] = ['href' => '/admin/seo.php', 'icon' => 'search', 'title' => 'سئو و ریدایرکت‌ها', 'desc' => 'عنوان و متای صفحات، نقشه سایت و ریدایرکت ۳۰۱/۴۱۰'];
-if ($canSettings) $dashShortcuts[] = ['href' => '/admin/fonts.php', 'icon' => 'settings', 'title' => 'تنظیمات و سیستم', 'desc' => 'فونت‌ها، بکاپ دیتابیس، امنیت 2FA و بروزرسانی هسته'];
+
+// Quick-Start Setup Checklist (for owners / editors on new sites)
+$qsSteps = [];
+if ($canSite || $canContent || $canShop) {
+  $brandName = trim((string)($cfg['brand']['name'] ?? ''));
+  $hasBrand = ($brandName !== '' && mb_strtolower($brandName) !== 'fastilie' && $brandName !== 'فستی‌لای');
+  $hasPages = is_file(dirname(__DIR__) . '/index.html') && (int)@filesize(dirname(__DIR__) . '/index.html') > 200;
+  $seoData = function_exists('fi_seo_read') ? fi_seo_read(FASTILIE_ROOT) : [];
+  $homeSeoTitle = trim((string)($seoData['pages']['/']['title'] ?? ($seoData['site_name'] ?? '')));
+  $hasSeo = ($homeSeoTitle !== '' && mb_strtolower($homeSeoTitle) !== 'fastilie');
+  if ($canSite) {
+    $qsSteps[] = ['done' => $hasBrand, 'title' => 'تنظیم نام برند و اطلاعات پایه سایت', 'desc' => 'نام برند، لوگو و اطلاعات تماس سایت را مشخص کنید.', 'href' => '/admin/site.php', 'cta' => 'تنظیم برند'];
+  }
+  if ($canContent || $canSite) {
+    $qsSteps[] = ['done' => $hasPages, 'title' => 'انتخاب قالب یا ویرایش صفحه اصلی', 'desc' => 'قالب دلخواه را بارگذاری کنید یا صفحه اصلی را با ویرایشگر بصری بسازید.', 'href' => $hasPages ? '/admin/visual-editor.php' : '/admin/site.php?tab=upload', 'cta' => $hasPages ? 'ویرایش صفحه اصلی' : 'آپلود قالب'];
+  }
+  if ($canShop && $kpi['has_shop']) {
+    $qsSteps[] = ['done' => ($kpi['products'] > 0), 'title' => 'افزودن اولین محصول فروشگاه', 'desc' => 'اولین کالا یا فایل دانلودی خود را ثبت کنید تا فروشگاه فعال شود.', 'href' => '/modules/shop/admin.php?tab=products', 'cta' => 'مدیریت محصولات'];
+  } elseif ($canBlog) {
+    $qsSteps[] = ['done' => ($kpi['blog_posts'] > 0), 'title' => 'انتشار اولین مقاله وبلاگ', 'desc' => 'اولین نوشته وبلاگ را برای جذب مخاطب و رشد سئو منتشر کنید.', 'href' => '/modules/blog/admin.php', 'cta' => 'نوشتن مقاله'];
+  }
+  if ($canSeo) {
+    $qsSteps[] = ['done' => $hasSeo, 'title' => 'تنظیم عنوان و توضیحات سئو صفحه اصلی', 'desc' => 'عنوان و توضیحی بنویسید که کاربران در نتایج گوگل می‌بینند.', 'href' => '/admin/seo.php', 'cta' => 'تنظیم سئو'];
+  }
+}
+$qsDone = count(array_filter($qsSteps, static fn($s) => !empty($s['done'])));
+$qsTotal = count($qsSteps);
+
+
 
 fi_admin_shell_start('داشبورد', 'dashboard', [
   'topbar_actions' => $canContent ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : '',
@@ -212,7 +217,6 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
   </div>
   <div class="fi-dash-pills">
     <span class="fi-badge fi-badge--ok">پروفایل: <?= $e($profShort) ?></span>
-    <span class="fi-badge fi-badge--neutral">موتور: <?= $e($dbDriverLbl) ?></span>
     <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/" target="_blank" rel="noopener"><?= fi_icon('external-link', 14) ?><span>مشاهده سایت</span></a>
   </div>
 </section>
@@ -220,6 +224,51 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
 <div class="fi-notice warn" style="display:block;margin-bottom:14px;border-radius:10px;">ماژول <strong>فروشگاه</strong> در حال حاضر غیرفعال است (پروفایل سایت روی حالت «<?= $e($profShort) ?>» قرار دارد). برای دسترسی به سفارش‌ها و محصولات، مالک اصلی سایت باید ماژول فروشگاه و دیتابیس SQL را فعال کند.</div>
 <?php elseif (fi_admin_role() === 'shop_manager' && $canShop && !$kpi['has_shop']): ?>
 <div class="fi-notice warn" style="display:block;margin-bottom:14px;border-radius:10px;">دیتابیس SQL برای فروشگاه فعال نیست (موتور فعلی: <strong><?= $e($dbDriverLbl) ?></strong>). برای ثبت و مشاهده سفارش‌ها، مالک سایت باید موتور دیتابیس را روی SQLite یا MySQL تنظیم کند.</div>
+<?php endif; ?>
+
+
+<?php if ($qsTotal > 0 && $qsDone < $qsTotal): ?>
+<section class="fi-card" id="dashQuickStart" aria-label="چک‌لیست شروع کار" style="margin-bottom:16px">
+  <div class="fi-card-hd" style="margin-bottom:10px">
+    <div>
+      <h2 class="fi-card-title" style="display:flex;align-items:center;gap:8px">مسیر شروع سریع راه‌اندازی سایت <span class="fi-badge fi-badge--ok"><?= $qsDone ?> از <?= $qsTotal ?> انجام شده</span></h2>
+      <p class="fi-card-sub">این مراحل کوتاه را به ترتیب انجام دهید تا سایت شما آماده انتشار و جذب مشتری باشد.</p>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <?php if ($canContent || $canShop): ?>
+        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/ai-sync.php">تولید محتوا با هوش مصنوعی</a>
+      <?php endif; ?>
+      <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="qsDismissBtn">مخفی کردن راهنما</button>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+    <?php foreach ($qsSteps as $idx => $st): ?>
+      <div style="border:1px solid var(--fi-border);border-radius:10px;padding:12px;background:<?= $st['done'] ? 'var(--fi-surface-alt)' : 'var(--fi-surface)' ?>;display:flex;flex-direction:column;justify-content:space-between;gap:8px;opacity:<?= $st['done'] ? '0.78' : '1' ?>">
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+            <strong style="font-size:13px"><?= ($idx + 1) ?>. <?= $e($st['title']) ?></strong>
+            <span class="fi-badge <?= $st['done'] ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= $st['done'] ? 'انجام شد ✓' : 'در انتظار' ?></span>
+          </div>
+          <p style="margin:0;font-size:12px;color:var(--fi-muted);line-height:1.6"><?= $e($st['desc']) ?></p>
+        </div>
+        <div>
+          <a class="fi-btn <?= $st['done'] ? 'fi-btn--ghost' : 'fi-btn--primary' ?> fi-btn--sm" href="<?= $e($st['href']) ?>"><?= $e($st['cta']) ?></a>
+        </div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+<script nonce="<?= fi_csp_nonce() ?>">
+(() => {
+  const box = document.getElementById('dashQuickStart');
+  if (!box) return;
+  try { if (localStorage.getItem('fi_qs_dismissed') === '1') box.style.display = 'none'; } catch (_) {}
+  document.getElementById('qsDismissBtn')?.addEventListener('click', () => {
+    box.style.display = 'none';
+    try { localStorage.setItem('fi_qs_dismissed', '1'); } catch (_) {}
+  });
+})();
+</script>
 <?php endif; ?>
 
 <section class="kpi-grid" aria-label="آمار کلیدی">
@@ -265,99 +314,6 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
 
 <?php require_once __DIR__ . '/views/setup-checklist.php'; fi_dashboard_render_setup_checklist(FASTILIE_ROOT); ?>
 
-<?php if ($dashShortcuts): ?>
-<section class="fi-dash-shortcuts" id="dashQuickAccess" aria-label="دسترسی سریع به بخش‌های پنل">
-  <?php foreach ($dashShortcuts as $sc): ?>
-    <a class="fi-dash-tile" href="<?= $e($sc['href']) ?>">
-      <span class="fi-dash-tile-ico"><?= fi_icon($sc['icon'], 18) ?></span>
-      <span class="fi-dash-tile-body">
-        <strong><?= $e($sc['title']) ?></strong>
-        <span><?= $e($sc['desc']) ?></span>
-      </span>
-    </a>
-  <?php endforeach; ?>
-</section>
-<?php endif; ?>
-
-<?php if (($canShop && $kpi['has_shop']) || $canForms || $canReviews): ?>
-<section class="dash-feeds">
-  <?php if ($canShop && $kpi['has_shop']): ?>
-    <div class="fi-card" style="margin-bottom:0">
-      <div class="fi-card-hd">
-        <h2 class="fi-card-title">سفارش‌های باز</h2>
-        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=orders">همه سفارش‌ها</a>
-      </div>
-      <?php if (!$recentOrders): ?>
-        <div class="fi-dash-empty"><?= fi_icon('check-circle', 16) ?><span>سفارشی در انتظار بررسی نیست.</span></div>
-      <?php else: ?>
-        <div class="feed-list">
-          <?php foreach ($recentOrders as $ord): ?>
-            <div class="feed-row">
-              <div><b>#<?= $e($ord['order_number'] ?? $ord['id']) ?> — <?= $e($ord['customer_name'] ?? 'مشتری') ?></b><small><?= number_format((int)($ord['total'] ?? 0)) ?> تومان</small></div>
-              <span class="fi-badge fi-badge--warn"><?= $e($ord['payment_status'] === 'awaiting_verification' ? 'بررسی فیش' : ($ord['order_status'] ?? 'جدید')) ?></span>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </div>
-  <?php endif; ?>
-
-  <?php if ($canForms || $canReviews): ?>
-    <div class="fi-card" style="margin-bottom:0">
-      <div class="fi-card-hd">
-        <h2 class="fi-card-title">پیام‌ها و دیدگاه‌های جدید</h2>
-        <?php if ($canForms): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/forms/admin.php">صندوق فرم‌ها</a><?php endif; ?>
-      </div>
-      <?php if (!$unreadEntries && !$pendingReviews): ?>
-        <div class="fi-dash-empty"><?= fi_icon('check-circle', 16) ?><span>مورد جدیدی برای بررسی نیست.</span></div>
-      <?php else: ?>
-        <div class="feed-list">
-          <?php foreach ($unreadEntries as $fe): ?>
-            <div class="feed-row">
-              <div><b>پیام فرم <?= $e($fe['label'] ?? $fe['form']) ?></b><small dir="ltr"><?= $e($fe['page']) ?></small></div>
-              <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/forms/admin.php?form=<?= rawurlencode($fe['form']) ?>"><?= fi_icon('eye', 14) ?><span>مشاهده</span></a>
-            </div>
-          <?php endforeach; ?>
-          <?php foreach ($pendingReviews as $rv): ?>
-            <div class="feed-row">
-              <div><b>دیدگاه از <?= $e($rv['author_name'] ?? 'کاربر') ?></b><small><?= $e(mb_substr((string)($rv['body'] ?? ''), 0, 55)) ?></small></div>
-              <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/reviews/admin.php"><?= fi_icon('eye', 14) ?><span>بررسی</span></a>
-            </div>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
-    </div>
-  <?php endif; ?>
-</section>
-<?php endif; ?>
-
-<?php if ($canContent): ?>
-<section class="fi-card">
-  <div class="fi-card-hd">
-    <div><h2 class="fi-card-title">دسترسی سریع به صفحات سایت</h2><p class="fi-card-sub">هر صفحه را مستقیم در ویرایشگر بصری باز کنید یا نسخه زنده آن را ببینید.</p></div>
-    <?php if ($canSite): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php">مدیریت قالب و همه صفحات ←</a><?php endif; ?>
-  </div>
-  <div class="fi-table-wrap">
-    <table class="fi-table fi-zebra">
-      <thead><tr><th>عنوان صفحه</th><th>نشانی</th><th style="width:210px">عملیات</th></tr></thead>
-      <tbody>
-        <?php foreach (array_slice($quickPages, 0, 10) as $pg): $u = (string)($pg['url'] ?? '/'); ?>
-          <tr>
-            <td><strong><?= $e(($pg['title'] ?? '') !== '' ? $pg['title'] : ($u === '/' ? 'صفحه اصلی' : ltrim($u, '/'))) ?></strong></td>
-            <td dir="ltr" style="color:var(--fi-muted);font-size:12px"><?= $e($u) ?></td>
-            <td>
-              <div class="fi-row-actions">
-                <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/visual-editor.php?url=<?= rawurlencode($u) ?>"><?= fi_icon('edit-3', 14) ?><span>ویرایش بصری</span></a>
-                <a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($u) ?>" target="_blank" rel="noopener"><?= fi_icon('external-link', 14) ?><span>مشاهده</span></a>
-              </div>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
-</section>
-<?php endif; ?>
 <?php if (isset($_GET['onboarded']) && (string)$_GET['onboarded'] === '1'): ?>
 <script nonce="<?= fi_csp_nonce() ?>">
 document.addEventListener('DOMContentLoaded', () => {

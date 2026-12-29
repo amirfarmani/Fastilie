@@ -23,3 +23,7 @@ dist/
 *.lock
 .DS_Store
 Thumbs.db
+
+# User-specific site & collection configs (keep site.default.json in repo)
+config/site.json
+config/collections.json

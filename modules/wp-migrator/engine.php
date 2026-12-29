@@ -158,12 +158,22 @@ function fi_wpm_init_zip_job(string $zipPath, string $root = FASTILIE_ROOT): arr
   }
   $manifest = $val['manifest'];
 
-  // Reconcile actual ZIP counts & count Elementor pages
+  // Reconcile actual ZIP counts, count Elementor pages & collect product categories preview
   $elementorCount = 0;
+  $catPreview = [];
   foreach (fi_wpm_entity_order() as $ent) {
     $items = fi_wpm_load_zip_entity($extractDir, $ent);
     if ($items) {
       $manifest['counts'][$ent] = count($items);
+    }
+    if ($ent === 'product_categories') {
+      foreach (array_slice($items, 0, 80) as $cat) {
+        $cid = trim((string)($cat['id'] ?? ''));
+        $cname = trim((string)($cat['name'] ?? ''));
+        if ($cid !== '' && $cname !== '') {
+          $catPreview[] = ['id' => $cid, 'name' => $cname];
+        }
+      }
     }
     if ($ent === 'pages') {
       foreach ($items as $pg) {
@@ -174,6 +184,9 @@ function fi_wpm_init_zip_job(string $zipPath, string $root = FASTILIE_ROOT): arr
     }
   }
   $manifest['elementor_pages_count'] = $elementorCount;
+  if ($catPreview) {
+    $manifest['product_categories_preview'] = $catPreview;
+  }
 
   $currInfo = fi_wpm_detect_currency_info($manifest, $root);
   $manifest['currency_info'] = $currInfo;
@@ -199,6 +212,16 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
   }
   $policy = $conflictPolicy === 'update' ? 'update' : 'skip';
   $elMode = $elementorMode === 'publish' ? 'publish' : 'draft';
+  $pubProductsOnly = !empty($extraOpts['published_products_only']);
+  $prodCatIds = [];
+  if (!empty($extraOpts['product_category_ids']) && is_array($extraOpts['product_category_ids'])) {
+    foreach ($extraOpts['product_category_ids'] as $cid) {
+      $cid = trim((string)$cid);
+      if ($cid !== '') $prodCatIds[] = $cid;
+    }
+    $prodCatIds = array_values(array_unique($prodCatIds));
+  }
+  $prodFilterOpts = ['published_products_only' => $pubProductsOnly, 'product_category_ids' => $prodCatIds];
   $ordered = array_values(array_intersect(fi_wpm_entity_order(), $selectedEntities));
   $labels = fi_wpm_entity_labels();
   $siteHash = (string)$job['site_hash'];
@@ -233,6 +256,10 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
           ? ('redir_' . substr(hash('sha256', (string)($it['old_path'] ?? '')), 0, 16))
           : trim((string)($it['id'] ?? ''));
         $exists = $wid !== '' && isset($existingMap[$wid]);
+        if ($ent === 'products' && function_exists('fi_wpm_product_matches_filters') && !fi_wpm_product_matches_filters($it, $prodFilterOpts)) {
+          $toSkip++;
+          continue;
+        }
         if ($exists) {
           if ($policy === 'update') {
             $toUpdate++;
@@ -281,6 +308,12 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
     if ($ent === 'customers' && $customersResetCount > 0) {
       $warns[] = $customersResetCount . ' مشتری در اولین ورود نیاز به بازیابی رمز عبور دارند.';
     }
+    if ($ent === 'products' && ($pubProductsOnly || $prodCatIds)) {
+      $fParts = [];
+      if ($pubProductsOnly) $fParts[] = 'فقط محصولات منتشرشده';
+      if ($prodCatIds) $fParts[] = count($prodCatIds) . ' دسته‌بندی انتخاب‌شده';
+      $warns[] = 'فیلتر فعال: ' . implode(' + ', $fParts) . ' (سایر محصولات رد می‌شوند).';
+    }
 
     $totalPlanned += $total;
     $rows[] = [
@@ -304,6 +337,8 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
     'elementor_mode' => $elMode,
     'convert_currency' => $convertCurr,
     'currency_multiplier' => $convertCurr ? (float)$currInfo['multiplier'] : 1.0,
+    'published_products_only' => $pubProductsOnly,
+    'product_category_ids' => $prodCatIds,
   ];
   $job['link_map'] = fi_wpm_build_internal_link_map($job, $root);
   $job['progress'] = [

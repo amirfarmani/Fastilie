@@ -107,24 +107,32 @@
     }
   };
 
-  // Multi-file direct upload to Media Library
-  fileInp?.addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []);
+  // Multi-file Drag & Drop + Click direct upload to Media Library
+  const dropzone = document.getElementById('prodGalleryDropzone');
+  const progEl = document.getElementById('prodGalleryProgress');
+  const uploadGalleryBatch = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f && (!f.type || f.type.startsWith('image/')));
     if (!files.length) return;
     let added = 0;
-    for (const f of files) {
+    const featInp = document.getElementById('prodImage');
+    for (let i = 0; i < files.length; i++) {
+      if (progEl) progEl.textContent = `در حال آپلود تصویر ${i + 1} از ${files.length}…`;
       const fd = new FormData();
       fd.append('action', 'upload');
       fd.append('folder', 'shop');
-      fd.append('file', f);
+      fd.append('file', files[i]);
       try {
         const j = window.FastilieWidgets?.upload
-          ? await window.FastilieWidgets.upload('/modules/media/api.php', fd, { csrf, anchor: fileInp, label: 'آپلود تصویر گالری…' })
+          ? await window.FastilieWidgets.upload('/modules/media/api.php', fd, { csrf, anchor: dropzone || fileInp, label: `آپلود ${i + 1}/${files.length}…` })
           : await (await fetch('/modules/media/api.php', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, body: fd })).json();
-        // Media API returns { ok: true, item: { url } } | خواندن آدرس تصویر از پاسخ API کتابخانه رسانه
         const uploadedUrl = (j && ((j.item && j.item.url) || j.url)) || '';
         if (j && j.ok && uploadedUrl) {
-          window.FastilieShopGallery.add(uploadedUrl);
+          if (featInp && !featInp.value.trim()) {
+            featInp.value = uploadedUrl;
+            featInp.dispatchEvent(new Event('input', { bubbles: true }));
+          } else {
+            window.FastilieShopGallery.add(uploadedUrl);
+          }
           added++;
         } else {
           toast((j && (j.message || j.error)) || 'آپلود تصویر ناموفق بود', true);
@@ -133,9 +141,34 @@
         toast(err.message || 'خطا در آپلود گالری', true);
       }
     }
-    e.target.value = '';
-    if (added > 0) toast(`${added} تصویر به گالری اضافه شد.`);
-  });
+    if (fileInp) fileInp.value = '';
+    if (progEl) progEl.textContent = added > 0
+      ? `${added} تصویر با موفقیت اضافه شد. برای افزودن تصاویر بیشتر دوباره بکشید یا کلیک کنید.`
+      : 'آپلود گروهی سریع در پوشه فروشگاه (در صورت خالی بودن تصویر شاخص، اولین عکس خودکار انتخاب می‌شود)';
+    if (added > 0) toast(`${added} تصویر با موفقیت اضافه شد.`);
+  };
+
+  fileInp?.addEventListener('change', (e) => uploadGalleryBatch(e.target.files));
+  if (dropzone && fileInp) {
+    dropzone.addEventListener('click', () => fileInp.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInp.click(); }
+    });
+    ['dragenter', 'dragover'].forEach((ev) => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--fi-primary)';
+      dropzone.style.background = 'var(--fi-primary-soft)';
+    }));
+    ['dragleave', 'drop'].forEach((ev) => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--fi-border)';
+      dropzone.style.background = 'var(--fi-surface)';
+    }));
+    dropzone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      if (dt && dt.files && dt.files.length) uploadGalleryBatch(dt.files);
+    });
+  }
 
   // Media picker bridge
   const onPick = () => {

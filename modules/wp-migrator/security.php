@@ -44,7 +44,11 @@ function fi_wpm_check_zip_entry_name(string $rawName): ?string {
   $parts = explode('.', $base);
   if (count($parts) >= 2) {
     $lastExt = end($parts);
-    if (in_array($lastExt, $forbidden, true)) { return 'پسوند فایل غیرمجاز در آرشیو ZIP: .' . $lastExt; }
+    if ($lastExt === 'svg' && str_starts_with(strtolower($norm), 'media/')) {
+      // Allowed inside media/ only; strictly sanitized by fi_wpm_sanitize_svg() on import.
+    } elseif (in_array($lastExt, $forbidden, true)) {
+      return 'پسوند فایل غیرمجاز در آرشیو ZIP: .' . $lastExt;
+    }
     foreach (array_slice($parts, 1) as $subExt) {
       if (in_array($subExt, ['php', 'phtml', 'phar', 'php5', 'php7', 'php8'], true)) {
         return 'پسوند دوگانه مشکوک در آرشیو ZIP: ' . $base;
@@ -360,6 +364,103 @@ function fi_wpm_http_get(string $url, array $headers = [], ?string $saveToFile =
   return ['ok' => false, 'error' => 'too_many_redirects', 'message' => 'تعداد تغییرمسیرهای HTTP بیش از حد مجاز است.'];
 }
 
+function fi_wpm_sanitize_svg(string $raw): array {
+  $raw = trim($raw);
+  if ($raw === '' || strlen($raw) > 2097152) {
+    return ['ok' => false, 'error' => 'svg_size', 'message' => 'فایل SVG خالی است یا حجم آن بیش از ۲ مگابایت است.'];
+  }
+  if (preg_match('/<\?(php|=)/i', $raw)) {
+    return ['ok' => false, 'error' => 'svg_php', 'message' => 'کد PHP مشکوک داخل فایل SVG شناسایی و مسدود شد.'];
+  }
+  if (preg_match('/<!\s*(DOCTYPE|ENTITY)/i', $raw)) {
+    return ['ok' => false, 'error' => 'svg_xxe', 'message' => 'ساختار غیرمجاز DOCTYPE/ENTITY در فایل SVG مسدود شد.'];
+  }
+  if (!preg_match('/<svg\b[^>]*>.*<\/svg>/is', $raw)) {
+    return ['ok' => false, 'error' => 'svg_invalid', 'message' => 'فایل SVG ساختار معتبر ندارد.'];
+  }
+
+  $blockedTags = [
+    'script', 'foreignobject', 'iframe', 'object', 'embed', 'applet',
+    'meta', 'link', 'base', 'form', 'input', 'textarea', 'button',
+    'audio', 'video', 'handler', 'listener', 'set', 'animate',
+    'animatetransform', 'animatemotion',
+  ];
+
+  if (class_exists('DOMDocument')) {
+    $prev = libxml_use_internal_errors(true);
+    $dom = new DOMDocument('1.0', 'UTF-8');
+    $loaded = @$dom->loadXML($raw, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    if (!$loaded || !$dom->documentElement || strtolower((string)$dom->documentElement->localName) !== 'svg') {
+      return ['ok' => false, 'error' => 'svg_parse_failed', 'message' => 'فایل SVG معتبر نیست یا قابل خواندن نیست.'];
+    }
+    $toDelete = [];
+    foreach ($dom->getElementsByTagName('*') as $el) {
+      $lname = strtolower((string)$el->localName);
+      if (in_array($lname, $blockedTags, true)) {
+        $toDelete[] = $el;
+        continue;
+      }
+      if ($lname === 'style') {
+        $cssTxt = (string)$el->textContent;
+        if (preg_match('/(javascript:|vbscript:|expression\s*\(|@import|url\s*\(\s*["\']?(?!#))/i', $cssTxt)) {
+          $toDelete[] = $el;
+          continue;
+        }
+      }
+      if ($el->hasAttributes()) {
+        $rmAttrs = [];
+        foreach ($el->attributes as $attr) {
+          $aName = strtolower((string)$attr->nodeName);
+          $aLocal = strtolower((string)$attr->localName);
+          $aVal = html_entity_decode((string)$attr->nodeValue, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+          $aNorm = (string)preg_replace('/[\x00-\x20]+/', '', strtolower($aVal));
+          if (str_starts_with($aName, 'on') || str_starts_with($aLocal, 'on') || $aLocal === 'srcdoc') {
+            $rmAttrs[] = $attr->nodeName;
+          } elseif (in_array($aLocal, ['href', 'src', 'action', 'formaction'], true)) {
+            if (!preg_match('/^#[a-zA-Z0-9_-]+$/', trim($aVal))) {
+              $rmAttrs[] = $attr->nodeName;
+            }
+          } elseif ($aLocal === 'style') {
+            if (preg_match('/(javascript:|vbscript:|expression\s*\(|@import|url\s*\(\s*["\']?(?!#))/i', $aNorm)) {
+              $rmAttrs[] = $attr->nodeName;
+            }
+          } elseif (preg_match('/^(javascript|vbscript|data):/i', $aNorm)) {
+            $rmAttrs[] = $attr->nodeName;
+          }
+        }
+        foreach ($rmAttrs as $rn) {
+          $el->removeAttribute($rn);
+        }
+      }
+    }
+    foreach ($toDelete as $node) {
+      if ($node->parentNode) {
+        $node->parentNode->removeChild($node);
+      }
+    }
+    $clean = $dom->saveXML($dom->documentElement);
+    if (!is_string($clean) || trim($clean) === '') {
+      return ['ok' => false, 'error' => 'svg_empty_after_clean', 'message' => 'خروجی فایل SVG پس از پاکسازی خالی بود.'];
+    }
+    return ['ok' => true, 'svg' => $clean];
+  }
+
+  // Strict regex fallback when DOMDocument is unavailable
+  $tagAlt = implode('|', $blockedTags);
+  $clean = (string)preg_replace('#<(?:' . $tagAlt . ')\b[^>]*>.*?</(?:' . $tagAlt . ')>#is', '', $raw);
+  $clean = (string)preg_replace('#<(?:' . $tagAlt . ')\b[^>]*/?>#is', '', $clean);
+  $clean = (string)preg_replace('/\s+on[a-z0-9_-]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $clean);
+  $clean = (string)preg_replace('/\s+(?:xlink:)?(?:href|src|action|formaction|srcdoc)\s*=\s*(?:"(?!#[a-zA-Z0-9_-]+")[^"]*"|\'(?!#[a-zA-Z0-9_-]+\')[^\']*\'|(?!#[a-zA-Z0-9_-]+)[^\s>]+)/i', '', $clean);
+  $clean = (string)preg_replace('/\s+style\s*=\s*(?:"[^"]*(?:javascript:|vbscript:|expression\s*\(|@import|url\s*\(\s*[\'"]?(?!#))[^"]*"|\'[^\']*(?:javascript:|vbscript:|expression\s*\(|@import|url\s*\(\s*[\'"]?(?!#))[^\']*\')/i', '', $clean);
+  $clean = trim($clean);
+  if ($clean === '' || !preg_match('/<svg\b/i', $clean)) {
+    return ['ok' => false, 'error' => 'svg_empty_after_clean', 'message' => 'خروجی فایل SVG پس از پاکسازی خالی بود.'];
+  }
+  return ['ok' => true, 'svg' => $clean];
+}
+
 function fi_wpm_verify_image(string $filePath): array {
   if (!is_file($filePath) || !is_readable($filePath)) {
     return ['ok' => false, 'error' => 'missing', 'message' => 'فایل تصویر یافت نشد.'];
@@ -377,15 +478,47 @@ function fi_wpm_verify_image(string $filePath): array {
   $finfo = finfo_open(FILEINFO_MIME_TYPE);
   $mime = $finfo ? (string)finfo_file($finfo, $filePath) : '';
   if ($finfo) { finfo_close($finfo); }
+  $head = (string)@file_get_contents($filePath, false, null, 0, 4096);
+
+  $looksSvg = ($mime === 'image/svg+xml' || $mime === 'image/svg')
+    || (in_array($mime, ['text/xml', 'application/xml', 'text/plain', 'text/html'], true) && preg_match('/<svg\b/i', $head));
+  if ($looksSvg) {
+    $rawSvg = (string)@file_get_contents($filePath);
+    $san = fi_wpm_sanitize_svg($rawSvg);
+    if (!$san['ok']) {
+      return $san;
+    }
+    $cleanSvg = (string)$san['svg'];
+    return [
+      'ok' => true,
+      'mime' => 'image/svg+xml',
+      'ext' => 'svg',
+      'width' => 0,
+      'height' => 0,
+      'size' => strlen($cleanSvg),
+      'sanitized_content' => $cleanSvg,
+    ];
+  }
+
   if (!isset($allowed[$mime])) {
+    $isNonImage = $mime === 'application/json'
+      || str_starts_with($mime, 'font/')
+      || str_starts_with($mime, 'application/font')
+      || str_starts_with($mime, 'video/')
+      || str_starts_with($mime, 'audio/')
+      || in_array($mime, [
+        'application/vnd.ms-fontobject', 'application/pdf', 'application/zip',
+        'text/plain', 'text/css', 'application/javascript', 'text/javascript',
+      ], true);
+    if ($isNonImage) {
+      return ['ok' => false, 'skip' => true, 'error' => 'non_image_skipped', 'message' => 'فایل غیرتصویری نادیده گرفته شد: ' . $mime];
+    }
     return ['ok' => false, 'error' => 'mime_rejected', 'message' => 'فرمت فایل تصویر معتبر نیست: ' . $mime];
   }
   $info = @getimagesize($filePath);
   if (!is_array($info) || ($info[0] ?? 0) <= 0 || ($info[1] ?? 0) <= 0 || ($info['mime'] ?? '') !== $mime) {
     return ['ok' => false, 'error' => 'getimagesize_failed', 'message' => 'ساختار تصویر توسط getimagesize تایید نشد.'];
   }
-  // Polyglot defense: reject files starting with or containing raw PHP tags in header
-  $head = (string)@file_get_contents($filePath, false, null, 0, 4096);
   if (preg_match('/<\?(php|=)/i', $head)) {
     return ['ok' => false, 'error' => 'polyglot_php', 'message' => 'کد PHP مشکوک داخل فایل تصویر شناسایی و مسدود شد.'];
   }

@@ -32,7 +32,8 @@ function fi_ai_sync_default_prompt(): string {
    - در `blog.posts`: فیلدهای `title`، `excerpt`، `body`/`content`، `category`، `tags` (آرایه‌ای از برچسب‌ها)، `seo_title`، `seo_description` (ویدیوهای امن `<video>` و embed آپارات/یوتیوب حفظ می‌شوند).
    - در `reviews`: فیلدهای `target_type` (`post` یا `product`)، `target_id` (اسلاگ مقاله، فارسی یا انگلیسی)، `author_name`، `body`، `rating` (۱ تا ۵)، `status` (`approved`)، `created_at` (تاریخ پراکنده ISO-8601 مثل `2026-10-14T11:20:00+03:30`)، `admin_reply` و `reply_at` (تاریخ پاسخ مدیر با فاصله زمانی بعد از `created_at`). تاریخ‌های آینده به‌صورت خودکار و تدریجی منتشر می‌شوند.
    - در `campaigns`: فیلدهای `title`، `subtitle`، `cta_text`، `badge`
-   - در `shop.products`: فقط `title`، `short_desc`، `description`، `seo_title`، `seo_desc` (قیمت و موجودی قابل تغییر نیست)
+   - در `shop.products`: فقط `title`، `short_desc`، `description`، `seo_title`، `seo_desc`، `image`، `gallery` و `attributes` (قیمت، موجودی و سفارش‌ها قفل امنیتی دارند)
+   - در `shop.categories`: فقط `name` و `description` (سئوی دسته‌بندی‌های فروشگاه)
 3. از قرار دادن تگ‌های `<script>`، کد PHP، `javascript:` یا رویدادهای `onclick`/`onerror` خودداری کن.
 4. اگر فقط بخشی از صفحات، مقالات یا دیدگاه‌ها را تغییر دادی یا فقط فایل دیدگاه‌ها را می‌فرستی، سیستم در حالت Patch کار می‌کند و موارد غایب را پاک نمی‌کند.
 5. خروجی نهایی را دقیقاً به‌صورت یک فایل JSON معتبر (UTF-8) با همین ساختار تحویل بده تا مستقیم در پنل فستی‌لای بارگذاری کنم.
@@ -288,6 +289,7 @@ function fi_ai_sync_scope_counts(string $root = FASTILIE_ROOT): array {
     'reviews' => 0,
     'campaigns' => 0,
     'shop' => 0,
+    'shop_categories' => 0,
     'shop_available' => false,
   ];
   if (fi_ai_sync_load_blog_lib($root)) {
@@ -309,6 +311,8 @@ function fi_ai_sync_scope_counts(string $root = FASTILIE_ROOT): array {
       $counts['shop_available'] = true;
       $prods = fi_shop_products_list(['limit' => 500], false, $root);
       $counts['shop'] = is_array($prods) ? count($prods) : 0;
+      $cats = function_exists('fi_shop_categories_list') ? fi_shop_categories_list($root) : [];
+      $counts['shop_categories'] = is_array($cats) ? count($cats) : 0;
     } catch (Throwable $e) {}
   }
   return $counts;
@@ -516,20 +520,44 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
       $outProds = [];
       foreach ($prods as $pr) {
         if (!is_array($pr)) continue;
+        $pImg = (string)($pr['image'] ?? '');
+        $pGal = is_array($pr['gallery'] ?? null) ? array_values(array_filter(array_map('strval', $pr['gallery']), static fn($u) => $u !== '')) : [];
+        $pDesc = (string)($pr['description'] ?? '');
+        if ($pImg !== '' && str_starts_with($pImg, '/')) $referencedImages[$pImg] = true;
+        foreach ($pGal as $gu) {
+          if (str_starts_with($gu, '/')) $referencedImages[$gu] = true;
+        }
+        foreach (fi_ai_sync_extract_local_images_from_html($pDesc) as $imgUrl) {
+          $referencedImages[$imgUrl] = true;
+        }
         $outProds[] = [
           'id' => (int)($pr['id'] ?? 0),
           'slug' => (string)($pr['slug'] ?? ''),
           'title' => (string)($pr['title'] ?? ''),
-          'short_desc' => (string)($pr['short_desc'] ?? ''),
-          'description' => (string)($pr['description'] ?? ''),
+          'short_desc' => (string)($pr['short_desc'] ?? ($pr['excerpt'] ?? '')),
+          'description' => $pDesc,
           'seo_title' => (string)($pr['seo_title'] ?? ''),
           'seo_desc' => (string)($pr['seo_desc'] ?? ''),
+          'image' => $pImg,
+          'gallery' => $pGal,
           'attributes' => is_array($pr['attributes'] ?? null) ? $pr['attributes'] : [],
         ];
       }
-      $pack['shop'] = ['products' => $outProds];
+      $outCats = [];
+      if (function_exists('fi_shop_categories_list')) {
+        foreach (fi_shop_categories_list($root) as $ct) {
+          if (!is_array($ct)) continue;
+          $outCats[] = [
+            'id' => (int)($ct['id'] ?? 0),
+            'slug' => (string)($ct['slug'] ?? ''),
+            'name' => (string)($ct['name'] ?? ''),
+            'description' => (string)($ct['description'] ?? ''),
+          ];
+        }
+      }
+      $pack['shop'] = ['products' => $outProds, 'categories' => $outCats];
     } catch (Throwable $e) {
-      $pack['shop'] = ['products' => []];
+      $pack['shop'] = ['products' => [], 'categories' => []];
     }
   }
 
@@ -736,6 +764,7 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
     'reviews_creates' => [],
     'campaigns_upserts' => [],
     'shop_product_updates' => [],
+    'shop_category_updates' => [],
     'media_files' => array_keys($uploadedImages),
   ];
   $diffs = [];
@@ -1098,9 +1127,100 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
             $changed = true;
           }
         }
+        if (array_key_exists('image', $rp)) {
+          $rawImg = trim((string)$rp['image']);
+          if ($rawImg === '') {
+            if ((string)($existing['image'] ?? '') !== '') {
+              $upd['image'] = '';
+              $changed = true;
+            }
+          } else {
+            $safeImg = fi_ai_sync_safe_image_url($rawImg);
+            if ($safeImg === null) {
+              $warnings[] = "نشانی تصویر محصول «{$existing['slug']}» نامعتبر و مسدود شد.";
+              $rejected++;
+            } else {
+              if (isset($uploadedImages[basename($safeImg)])) {
+                $safeImg = '/uploads/ai-sync/' . $uploadedImages[basename($safeImg)]['safe_name'];
+              }
+              if ($safeImg !== (string)($existing['image'] ?? '')) {
+                $upd['image'] = $safeImg;
+                $changed = true;
+              }
+            }
+          }
+        }
+        if (isset($rp['gallery']) && is_array($rp['gallery'])) {
+          $cleanGal = [];
+          foreach ($rp['gallery'] as $rg) {
+            $safeG = fi_ai_sync_safe_image_url($rg);
+            if ($safeG === null) {
+              $warnings[] = "یکی از تصاویر گالری محصول «{$existing['slug']}» نامعتبر و حذف شد.";
+              $rejected++;
+              continue;
+            }
+            if (isset($uploadedImages[basename($safeG)])) {
+              $safeG = '/uploads/ai-sync/' . $uploadedImages[basename($safeG)]['safe_name'];
+            }
+            if ($safeG !== '' && !in_array($safeG, $cleanGal, true)) $cleanGal[] = $safeG;
+          }
+          $curGal = is_array($existing['gallery'] ?? null) ? array_values($existing['gallery']) : [];
+          if ($cleanGal !== $curGal) {
+            $upd['gallery'] = $cleanGal;
+            $changed = true;
+          }
+        }
         if ($changed) {
           $plan['shop_product_updates'][] = $upd;
-          $pushDiff('محصول فروشگاه', (string)$existing['slug'], 'ویرایش متن/سئو', (string)($existing['title'] ?? ''), (string)($upd['title'] ?? $existing['title'] ?? ''));
+          $actLbl = (isset($upd['image']) || isset($upd['gallery'])) ? 'ویرایش متن/تصویر/سئو' : 'ویرایش متن/سئو';
+          $pushDiff('محصول فروشگاه', (string)$existing['slug'], $actLbl, (string)($existing['title'] ?? ''), (string)($upd['title'] ?? $existing['title'] ?? ''));
+        }
+      }
+    }
+  }
+
+  // 5b. Shop Categories (Name & SEO Description)
+  if (isset($pack['shop']['categories']) && is_array($pack['shop']['categories'])) {
+    if (!function_exists('fi_db_is_sql') || !fi_db_is_sql($root) || !fi_ai_sync_load_shop_lib($root) || !function_exists('fi_shop_categories_list')) {
+      $warnings[] = 'دسته‌بندی‌های فروشگاه فقط با دیتابیس SQL و ماژول فروشگاه فعال قابل همگام‌سازی هستند.';
+    } else {
+      $allCats = fi_shop_categories_list($root);
+      $catById = [];
+      $catBySlug = [];
+      foreach ($allCats as $ec) {
+        if (!is_array($ec)) continue;
+        $catById[(int)($ec['id'] ?? 0)] = $ec;
+        $sl = strtolower(trim((string)($ec['slug'] ?? '')));
+        if ($sl !== '') $catBySlug[$sl] = $ec;
+      }
+      foreach ($pack['shop']['categories'] as $rc) {
+        if (!is_array($rc)) { $rejected++; continue; }
+        $exCat = null;
+        if (!empty($rc['id']) && isset($catById[(int)$rc['id']])) {
+          $exCat = $catById[(int)$rc['id']];
+        } elseif (!empty($rc['slug']) && isset($catBySlug[strtolower(trim((string)$rc['slug']))])) {
+          $exCat = $catBySlug[strtolower(trim((string)$rc['slug']))];
+        }
+        if ($exCat === null) { $rejected++; continue; }
+        $cUpd = ['id' => (int)$exCat['id'], 'slug' => (string)$exCat['slug']];
+        $cChanged = false;
+        if (array_key_exists('name', $rc)) {
+          $cn = fi_ai_sync_sanitize_plain($rc['name'], 120);
+          if ($cn !== '' && $cn !== (string)($exCat['name'] ?? '')) {
+            $cUpd['name'] = $cn;
+            $cChanged = true;
+          }
+        }
+        if (array_key_exists('description', $rc)) {
+          $cd = fi_ai_sync_sanitize_plain($rc['description'], 1000);
+          if ($cd !== (string)($exCat['description'] ?? '')) {
+            $cUpd['description'] = $cd;
+            $cChanged = true;
+          }
+        }
+        if ($cChanged) {
+          $plan['shop_category_updates'][] = $cUpd;
+          $pushDiff('دسته‌بندی فروشگاه', (string)$exCat['slug'], 'ویرایش متن/سئو', (string)($exCat['name'] ?? ''), (string)($cUpd['name'] ?? $exCat['name'] ?? ''));
         }
       }
     }
@@ -1108,7 +1228,7 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
 
   $reviewsChanged = count($plan['reviews_updates']) + count($plan['reviews_creates']);
   $campaignsChanged = count($plan['campaigns_upserts']);
-  $shopChanged = count($plan['shop_product_updates']);
+  $shopChanged = count($plan['shop_product_updates']) + count($plan['shop_category_updates']);
 
   $summary = [
     'content_changed' => count($plan['content_updates']),
@@ -1153,6 +1273,8 @@ function fi_ai_sync_create_snapshot(string $root = FASTILIE_ROOT, string $note =
     'blog_data' => fi_ai_sync_load_blog_lib($root) ? fi_blog_data_read($root) : null,
     'campaigns_data' => fi_ai_sync_load_campaigns_lib($root) ? fi_campaigns_read_all($root) : null,
     'reviews_raw' => (fi_ai_sync_load_reviews_lib($root) && function_exists('fi_reviews_export_raw')) ? fi_reviews_export_raw($root) : null,
+    'shop_products' => (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) ? fi_shop_products_list(['limit' => 500], false, $root) : null,
+    'shop_categories' => (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root) && function_exists('fi_shop_categories_list')) ? fi_shop_categories_list($root) : null,
   ];
   $path = $dir . '/' . $id . '.json';
   if (!fi_atomic_write_json($path, $payload, 0600)) return null;
@@ -1215,6 +1337,18 @@ function fi_ai_sync_rollback_snapshot(string $snapId, string $root = FASTILIE_RO
     fi_reviews_restore_raw($snap['reviews_raw'], $root);
   } elseif (is_array($snap['reviews_json'] ?? null) && fi_ai_sync_load_reviews_lib($root) && (!function_exists('fi_db_is_sql') || !fi_db_is_sql($root))) {
     fi_reviews_write_json($snap['reviews_json'], $root);
+  }
+  if (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
+    if (is_array($snap['shop_categories'] ?? null) && function_exists('fi_shop_category_save')) {
+      foreach ($snap['shop_categories'] as $sc) {
+        if (is_array($sc) && !empty($sc['id'])) fi_shop_category_save($sc, $root);
+      }
+    }
+    if (is_array($snap['shop_products'] ?? null) && function_exists('fi_shop_product_save')) {
+      foreach ($snap['shop_products'] as $sp) {
+        if (is_array($sp) && !empty($sp['id'])) fi_shop_product_save($sp, $root);
+      }
+    }
   }
   if (function_exists('fi_emit')) fi_emit('seo.sync_all', ['root' => $root]);
   return ['ok' => true, 'snapshot_id' => $snapId, 'message' => 'نسخه قبلی با موفقیت بازگردانی و صفحات بازسازی شدند.'];
@@ -1331,19 +1465,32 @@ function fi_ai_sync_apply_pack(array $pack, array $uploadedImages = [], array $o
     fi_campaigns_write_all($camps, $root);
   }
 
-  // 6. Shop Products (Phase 2 — STRICT TEXT/SEO ONLY)
-  if (!empty($plan['shop_product_updates']) && function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
+  // 6. Shop Products & Categories (STRICT TEXT/IMAGE/SEO ONLY — price/stock locked)
+  if ((!empty($plan['shop_product_updates']) || !empty($plan['shop_category_updates'])) && function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
     foreach ($plan['shop_product_updates'] as $pu) {
       $existing = fi_shop_product_find((int)$pu['id'], false, $root);
       if (!is_array($existing)) continue;
+      if (isset($pu['short_desc']) && !isset($pu['excerpt'])) $pu['excerpt'] = $pu['short_desc'];
       $merged = array_merge($existing, $pu);
       fi_shop_product_save($merged, $root);
+    }
+    if (!empty($plan['shop_category_updates']) && function_exists('fi_shop_categories_list') && function_exists('fi_shop_category_save')) {
+      $catById = [];
+      foreach (fi_shop_categories_list($root) as $ec) {
+        if (is_array($ec)) $catById[(int)($ec['id'] ?? 0)] = $ec;
+      }
+      foreach ($plan['shop_category_updates'] as $cu) {
+        $ex = $catById[(int)($cu['id'] ?? 0)] ?? null;
+        if (!is_array($ex)) continue;
+        $merged = array_merge($ex, $cu);
+        fi_shop_category_save($merged, $root);
+      }
     }
   }
 
   if (function_exists('fi_emit')) fi_emit('seo.sync_all', ['root' => $root]);
   if (function_exists('fi_audit_log')) {
-    fi_audit_log('ai_sync_apply', (string)$snapId, ['summary' => $summary, 'saved_images' => $savedImages], $root);
+    try { fi_audit_log('ai_sync_apply', (string)$snapId, ['summary' => $summary, 'saved_images' => $savedImages], $root); } catch (\Throwable $e) {}
   }
 
   return [

@@ -73,6 +73,28 @@ function fi_wpm_register_media_record(array $item, string $root = FASTILIE_ROOT)
   }
 }
 
+function fi_wpm_is_non_image_media(array $item): ?string {
+  $mime = strtolower(trim((string)($item['mime_type'] ?? ($item['mime'] ?? ''))));
+  if ($mime !== '' && !str_starts_with($mime, 'image/')) {
+    return $mime;
+  }
+  $checkPaths = [(string)($item['relative_path'] ?? ''), (string)($item['source_url'] ?? '')];
+  $skipExts = [
+    'json', 'ttf', 'otf', 'woff', 'woff2', 'eot', 'pdf', 'mp4', 'mov', 'webm',
+    'avi', 'mp3', 'wav', 'ogg', 'zip', 'rar', '7z', 'doc', 'docx', 'xls', 'xlsx',
+    'ppt', 'pptx', 'txt', 'csv', 'css', 'js', 'xml',
+  ];
+  foreach ($checkPaths as $rawPath) {
+    if ($rawPath === '') continue;
+    $path = (string)(parse_url($rawPath, PHP_URL_PATH) ?: $rawPath);
+    $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    if ($ext !== '' && in_array($ext, $skipExts, true)) {
+      return 'ext:' . $ext;
+    }
+  }
+  return null;
+}
+
 function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTILIE_ROOT): array {
   $wpId = trim((string)($item['id'] ?? ''));
   $sourceUrl = trim((string)($item['source_url'] ?? ''));
@@ -92,6 +114,11 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
       $job['url_map'][$sourceUrl] = $oldNew;
     }
     return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id'], 'url' => $oldNew];
+  }
+
+  $nonImg = fi_wpm_is_non_image_media($item);
+  if ($nonImg !== null) {
+    return ['status' => 'skipped', 'reason' => 'non_image', 'mime' => $nonImg];
   }
 
   $tmpDownloaded = null;
@@ -136,6 +163,9 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
     if ($tmpDownloaded !== null) {
       @unlink($tmpDownloaded);
     }
+    if (!empty($verify['skip'])) {
+      return ['status' => 'skipped', 'reason' => 'non_image', 'message' => (string)$verify['message']];
+    }
     return ['status' => 'failed', 'error' => (string)$verify['message']];
   }
 
@@ -156,7 +186,11 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
   $filename = 'wp_' . ($safeWp !== '' ? $safeWp : 'img') . '_' . substr($mediaId, -6) . '.' . $verify['ext'];
   $destAbs = $destDir . '/' . $filename;
 
-  $copied = @copy($srcFile, $destAbs);
+  if (isset($verify['sanitized_content']) && is_string($verify['sanitized_content'])) {
+    $copied = @file_put_contents($destAbs, $verify['sanitized_content'], LOCK_EX) !== false;
+  } else {
+    $copied = @copy($srcFile, $destAbs);
+  }
   if ($tmpDownloaded !== null) {
     @unlink($tmpDownloaded);
   }

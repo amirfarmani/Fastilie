@@ -1,0 +1,11 @@
+{
+  "version": "0.9.7.9",
+  "min_php": "8.2.0",
+  "required_extensions": [
+    "dom",
+    "mbstring",
+    "json",
+    "fileinfo"
+  ],
+  "package_model": "single-unified-github-release"
+}

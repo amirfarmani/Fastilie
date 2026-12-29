@@ -4,17 +4,27 @@ declare(strict_types=1);
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.7.6';
+const FASTILIE_VERSION = '0.9.7.9';
 
-function fi_config(bool $reload = false): array {
+function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;
-  if ($reload || $c === null) {
-    $cfgFile = FASTILIE_ROOT . '/config/site.json';
-    $raw = (is_file($cfgFile) && is_readable($cfgFile)) ? file_get_contents($cfgFile) : false;
+  static $cachedRoot = '';
+  if ($reload || $c === null || $cachedRoot !== $root) {
+    $cfgFile = rtrim($root, '/') . '/config/site.json';
+    $defFile = rtrim($root, '/') . '/config/site.default.json';
+    if (!is_file($cfgFile) && is_file($defFile) && is_readable($defFile)) {
+      $defRaw = @file_get_contents($defFile);
+      if ($defRaw !== false) {
+        @file_put_contents($cfgFile, $defRaw, LOCK_EX);
+      }
+    }
+    $readPath = (is_file($cfgFile) && is_readable($cfgFile)) ? $cfgFile : $defFile;
+    $raw = (is_file($readPath) && is_readable($readPath)) ? file_get_contents($readPath) : false;
     $c = json_decode((string)$raw, true);
     if (!is_array($c)) {
       $c = [];
     }
+    $cachedRoot = $root;
   }
   return $c;
 }

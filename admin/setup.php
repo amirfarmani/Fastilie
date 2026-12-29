@@ -210,6 +210,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
       <?php foreach ($badChecks as $bc): ?>
         <div><b><?= $e($bc['title']) ?>:</b> <?= $e($bc['detail']) ?></div>
       <?php endforeach; ?>
+      <div style="margin-top:8px"><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/setup.php?_recheck=<?= time() ?>">بررسی مجدد نسخه PHP و وضعیت سرور</a></div>
     </div>
   <?php endif; ?>
 

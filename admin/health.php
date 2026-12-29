@@ -3,6 +3,15 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/core.php';
 fi_require_perm_page('audit_view');
 
+if (!headers_sent()) {
+  header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+  header('Pragma: no-cache');
+  header('X-LiteSpeed-Cache-Control: no-cache');
+}
+if (isset($_GET['_recheck'])) {
+  clearstatcache(true);
+  if (function_exists('opcache_reset')) { @opcache_reset(); }
+}
 $report = fi_health_check(FASTILIE_ROOT);
 $shopModActive = function_exists('fi_module_enabled') && fi_module_enabled('shop', FASTILIE_ROOT);
 $showShopJsonAdvisory = $shopModActive && function_exists('fi_db_driver') && fi_db_driver(FASTILIE_ROOT) === 'json';
@@ -20,14 +29,17 @@ fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' 
       <div class="fi-alert fi-alert--warn" role="status">
         <div class="fi-grow">
           <strong class="fi-block-title">پیشنهاد ارتقای موتور ذخیره‌سازی برای فروشگاه</strong>
-          <span class="fi-hint-sm">ماژول فروشگاه فعال است اما سایت روی حالت سبک <b>JSON</b> قرار دارد. برای تراکنش‌های اتمیک سفارش، مدیریت موجودی و جلوگیری از تداخل هم‌زمان، مهاجرت به <b>SQLite</b> (تک‌فایلی) یا <b>MySQL</b> توصیه می‌شود.</span>
+          <span class="fi-hint-sm">ماژول فروشگاه فعال است اما سایت روی حالت سبک <b>JSON</b> قرار دارد. برای ثبت امن و هم‌زمان سفارش‌ها و کنترل دقیق موجودی انبار، فعال‌سازی دیتابیس <b>SQLite</b> (یک‌کلیکی بدون نیاز به تنظیم هاست) یا <b>MySQL</b> توصیه می‌شود.</span>
         </div>
-        <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/system.php#db-section">مهاجرت یک‌کلیکی به SQLite / MySQL</a>
+        <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/system.php#db-section">فعال‌سازی دیتابیس فروشگاه (یک‌کلیکی)</a>
       </div>
     <?php endif; ?>
     <section class="h-card">
-      <h1>بررسی سلامت امنیتی و سازگاری هاست</h1>
-      <p class="h-muted">وضعیت لحظه‌ای نسخه PHP، افزونه‌ها، دسترسی پوشه‌ها، محافظت فایل‌های <code>.htaccess</code> و تنظیمات کلیدی سرور. هشدارها و خطاها در بالا نمایش داده می‌شوند.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <h1 style="margin:0">بررسی سلامت امنیتی و سازگاری هاست</h1>
+        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/health.php?_recheck=<?= time() ?>">بررسی مجدد بدون کش</a>
+      </div>
+      <p class="h-muted" style="margin-top:8px">وضعیت لحظه‌ای نسخه PHP، افزونه‌ها، دسترسی پوشه‌ها، محافظت فایل‌های <code>.htaccess</code> و تنظیمات کلیدی سرور. هشدارها و خطاها در بالا نمایش داده می‌شوند.</p>
 
       <div class="h-summary">
         <div class="h-stat">سالم: <b><?= (int)$report['summary']['ok'] ?></b></div>

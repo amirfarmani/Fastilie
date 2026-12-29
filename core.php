@@ -4,7 +4,7 @@ declare(strict_types=1);
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.8.1';
+const FASTILIE_VERSION = '0.9.8.2';
 
 function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;

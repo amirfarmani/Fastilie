@@ -1,3 +1,11 @@
+## 0.9.8.2 (2026-12-29)
+- **Unified Design System v2 (Benchmarked on Settings Page)**:
+  - Centered symmetric `.fi-content` (`max-width: 1400px; margin-inline: auto`), eliminated stray sidebar scrollbar (`.fi-sidebar { overflow: hidden }`), replaced the legacy 3-section profile popover with a clean single-row sidebar footer (avatar + name + Persian role without `(Owner)/(Admin)` + direct CSRF logout icon button).
+  - Calmed `.fi-btn--ghost` hover/text tokens, added thin modal scrollbars, balanced Dashboard KPI grid to 4 columns on desktop, added Persian file-accept labels in `assets/admin-widgets.js`, and placed a direct **همگام‌سازی هوش مصنوعی** row in `admin/content.php` while removing topbar clutter from Shop.
+  - Rewrote all 6 Shop internal views (`payments`, `orders`, `storefront`, `categories`, `coupons`, `shipping`), `admin/audience.php`, `admin/content.php`, `admin/index.php`, all 7 Content & Audience module pages (`blog`, `campaigns`, `collections`, `forms`, `media`, `reviews`, `users`), and all Settings/Tools internal pages (`ai-sync`, `site`, `system`, `seo`, `fonts`, `health`, `updater`, `wp-migrator`, `admin/views/*`) with flat Settings-benchmark cards, global horizontal `.fi-toggle-row` checkboxes, zero nested `<main>` tags, and zero technical English jargon in visible Persian UI.
+- **Automated GitHub Release CI (`.github/workflows/build-release.yml`)**: Added automatic `push` trigger on `main` when `VERSION` changes (in addition to `workflow_dispatch`) with `concurrency` protection and excluded `config/site.json` and `storage/updater-cache.json` from release archives.
+- **Ghazi Audit & Immutable Version Bump**: Added automated Design System v2 & CI Release gates to `tests/verify-audit.php` and `tests/run-tests.php`, bumping all manifests to `0.9.8.2`.
+
 ## 0.9.8.1 (2026-12-29)
 
 - **Automatic Update Badge & 12-Hour Local Cache (`updater.php`, `api/updater.php`, `admin/layout.php`, `admin/settings.php`, `assets/admin-ux.js`)**:

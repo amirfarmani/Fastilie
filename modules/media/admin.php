@@ -11,10 +11,10 @@ $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBS
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
 
 fi_admin_shell_start('کتابخانه رسانه', 'media', [
-  'subtitle' => 'مدیریت پوشه‌بندی‌شده فایل‌ها، Dropzone + Ctrl+V، تشخیص تکراری، جایگزینی بدون تغییر لینک و پاک‌سازی فایل‌های بدون استفاده',
+  'subtitle' => 'مدیریت پوشه‌بندی‌شده تصاویر و فایل‌ها، آپلود کشیدن و رهاکردن، تشخیص فایل تکراری و جایگزینی بدون تغییر نشانی',
 ]);
 ?>
-<main class="md-hub" id="mediaHub">
+<div class="md-hub" id="mediaHub">
   <aside class="fi-card md-sidebar" aria-label="پوشه‌های رسانه">
     <div class="md-sb-hd">
       <strong>پوشه‌های رسانه</strong>
@@ -38,7 +38,7 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
       <small id="mdStorageFiles"><?= (int)$storage['total_files'] ?> فایل ثبت‌شده</small>
     </div>
     <div class="md-sb-foot">
-      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdAutoOrganizeBtn" style="width:100%">مرتب‌سازی هوشمند فایل‌های قبلی</button>
+      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-w-full" id="mdAutoOrganizeBtn">مرتب‌سازی هوشمند فایل‌های قبلی</button>
       <small>فایل‌های عمومی را بر اساس استفاده در وبلاگ، فروشگاه، کمپین و برگه‌ها دسته‌بندی می‌کند.</small>
     </div>
   </aside>
@@ -54,14 +54,15 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
           <div class="md-dz-sub" id="mdDzStatus">پشتیبانی از JPG، PNG، WebP، GIF و PDF (حداکثر ۱۰ مگابایت) — تشخیص خودکار فایل تکراری فعال است</div>
         </div>
         <div class="fi-toolbar md-upload-opts">
-          <div class="fi-toolbar-group" style="flex:1">
-            <select id="mdUploadFolder" class="fi-input" style="max-width:190px" aria-label="پوشه مقصد آپلود">
+          <div class="fi-toolbar-group fi-flex-1">
+            <select id="mdUploadFolder" class="fi-input fi-select-md" aria-label="پوشه مقصد آپلود">
               <?php foreach ($folders as $f): if ($f['slug'] === 'all') continue; ?>
                 <option value="<?= $e($f['slug']) ?>" <?= $f['slug'] === 'general' ? 'selected' : '' ?>><?= $e($f['label']) ?></option>
               <?php endforeach; ?>
             </select>
-            <label class="md-chk-lbl">
-              <input type="checkbox" name="convert_webp" id="mdWebpCheck" value="1" checked> WebP خودکار
+            <label class="fi-toggle-row fi-m-0">
+              <input type="checkbox" name="convert_webp" id="mdWebpCheck" value="1" checked>
+              <span>تبدیل خودکار به WebP</span>
             </label>
           </div>
           <button type="submit" id="mdUploadBtn" class="fi-btn fi-btn--primary">آپلود فایل(ها)</button>
@@ -71,14 +72,14 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
     </section>
 
     <section class="fi-card">
-      <div class="fi-card-hd" style="margin-bottom:12px">
-        <h2 class="fi-card-title" style="display:flex;align-items:center;gap:8px">فایل‌ها <span class="fi-badge fi-badge--neutral" id="mdTotalBadge">۰ فایل</span></h2>
+      <div class="fi-card-hd fi-mb-12">
+        <h2 class="fi-card-title fi-flex"><span>فایل‌ها</span> <span class="fi-badge fi-badge--neutral" id="mdTotalBadge">۰ فایل</span></h2>
         <div class="fi-mode-switch" id="mdViewSwitch" aria-label="نحوه نمایش">
           <button type="button" class="fi-mode-btn active" data-view="grid"><?= fi_icon('grid', 14) ?><span>کارتی</span></button>
           <button type="button" class="fi-mode-btn" data-view="list"><?= fi_icon('list', 14) ?><span>لیستی</span></button>
         </div>
       </div>
-      <div class="md-filter-bar" style="margin-bottom:10px">
+      <div class="md-filter-bar fi-mb-sm">
         <input type="search" id="mdSearchInput" class="fi-search" placeholder="جستجو در نام فایل یا متن جایگزین…">
         <select id="mdSortSelect" class="fi-input" aria-label="مرتب‌سازی">
           <option value="newest">جدیدترین</option>
@@ -91,19 +92,20 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
         <button type="button" class="md-type-chip active" data-type="">همه</button>
         <button type="button" class="md-type-chip" data-type="image">تصاویر</button>
         <button type="button" class="md-type-chip" data-type="pdf">PDF</button>
-        <button type="button" class="md-type-chip" data-type="no_alt">بدون Alt</button>
+        <button type="button" class="md-type-chip" data-type="no_alt">بدون متن جایگزین</button>
         <button type="button" class="md-type-chip" data-type="unused">بدون استفاده</button>
       </div>
 
       <div id="mdBulkBar" class="md-bulk-bar" hidden>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <label class="md-chk-lbl">
-            <input type="checkbox" id="mdSelectAll"> انتخاب صفحه
+        <div class="fi-flex fi-flex-wrap">
+          <label class="fi-toggle-row fi-m-0">
+            <input type="checkbox" id="mdSelectAll">
+            <span>انتخاب صفحه</span>
           </label>
-          <span id="mdBulkCount" style="font-size:12px;font-weight:800;color:var(--fi-primary)">۰ فایل انتخاب شده</span>
+          <span id="mdBulkCount" class="fi-bulk-count">۰ فایل انتخاب شده</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <select id="mdBulkFolderSel" class="fi-input" style="max-width:185px;padding:5px 8px;font-size:12px"></select>
+        <div class="fi-flex-sm fi-flex-wrap">
+          <select id="mdBulkFolderSel" class="fi-input fi-select-compact"></select>
           <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdBulkMoveBtn">انتقال به پوشه</button>
           <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" id="mdBulkDeleteBtn">حذف گروهی</button>
         </div>
@@ -113,7 +115,7 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
 
       <div id="mdPagination" class="fi-toolbar md-pager" hidden>
         <span id="mdPageInfo" class="fi-help"></span>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <div class="fi-flex-sm fi-flex-wrap">
           <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdPrevPage">قبلی</button>
           <div id="mdPageNums" class="md-page-nums"></div>
           <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdNextPage">بعدی</button>
@@ -121,11 +123,11 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
       </div>
     </section>
   </div>
-</main>
+</div>
 
 <aside class="fi-drawer" id="mediaInspector" aria-label="جزئیات فایل رسانه">
   <div class="fi-drawer-head">
-    <h2 style="margin:0;font-size:16px">جزئیات فایل رسانه</h2>
+    <h2 class="fi-drawer-title">جزئیات فایل رسانه</h2>
     <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdCloseInspector">بستن ✕</button>
   </div>
   <div class="fi-drawer-body">
@@ -136,23 +138,23 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
       <select id="mdInspFolder" class="fi-input"></select>
     </label>
     <label class="fi-field">
-      <span>متن جایگزین سئو (Alt)</span>
+      <span>متن جایگزین سئو</span>
       <input type="text" id="mdInspAlt" class="fi-input" placeholder="توضیح کوتاه برای موتور جستجو…">
     </label>
     <label class="fi-field">
-      <span>آدرس مستقیم فایل</span>
+      <span>نشانی مستقیم فایل</span>
       <input type="text" id="mdInspUrl" class="fi-input" dir="ltr" readonly>
     </label>
     <div class="fi-field">
       <span>محل‌های استفاده در سایت</span>
       <div id="mdInspUsage" class="md-usage-list"></div>
     </div>
-    <div class="fi-field" style="margin-top:10px">
+    <div class="fi-field fi-mt-sm">
       <input type="file" id="mdReplaceInput" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" hidden>
-      <button type="button" class="fi-btn fi-btn--secondary" id="mdInspReplaceBtn" style="width:100%">جایگزینی فایل (بدون تغییر لینک)</button>
+      <button type="button" class="fi-btn fi-btn--secondary fi-w-full" id="mdInspReplaceBtn">جایگزینی فایل (بدون تغییر نشانی)</button>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button type="button" class="fi-btn fi-btn--primary" id="mdInspSaveBtn" style="flex:1">ذخیره تغییرات</button>
+    <div class="fi-flex fi-flex-wrap fi-mt-12">
+      <button type="button" class="fi-btn fi-btn--primary fi-flex-1" id="mdInspSaveBtn">ذخیره تغییرات</button>
       <button type="button" class="fi-btn fi-btn--secondary" id="mdInspCopyBtn">کپی لینک</button>
       <a class="fi-btn fi-btn--secondary" id="mdInspOpenBtn" href="#" target="_blank" rel="noopener">باز کردن ↗</a>
       <button type="button" class="fi-btn fi-btn--danger" id="mdInspDeleteBtn">حذف</button>

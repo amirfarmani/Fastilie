@@ -82,7 +82,7 @@ if (!fi_logged_in()):
 </head>
 <body class="fi-admin-body"><main class="fi-auth"><form method="post" action="<?= $e($loginAction) ?>" class="fi-auth-card"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
 <div class="fi-auth-head"><div class="fi-auth-mark"><img src="../assets/fastilie-logo.webp" alt="Fastilie"></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
-<?php if($error):?><div class="fi-notice err" style="display:block;margin-bottom:14px;border-radius:10px"><?=$e($error)?></div><?php endif;?>
+<?php if($error):?><div class="fi-notice err fi-notice-block"><?=$e($error)?></div><?php endif;?>
 <label class="fi-field"><span>نام کاربری</span><input type="text" name="username" class="fi-input" dir="ltr" required autofocus autocomplete="username" placeholder="username"></label>
 <label class="fi-field"><span>رمز عبور</span><div class="fi-pw-row"><input type="password" id="fiLoginPw" name="password" class="fi-input" dir="ltr" required autocomplete="current-password" placeholder="••••••••" style="padding-left:40px"><button type="button" class="fi-pw-toggle" id="fiPwBtn" aria-label="نمایش رمز"><?= function_exists('fi_icon') ? fi_icon('eye', 16) : '👁' ?></button></div></label>
 <?php if($anyTotp):?><label class="fi-field"><span>کد تأیید دومرحله‌ای (2FA)</span><input type="text" name="totp_code" class="fi-input" dir="ltr" maxlength="16" autocomplete="one-time-code" placeholder="123456"></label><?php endif;?>
@@ -175,24 +175,21 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
 ]);
 ?>
 
-<section class="fi-dash-hero" id="dashWelcomeHero" aria-label="وضعیت کلی سایت">
-  <div class="fi-dash-hero-main">
-    <h2 class="fi-dash-hero-title">
+<div class="fi-dash-bar" id="dashWelcomeHero" aria-label="وضعیت کلی سایت">
+  <div>
+    <h2 class="fi-dash-bar-title">
       <span>خوش آمدید، <?= $e($dashUser) ?></span>
       <span class="fi-badge fi-badge--neutral"><?= $e($roleLabel) ?></span>
       <?php if ($maintOn): ?><span class="fi-badge fi-badge--warn">حالت تعمیر فعال است</span><?php endif; ?>
     </h2>
-    <p class="fi-dash-hero-sub">نمای سریع وضعیت سایت، پیام‌های نیازمند بررسی و دسترسی مستقیم به بخش‌های اصلی پنل.</p>
+    <p class="fi-dash-bar-sub">نمای سریع وضعیت سایت و دسترسی مستقیم به کارهای روزمره.</p>
   </div>
-  <div class="fi-dash-pills">
-    <span class="fi-badge fi-badge--ok">پروفایل: <?= $e($profShort) ?></span>
-    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/" target="_blank" rel="noopener"><?= fi_icon('external-link', 14) ?><span>مشاهده سایت</span></a>
-  </div>
-</section>
+  <span class="fi-badge fi-badge--ok">پروفایل: <?= $e($profShort) ?></span>
+</div>
 <?php if (fi_admin_role() === 'shop_manager' && !$canShop): ?>
-<div class="fi-notice warn" style="display:block;margin-bottom:14px;border-radius:10px;">ماژول <strong>فروشگاه</strong> در حال حاضر غیرفعال است (پروفایل سایت روی حالت «<?= $e($profShort) ?>» قرار دارد). برای دسترسی به سفارش‌ها و محصولات، مالک اصلی سایت باید ماژول فروشگاه و دیتابیس SQL را فعال کند.</div>
+<div class="fi-notice warn fi-notice-block">ماژول <strong>فروشگاه</strong> در حال حاضر غیرفعال است (پروفایل سایت روی حالت «<?= $e($profShort) ?>» قرار دارد). برای دسترسی به سفارش‌ها و محصولات، مالک اصلی سایت باید ماژول فروشگاه و دیتابیس SQL را فعال کند.</div>
 <?php elseif (fi_admin_role() === 'shop_manager' && $canShop && !$kpi['has_shop']): ?>
-<div class="fi-notice warn" style="display:block;margin-bottom:14px;border-radius:10px;">دیتابیس SQL برای فروشگاه فعال نیست (موتور فعلی: <strong><?= $e($dbDriverLbl) ?></strong>). برای ثبت و مشاهده سفارش‌ها، مالک سایت باید موتور دیتابیس را روی SQLite یا MySQL تنظیم کند.</div>
+<div class="fi-notice warn fi-notice-block">دیتابیس SQL برای فروشگاه فعال نیست (موتور فعلی: <strong><?= $e($dbDriverLbl) ?></strong>). برای ثبت و مشاهده سفارش‌ها، مالک سایت باید موتور دیتابیس را روی SQLite یا MySQL تنظیم کند.</div>
 <?php endif; ?>
 
 

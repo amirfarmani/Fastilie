@@ -17,7 +17,7 @@ if (is_array($dbStats)):
 <section class="sys-card<?= (isset($activeSysTab) && $activeSysTab !== 'db') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-status-card">
   <h2>وضعیت دیتابیس و دانلود بکاپ اتمیک</h2>
   <p class="sys-muted">آمار خلاصه دیتابیس (بدون نمایش محتوای خام جداول) و دانلود مستقیم نسخه سالم و یک‌پارچه برای مالک.</p>
-  <div class="sys-actions" style="margin-bottom:14px">
+  <div class="sys-actions fi-mb-14">
     <span class="sys-pill ok">موتور: <b><?= $e($drvUpper) ?></b></span>
     <span class="sys-pill">حجم فایل/دیتابیس: <b dir="ltr"><?= $e($fmtBytes((int)($dbStats['size_bytes'] ?? 0))) ?></b></span>
     <span class="sys-pill">تعداد جداول: <b><?= (int)($dbStats['table_count'] ?? 0) ?></b></span>
@@ -25,10 +25,10 @@ if (is_array($dbStats)):
   </div>
 
   <?php if (!empty($dbStats['tables'])): ?>
-    <div style="overflow:auto;margin-bottom:14px">
+    <div class="fi-table-wrap fi-mb-14">
       <table class="sys-table">
         <thead>
-          <tr><th>نام جدول</th><th style="width:140px">تعداد رکورد</th></tr>
+          <tr><th>نام جدول</th><th class="fi-col-140">تعداد رکورد</th></tr>
         </thead>
         <tbody>
           <?php foreach ($dbStats['tables'] as $tbl): ?>
@@ -43,13 +43,13 @@ if (is_array($dbStats)):
   <?php endif; ?>
 
   <div class="sys-actions">
-    <form method="POST" action="/api/system.php" style="display:inline">
+    <form method="POST" action="/api/system.php" class="fi-inline-form">
       <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
       <input type="hidden" name="action" value="download_full_backup">
       <button type="submit" class="sys-btn">دانلود بکاپ کامل سالم و اتمیک (.zip)</button>
     </form>
     <?php if ($isSqlDrv): ?>
-      <form method="POST" action="/api/system.php" style="display:inline">
+      <form method="POST" action="/api/system.php" class="fi-inline-form">
         <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
         <input type="hidden" name="action" value="download_db">
         <button type="submit" class="sys-btn sec">دانلود اتمیک فایل دیتابیس (<?= $dbStats['driver'] === 'sqlite' ? '.sqlite' : '.sql' ?>)</button>

@@ -219,7 +219,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
   <!-- مرحله ۴: اجرای مهاجرت و گزارش نهایی -->
   <section class="fi-card wpm-panel" data-panel="4">
     <div class="wpm-run-head">
-      <h2 class="wpm-panel-title" style="margin:0">مرحله ۴: انتقال و گزارش نهایی</h2>
+      <h2 class="wpm-panel-title fi-m-0">مرحله ۴: انتقال و گزارش نهایی</h2>
       <span class="wpm-status-badge ok" id="wpmRunStateBadge">آماده شروع</span>
     </div>
     <p class="wpm-muted" id="wpmRunStatusText">در حال آماده‌سازی برای انتقال دسته‌ای...</p>

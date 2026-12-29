@@ -43,8 +43,8 @@ require_once __DIR__ . '/layout.php';
 
 fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => 'مدیریت برگه‌ها، قالب فعال، نسخه‌های قبلی و پرامپت‌های اتصال AI']);
 ?>
-<main class="wrap site-page">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+<div class="wrap site-page">
+    <div class="fi-subbar">
       <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a>
       <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
         <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
@@ -58,10 +58,10 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
 
     <!-- Tab 1: Pages -->
     <section class="panel" id="page-manager">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <div class="fi-flex-between fi-mb-14">
         <div>
-          <h1 style="margin:0 0 4px">صفحات سایت</h1>
-          <p style="margin:0">صفحات موجود را مستقیماً در ویرایشگر بصری تغییر دهید، از آن‌ها کپی بگیرید یا برگه HTML جدید اضافه کنید.</p>
+          <h1 class="fi-m-0">صفحات سایت</h1>
+          <p class="fi-muted-sm">صفحات موجود را مستقیماً در ویرایشگر بصری تغییر دهید، از آن‌ها کپی بگیرید یا برگه HTML جدید اضافه کنید.</p>
         </div>
         <button type="button" class="fi-btn fi-btn--primary" id="toggleNewPageBtn" aria-expanded="<?= $openPageDrawer ? 'true' : 'false' ?>">
           <?= $openPageDrawer ? 'بستن فرم افزودن برگه' : '+ افزودن یا ویرایش برگه (HTML)' ?>
@@ -71,7 +71,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
       <div id="pageNotice" class="msg-box" role="status" aria-live="polite"></div>
 
       <?php if ($managedPages): ?>
-        <div class="history-list" style="margin-bottom:16px">
+        <div class="history-list fi-mb-md">
           <?php foreach ($managedPages as $pg): ?>
             <div class="history-item">
               <div class="history-info">
@@ -83,7 +83,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
                 <span>فایل: <?= $e($pg['file'] ?? '') ?> · آخرین تغییر: <?= $e($fmtDate($pg['updated_at'] ?? null)) ?> · <?= count($pg['backups'] ?? []) ?> بکاپ</span>
               </div>
               <div class="actions fi-row-actions">
-                <a class="fi-btn fi-btn--primary" style="padding:6px 12px;font-size:12px" href="/admin/visual-editor.php?url=<?= urlencode((string)($pg['url'] ?? '/')) ?>">ویرایش بصری</a>
+                <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php?url=<?= urlencode((string)($pg['url'] ?? '/')) ?>">ویرایش بصری</a>
                 <a class="view-site" href="<?= $e($pg['url'] ?? '/') ?>" target="_blank" rel="noopener">مشاهده ↗</a>
                 <button type="button" class="btn-secondary page-dup-btn" data-source="<?= $e($pg['file'] ?? '') ?>">تکثیر</button>
                 <button type="button" class="btn-secondary page-toggle-auth" data-slug="<?= $e($pg['slug'] ?? '') ?>" data-next-auth="<?= !empty($pg['auth_required']) ? '0' : '1' ?>">
@@ -99,9 +99,9 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         </div>
       <?php endif; ?>
 
-      <div id="newPageDrawer"<?= $openPageDrawer ? '' : ' hidden' ?> style="border-top:1px solid var(--fi-border);padding-top:16px;margin-top:8px">
-        <h2 style="margin:0 0 6px">افزودن یا جایگزینی برگه با HTML</h2>
-        <p style="margin:0 0 12px">خروجی HTML ساخته‌شده با هوش مصنوعی را پیست کنید یا فایل <code>.html</code> را بارگذاری نمایید. هر ذخیره به‌صورت خودکار بکاپ می‌گیرد.</p>
+      <div id="newPageDrawer"<?= $openPageDrawer ? '' : ' hidden' ?> class="fi-drawer-sep">
+        <h2 class="fi-m-0 fi-mb-sm">افزودن یا جایگزینی برگه با HTML</h2>
+        <p class="fi-muted-sm fi-mb-12">خروجی HTML ساخته‌شده با هوش مصنوعی را پیست کنید یا فایل <code>.html</code> را بارگذاری نمایید. هر ذخیره به‌صورت خودکار بکاپ می‌گیرد.</p>
 
         <form id="singlePageForm" class="page-form">
           <div class="page-form-row" style="grid-template-columns:1fr 1fr">
@@ -130,23 +130,23 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
             </label>
           </div>
 
-          <details class="fi-subbox" style="margin:10px 0;padding:10px 14px">
-            <summary style="cursor:pointer;font-weight:700;font-size:12.5px">تنظیمات پیشرفته برگه (دسترسی خصوصی و تزریق اسکریپت)</summary>
-            <div style="display:grid;gap:10px;margin-top:12px">
-              <label class="check-inline"><input type="checkbox" name="auto_inject" id="autoInjectCheck" value="1" checked> اتصال خودکار اسکریپت‌های فستی‌لای (فرم‌ها، ویرایشگر و روتر)</label>
-              <label class="check-inline"><input type="checkbox" name="auth_required" value="1"> فقط برای کاربران واردشده (برگه خصوصی)</label>
-              <label style="max-width:260px">مسیر هدایت کاربران مهمان (اگر برگه خصوصی باشد)
+          <details class="fi-details-box">
+            <summary>تنظیمات پیشرفته برگه (دسترسی خصوصی و تزریق اسکریپت)</summary>
+            <div class="fi-details-body">
+              <label class="fi-toggle-row fi-m-0"><input type="checkbox" name="auto_inject" id="autoInjectCheck" value="1" checked><span>اتصال خودکار اسکریپت‌های فستی‌لای (فرم‌ها، ویرایشگر و روتر)</span></label>
+              <label class="fi-toggle-row fi-m-0"><input type="checkbox" name="auth_required" value="1"><span>فقط برای کاربران واردشده (برگه خصوصی)</span></label>
+              <label class="fi-field fi-input-max-260">مسیر هدایت کاربران مهمان (اگر برگه خصوصی باشد)
                 <input type="text" name="login_redirect" value="/login/" dir="ltr" placeholder="/login/">
               </label>
             </div>
           </details>
 
-          <div class="actions" style="justify-content:flex-end">
-            <button type="submit" id="savePageBtn">ذخیره و انتشار برگه</button>
+          <div class="fi-form-actions">
+            <button type="submit" id="savePageBtn" class="fi-btn fi-btn--primary">ذخیره و انتشار برگه</button>
           </div>
         </form>
 
-        <div class="fi-preview-panel" id="pagePreviewPanel" style="margin-top:14px">
+        <div class="fi-preview-panel fi-mt-14" id="pagePreviewPanel">
           <div class="fi-preview-hd">
             <div>
               <strong>پیش‌نمایش زنده امن</strong>
@@ -164,10 +164,10 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
       </div>
 
       <?php if ($dupSources): ?>
-      <details class="fi-subbox" id="dupDetails" style="margin-top:16px;padding:12px 14px">
-        <summary style="cursor:pointer;font-weight:700;font-size:13px">تکثیر سریع از صفحه موجود (ساخت صفحه جدید از روی الگوی فعلی)</summary>
-        <div id="pageDuplicateBox" style="margin-top:12px">
-          <p style="margin:0 0 10px;font-size:12.5px">یک صفحه موجود سایت (حتی صفحات داخل قالب ZIP) را انتخاب کنید تا با مسیر جدید کپی، اسکن و مستقیماً در ویرایشگر بصری باز شود.</p>
+      <details class="fi-details-box fi-mt-md" id="dupDetails">
+        <summary>تکثیر سریع از صفحه موجود (ساخت صفحه جدید از روی الگوی فعلی)</summary>
+        <div id="pageDuplicateBox" class="fi-mt-12">
+          <p class="fi-muted-sm fi-mb-sm">یک صفحه موجود سایت (حتی صفحات داخل قالب ZIP) را انتخاب کنید تا با مسیر جدید کپی، اسکن و مستقیماً در ویرایشگر بصری باز شود.</p>
           <form id="duplicatePageForm" class="page-form">
             <div class="page-form-row" style="grid-template-columns:1.2fr 1fr 1fr">
               <label>صفحه مبدا (الگو)
@@ -184,7 +184,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
                 <input type="text" id="dupTargetTitle" name="title" placeholder="مثلاً مطالعه موردی برند X">
               </label>
             </div>
-            <div class="actions" style="justify-content:flex-end;margin-top:8px">
+            <div class="fi-form-actions">
               <button type="submit" id="dupPageBtn">تکثیر و باز کردن در ویرایشگر بصری ←</button>
             </div>
           </form>
@@ -196,17 +196,17 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
 
     <!-- Tab 2: Live Theme, ZIP Upload, Staging Preview & Rollback History -->
     <section class="panel" id="site-upload">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px">
+      <div class="fi-flex-between fi-mb-12">
         <div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
-            <h1 style="margin:0">قالب فعال سایت</h1>
+          <div class="fi-flex fi-flex-wrap">
+            <h1 class="fi-m-0">قالب فعال سایت</h1>
             <?php if ($active): ?>
               <span class="fi-badge fi-badge--ok">فعال و آماده</span>
             <?php else: ?>
               <span class="fi-badge fi-badge--neutral">قالب ZIP بارگذاری نشده</span>
             <?php endif; ?>
           </div>
-          <p style="margin:0">
+          <p class="fi-muted-sm">
             <?php if ($active): ?>
               نسخه <b><?= $e($active['source_name'] ?? 'سایت فعلی') ?></b> روی سایت منتشر است و تمام متن‌ها و تصاویر آن در ویرایشگر بصری قابل ویرایش هستند.
             <?php else: ?>
@@ -234,9 +234,9 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         <span class="meta-pill">حداکثر حجم ZIP: <?= $e((string)$maxMb) ?> مگابایت</span>
       </div>
 
-      <div id="zipUploadDrawer"<?= $openZipDrawer ? '' : ' hidden' ?> style="border-top:1px solid var(--fi-border);padding-top:14px;margin-top:14px">
-        <h2 style="margin:0 0 6px">آپلود و جایگزینی یکجای سایت (ZIP)</h2>
-        <p style="margin:0 0 10px">ابتدا فایل‌ها بررسی امنیتی و برای پیش‌نمایش آماده می‌شوند؛ تا پیش از تأیید شما، سایت اصلی تغییر نمی‌کند.</p>
+      <div id="zipUploadDrawer"<?= $openZipDrawer ? '' : ' hidden' ?> class="fi-drawer-sep">
+        <h2 class="fi-m-0 fi-mb-sm">آپلود و جایگزینی یکجای سایت (ZIP)</h2>
+        <p class="fi-muted-sm fi-mb-sm">ابتدا فایل‌ها بررسی امنیتی و برای پیش‌نمایش آماده می‌شوند؛ تا پیش از تأیید شما، سایت اصلی تغییر نمی‌کند.</p>
         <?php if (!$hasZipExt): ?>
           <div class="msg-box err" style="display:block">افزونه PHP ZipArchive روی سرور فعال نیست. برای آپلود فایل ZIP آن را از تنظیمات PHP هاست فعال کنید.</div>
         <?php else: ?>
@@ -358,9 +358,9 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
 
     <section class="panel" id="global-partials">
       <details id="globalPartialsDetails">
-        <summary style="cursor:pointer;font-weight:800;font-size:14px">ابزار پیشرفته طراحان: اجزای مشترک صفحات (Global Partials)</summary>
-        <div style="margin-top:12px">
-          <p style="margin:0 0 12px">فقط در صورتی از این بخش استفاده کنید که در کد HTML صفحات خود از تگ‌های <code>&lt;header data-fi-partial="header"&gt;&lt;/header&gt;</code> یا <code>&lt;footer data-fi-partial="footer"&gt;&lt;/footer&gt;</code> استفاده کرده باشید.</p>
+        <summary>ابزار پیشرفته طراحان: اجزای مشترک صفحات (بخش‌های مشترک)</summary>
+        <div class="fi-mt-12">
+          <p class="fi-muted-sm fi-mb-12">فقط در صورتی از این بخش استفاده کنید که در کد HTML صفحات خود از تگ‌های <code>&lt;header data-fi-partial="header"&gt;&lt;/header&gt;</code> یا <code>&lt;footer data-fi-partial="footer"&gt;&lt;/footer&gt;</code> استفاده کرده باشید.</p>
           <form id="partialForm" class="page-form">
             <div class="page-form-row" style="grid-template-columns:1fr 1fr">
               <label>شناسه بخش مشترک (انگلیسی، مثلاً header یا footer)
@@ -373,14 +373,14 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
             <label>کد HTML این بخش (بدون تگ &lt;script&gt; و PHP)
               <textarea name="html" id="partialHtmlInput" class="prompt-box" style="min-height:110px;direction:ltr;text-align:left;font-family:monospace" placeholder="<nav>...</nav>" required></textarea>
             </label>
-            <div class="actions" style="justify-content:flex-end">
-              <button type="submit" id="savePartialBtn">ذخیره و اعمال روی همه صفحات</button>
+            <div class="fi-form-actions">
+              <button type="submit" id="savePartialBtn" class="fi-btn fi-btn--primary">ذخیره و اعمال روی همه صفحات</button>
             </div>
           </form>
           <div id="partialNotice" class="msg-box" role="status" aria-live="polite"></div>
 
           <?php if ($globalPartials): ?>
-            <div class="history-list" style="margin-top:14px">
+            <div class="history-list fi-mt-14">
               <?php foreach ($globalPartials as $pt): ?>
                 <div class="history-item">
                   <div class="history-info">
@@ -401,7 +401,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         </div>
       </details>
     </section>
-  </main>
+</div>
 
 <script nonce="<?= fi_csp_nonce() ?>">
 window.FASTILIE_STAGING_ID = <?= json_encode((string)($staging['id'] ?? '')) ?>;

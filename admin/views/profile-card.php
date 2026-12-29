@@ -34,10 +34,10 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
 
   <div class="fi-profile-divider" aria-hidden="true"></div>
 
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+  <div class="fi-flex-between fi-mb-sm">
     <div>
-      <h2 style="margin:0 0 4px">۲. مدیریت ماژول‌ها</h2>
-      <p class="sys-muted" style="margin:0">با زدن یا برداشتن هر تیک، وضعیت آن ماژول <b>بلافاصله و خودکار</b> ذخیره می‌شود (بدون حذف داده).</p>
+      <h2 class="fi-m-0">۲. مدیریت ماژول‌ها</h2>
+      <p class="sys-muted fi-m-0">با زدن یا برداشتن هر تیک، وضعیت آن ماژول <b>بلافاصله و خودکار</b> ذخیره می‌شود (بدون حذف داده).</p>
     </div>
     <span id="modAutoSaveStatus" class="sys-pill" aria-live="polite">ذخیره خودکار فعال</span>
   </div>
@@ -68,7 +68,7 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
             <span class="fi-profile-mod-desc"><?= $e($mInfo['description']) ?></span>
           <?php endif; ?>
         </label>
-        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <div class="fi-flex">
           <?php if ($canDelete): ?>
             <button type="button" class="fi-btn fi-btn--danger fi-btn--sm mod-delete-btn" data-mod-slug="<?= $e($mSlug) ?>" data-mod-name="<?= $e($mName) ?>">حذف</button>
           <?php endif; ?>
@@ -93,20 +93,20 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
   <?php if ($fiIsOwner): ?>
     <div class="fi-profile-divider" aria-hidden="true"></div>
     <div id="moduleInstallBox">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div class="fi-flex-between fi-mb-sm">
         <div>
-          <h2 style="margin:0 0 4px">۳. نصب ماژول جدید (فایل ZIP — ویژه مالک کل)</h2>
-          <p class="sys-muted" style="margin:0">فقط بسته‌های منطبق با <code>Fastilie Module Contract v1</code> پس از عبور از اسکن امنیتی و تأیید هویت مجدد (Re-Auth) نصب می‌شوند.</p>
+          <h2 class="fi-m-0">۳. نصب ماژول جدید (فایل ZIP — ویژه مالک کل)</h2>
+          <p class="sys-muted fi-m-0">فقط بسته‌های منطبق با <code>Fastilie Module Contract v1</code> پس از عبور از اسکن امنیتی و تأیید هویت مجدد (Re-Auth) نصب می‌شوند.</p>
         </div>
         <a href="/admin/site.php?tab=module-dev" class="fi-btn fi-btn--secondary fi-btn--sm">قرارداد و پرامپت ساخت ماژول</a>
       </div>
 
-      <div style="padding:12px 14px;border:1px solid var(--fi-warn-bd);background:var(--fi-warn-bg);color:var(--fi-text);border-radius:10px;font-size:12.5px;line-height:1.8;margin-bottom:12px">
+      <div class="fi-warn-note">
         <b>هشدار امنیتی:</b> ماژول‌ها شامل کد PHP هستند و روی سرور اجرا می‌شوند. فقط بسته‌هایی را نصب کنید که منبع آن‌ها معتبر است یا کدشان را بررسی کرده‌اید. اسکنر داخلی فستی‌لای، فایل‌های مخفی، Zip Slip، Symlink و توابع پرخطر (مثل <code>eval</code> و <code>shell_exec</code>) را خودکار مسدود می‌کند.
       </div>
 
       <?php if (!$fiHasZip): ?>
-        <div style="padding:12px 14px;border:1px solid var(--fi-danger-bd);background:var(--fi-danger-bg);color:var(--fi-danger-fg);border-radius:10px;font-size:12.5px">
+        <div class="fi-err-note">
           افزونه PHP <code>ZipArchive</code> روی سرور فعال نیست؛ برای نصب ماژول از فایل ZIP ابتدا آن را در تنظیمات PHP هاست فعال کنید.
         </div>
       <?php else: ?>
@@ -115,7 +115,7 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
             <label style="flex:1;min-width:240px">انتخاب بسته ماژول (حداکثر ۵ مگابایت، فرمت .zip)
               <input type="file" name="module_zip" id="moduleZipInput" accept=".zip,application/zip" required>
             </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;margin-top:16px">
+            <label class="fi-toggle-row fi-m-0">
               <input type="checkbox" name="overwrite" id="moduleOverwriteCb" value="1">
               <span>جایگزینی در صورت وجود نسخه قبلی</span>
             </label>

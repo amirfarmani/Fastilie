@@ -54,7 +54,7 @@ $formTitle = static fn(string $slug): string => $formLabelMap[strtolower($slug)]
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
 fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
 ?>
-<main class="f-wrap">
+<div class="f-wrap">
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <nav class="fi-tabs" role="tablist" aria-label="بخش‌های فرم‌ها">
@@ -87,24 +87,24 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
           <p>پس از ارسال اولین فرم توسط بازدیدکنندگان، پیام‌ها در این جدول نمایش داده می‌شوند.</p>
         </div>
       <?php else: ?>
-        <div class="fi-toolbar" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+        <div class="fi-toolbar fi-flex-between fi-mb-14">
           <div class="fi-filter-pills">
             <?php foreach ($forms as $fm): ?>
               <a class="fi-pill <?= $fm['slug'] === $selected ? 'active' : '' ?>" href="?tab=inbox&form=<?= urlencode($fm['slug']) ?>">
                 <span><?= $e($formTitle((string)$fm['slug'])) ?> (<?= (int)$fm['total'] ?>)</span>
-                <?php if ((int)$fm['unread'] > 0): ?><span class="fi-badge fi-badge--warn" style="margin-right:4px"><?= (int)$fm['unread'] ?> جدید</span><?php endif; ?>
+                <?php if ((int)$fm['unread'] > 0): ?><span class="fi-badge fi-badge--warn fi-mr-xs"><?= (int)$fm['unread'] ?> جدید</span><?php endif; ?>
               </a>
             <?php endforeach; ?>
           </div>
-          <form method="get" style="display:flex;gap:6px;align-items:center;flex:1;min-width:240px;max-width:440px">
+          <form method="get" class="fi-search-bar">
             <input type="hidden" name="tab" value="inbox">
             <input type="hidden" name="form" value="<?= $e($selected) ?>">
-            <select name="status" class="fi-input" aria-label="فیلتر وضعیت خواندن" style="width:128px;flex:0 0 auto" onchange="this.form.submit()">
+            <select name="status" class="fi-input fi-select-xs" aria-label="فیلتر وضعیت خواندن" onchange="this.form.submit()">
               <option value="all" <?= $statusFilter === 'all' ? 'selected' : '' ?>>همه پیام‌ها</option>
               <option value="unread" <?= $statusFilter === 'unread' ? 'selected' : '' ?>>خوانده‌نشده</option>
               <option value="read" <?= $statusFilter === 'read' ? 'selected' : '' ?>>خوانده‌شده</option>
             </select>
-            <input type="search" name="q" class="fi-input" value="<?= $e($searchQ) ?>" placeholder="جستجو در پیام‌ها…" style="flex:1;min-width:0">
+            <input type="search" name="q" class="fi-input fi-flex-1" value="<?= $e($searchQ) ?>" placeholder="جستجو در پیام‌ها…">
             <button type="submit" class="fi-btn fi-btn--secondary fi-btn--sm"><?= fi_icon('search', 14) ?><span>جستجو</span></button>
           </form>
         </div>
@@ -114,11 +114,11 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
             <table class="fi-table fi-zebra">
               <thead>
                 <tr>
-                  <th style="width:110px">وضعیت</th>
+                  <th class="fi-col-110">وضعیت</th>
                   <th>فرستنده و خلاصه پیام</th>
-                  <th style="width:160px">صفحه</th>
-                  <th style="width:155px">زمان ثبت</th>
-                  <th style="width:230px">عملیات</th>
+                  <th class="fi-col-160">صفحه</th>
+                  <th class="fi-col-155">زمان ثبت</th>
+                  <th class="fi-col-230">عملیات</th>
                 </tr>
               </thead>
               <tbody>
@@ -137,11 +137,11 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
                       <span class="fi-badge <?= $isUnread ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $isUnread ? 'جدید' : 'خوانده‌شده' ?></span>
                     </td>
                     <td>
-                      <div style="font-weight:<?= $isUnread ? '800' : '600' ?>"><?= $e($summary) ?></div>
+                      <div class="fi-entry-summary<?= $isUnread ? ' is-unread' : '' ?>"><?= $e($summary) ?></div>
                       <?php if ($fields): ?>
-                        <details class="f-entry-details" data-form="<?= $e($selected) ?>" data-id="<?= $e($entry['id']) ?>" data-unread="<?= $isUnread ? '1' : '0' ?>" style="margin-top:6px">
-                          <summary style="cursor:pointer;font-size:11.5px;color:var(--fi-primary);font-weight:700">مشاهده متن کامل پیام (<?= count($fields) ?> فیلد)</summary>
-                          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;margin-top:8px">
+                        <details class="f-entry-details fi-entry-details" data-form="<?= $e($selected) ?>" data-id="<?= $e($entry['id']) ?>" data-unread="<?= $isUnread ? '1' : '0' ?>">
+                          <summary>مشاهده متن کامل پیام (<?= count($fields) ?> فیلد)</summary>
+                          <div class="fi-entry-fields-grid">
                             <?php foreach ($fields as $fk => $fv): ?>
                               <div class="f-field"><b><?= $e($fiKeyMap[strtolower((string)$fk)] ?? (string)$fk) ?></b><span><?= nl2br($e($fv)) ?></span></div>
                             <?php endforeach; ?>
@@ -149,8 +149,8 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
                         </details>
                       <?php endif; ?>
                     </td>
-                    <td dir="ltr" style="font-size:12px;color:var(--fi-muted)"><?= $e($entry['page'] ?? '/') ?></td>
-                    <td style="font-size:12px;color:var(--fi-muted);white-space:nowrap"><?= $e($fmtDate($entry['created_at'] ?? null)) ?></td>
+                    <td dir="ltr" class="fi-cell-muted"><?= $e($entry['page'] ?? '/') ?></td>
+                    <td class="fi-cell-nowrap"><?= $e($fmtDate($entry['created_at'] ?? null)) ?></td>
                     <td>
                       <div class="fi-row-actions">
                         <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm toggle-read-btn" data-form="<?= $e($selected) ?>" data-id="<?= $e($entry['id']) ?>" data-next="<?= $isUnread ? 'mark_read' : 'mark_unread' ?>">
@@ -167,9 +167,9 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
             </table>
           </div>
           <?php if ($totalPages > 1): ?>
-            <nav class="fi-pagination" aria-label="صفحه‌بندی پیام‌ها" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;flex-wrap:wrap">
-              <span class="f-muted" style="font-size:12px">صفحه <?= $curPage ?> از <?= $totalPages ?> (مجموع <?= $totalEntries ?> پیام)</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <nav class="fi-pagination fi-flex-between fi-mt-14" aria-label="صفحه‌بندی پیام‌ها">
+              <span class="fi-cell-muted">صفحه <?= $curPage ?> از <?= $totalPages ?> (مجموع <?= $totalEntries ?> پیام)</span>
+              <div class="fi-flex-sm fi-flex-wrap">
                 <?php $qStr = ($searchQ !== '' ? '&q=' . urlencode($searchQ) : '') . ($statusFilter !== 'all' ? '&status=' . urlencode($statusFilter) : ''); ?>
                 <?php if ($curPage > 1): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="?tab=inbox&form=<?= urlencode($selected) ?>&page=<?= $curPage - 1 ?><?= $qStr ?>">قبلی</a><?php endif; ?>
                 <?php for ($pg = max(1, $curPage - 2); $pg <= min($totalPages, $curPage + 2); $pg++): ?>
@@ -180,7 +180,7 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
             </nav>
           <?php endif; ?>
         <?php else: ?>
-          <p class="f-muted" style="margin:0"><?= $searchQ !== '' ? 'پیامی مطابق با عبارت جستجو پیدا نشد.' : 'پیامی در این فرم ثبت نشده است.' ?></p>
+          <p class="fi-muted-sm"><?= $searchQ !== '' ? 'پیامی مطابق با عبارت جستجو پیدا نشد.' : 'پیامی در این فرم ثبت نشده است.' ?></p>
         <?php endif; ?>
       <?php endif; ?>
     </section>
@@ -188,18 +188,22 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
   <?php elseif ($activeTab === 'settings'): ?>
     <section class="fi-card">
       <div class="fi-card-hd"><h2 class="fi-card-title">تنظیمات دریافت فرم‌ها</h2></div>
-      <form id="formsSettingsForm" class="f-form">
-        <label class="f-check">
+      <form id="formsSettingsForm" class="fi-stack-sm">
+        <label class="fi-toggle-row">
           <input type="checkbox" name="enabled" value="1" <?= !empty($settings['enabled']) ? 'checked' : '' ?>>
-          دریافت پیام‌های فرم سایت فعال باشد
+          <span>دریافت پیام‌های فرم سایت فعال باشد</span>
         </label>
-        <label>ایمیل دریافت اعلان پیام جدید (اختیاری)
-          <input type="email" name="notify_email" value="<?= $e($settings['notify_email']) ?>" placeholder="you@example.com" dir="ltr">
-        </label>
-        <label>پیام موفقیت پس از ارسال فرم
-          <input type="text" name="success_message" value="<?= $e($settings['success_message']) ?>">
-        </label>
-        <div class="f-actions">
+        <div class="fi-form-grid-2">
+          <label class="fi-field">
+            <span>ایمیل دریافت اعلان پیام جدید (اختیاری)</span>
+            <input type="email" name="notify_email" class="fi-input" value="<?= $e($settings['notify_email']) ?>" placeholder="you@example.com" dir="ltr">
+          </label>
+          <label class="fi-field">
+            <span>پیام موفقیت پس از ارسال فرم</span>
+            <input type="text" name="success_message" class="fi-input" value="<?= $e($settings['success_message']) ?>">
+          </label>
+        </div>
+        <div class="fi-form-actions">
           <button type="submit" class="fi-btn fi-btn--primary"><?= fi_icon('check-circle', 15) ?><span>ذخیره تنظیمات</span></button>
         </div>
       </form>
@@ -208,17 +212,17 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
   <?php else: ?>
     <section class="fi-card">
       <div class="fi-card-hd"><h2 class="fi-card-title">اتصال فرم‌های HTML به پنل</h2></div>
-      <p class="f-muted">برای اتصال هر فرم در صفحات HTML کافی است ویژگی <code>data-fi-form="نام-فرم"</code> را روی تگ <code>&lt;form&gt;</code> قرار دهید.</p>
+      <p class="fi-muted-sm fi-mb-12">برای اتصال هر فرم در صفحات HTML کافی است ویژگی <code>data-fi-form="نام-فرم"</code> را روی تگ <code>&lt;form&gt;</code> قرار دهید.</p>
       <pre class="f-code">&lt;form data-fi-form="contact"&gt;
   &lt;input name="name" placeholder="نام و نام خانوادگی" required&gt;
   &lt;input name="mobile" placeholder="شماره تماس" required&gt;
   &lt;textarea name="message" placeholder="پیام شما"&gt;&lt;/textarea&gt;
   &lt;button type="submit"&gt;ارسال پیام&lt;/button&gt;
 &lt;/form&gt;</pre>
-      <p class="f-muted" style="margin-top:12px">برای دریافت پرامپت آماده هوش مصنوعی برای ساخت فرم‌های پیشرفته، به <a href="/admin/site.php?tab=integration">مرکز طراح و پرامپت AI</a> بروید.</p>
+      <p class="fi-muted-sm fi-mt-12">برای دریافت پرامپت آماده هوش مصنوعی برای ساخت فرم‌های پیشرفته، به <a href="/admin/site.php?tab=integration">مرکز طراح و پرامپت هوش مصنوعی</a> بروید.</p>
     </section>
   <?php endif; ?>
-</main>
+</div>
 <script nonce="<?= fi_csp_nonce() ?>">
 (() => {
   const notice = document.getElementById('notice');

@@ -33,7 +33,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   'subtitle' => 'مدیریت نوار اطلاع‌رسانی، پاپ‌آپ، اسلایدر و بنرهای فروشگاهی با زمان‌بندی شمسی و آمار کلیک',
 ]);
 ?>
-<main>
+<div class="fi-page-wrap">
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div class="fi-tabs" id="cmTabBar" role="tablist">
@@ -69,12 +69,12 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
         <table class="fi-table fi-zebra">
           <thead>
             <tr>
-              <th style="width:70px">پیش‌نمایش</th>
+              <th class="fi-col-70">پیش‌نمایش</th>
               <th>عنوان و جایگاه</th>
               <th>نوع</th>
               <th>وضعیت و زمان‌بندی</th>
               <th>کلیک</th>
-              <th style="width:155px">عملیات</th>
+              <th class="fi-col-155">عملیات</th>
             </tr>
           </thead>
           <tbody>
@@ -86,18 +86,18 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
                   <?php if (!empty($it['image_desktop'])): ?>
                     <img class="fi-table-thumb" src="<?= $e($it['image_desktop']) ?>" alt="" loading="lazy">
                   <?php else: ?>
-                    <div class="fi-table-thumb-empty" style="background:<?= $e($it['bg_color'] ?? '#6548dc') ?>;color:<?= $e($it['text_color'] ?? '#fff') ?>;border:0;font-size:11px;font-weight:700">متنی</div>
+                    <div class="fi-table-thumb-empty" style="background:<?= $e($it['bg_color'] ?? '#6548dc') ?>;color:<?= $e($it['text_color'] ?? '#fff') ?>">متنی</div>
                   <?php endif; ?>
                 </td>
                 <td>
                   <b><?= $e($it['title']) ?></b>
-                  <div style="font-size:11px;color:var(--fi-muted);margin-top:2px" dir="ltr"><?= $e($it['placement']) ?></div>
+                  <div class="fi-muted-xs" dir="ltr"><?= $e($it['placement']) ?></div>
                 </td>
                 <td><span class="fi-badge fi-badge--neutral"><?= $e($kindLabels[$it['kind']] ?? $it['kind']) ?></span></td>
                 <td>
                   <span class="fi-badge <?= $e($stInfo[1]) ?>"><?= $e($stInfo[0]) ?></span>
                   <?php if (!empty($it['start_at']) || !empty($it['end_at'])): ?>
-                    <div style="font-size:11px;color:var(--fi-muted);margin-top:4px">
+                    <div class="fi-muted-xs">
                       <?= $e(!empty($it['start_at']) ? fi_jalali_date((string)$it['start_at']) : '—') ?> ← <?= $e(!empty($it['end_at']) ? fi_jalali_date((string)$it['end_at']) : '—') ?>
                     </div>
                   <?php endif; ?>
@@ -134,7 +134,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       <div class="fi-grid-2">
         <label class="fi-field">
           <span>۱. نوع نمایش کمپین</span>
-          <select name="kind" id="cmKind">
+          <select name="kind" id="cmKind" class="fi-input">
             <option value="announcement_bar">نوار اطلاع‌رسانی بالا (فعال روی همه سایت‌ها)</option>
             <option value="popup">پاپ‌آپ تبلیغاتی (فعال روی همه سایت‌ها)</option>
             <option value="hero_slider">اسلایدر اصلی — مخصوص قالب فروشگاهی <?= $hasTemplateSlots ? '✓' : '(قفل — جایگاه در قالب نیست)' ?></option>
@@ -149,35 +149,35 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       </div>
 
       <!-- Locked Template Warning + Copyable Code & AI Prompt -->
-      <div id="cmSlotLockedBox" style="display:none;background:var(--fi-warn-bg);border:1px solid var(--fi-warn-bd);border-radius:12px;padding:16px;margin-bottom:16px">
-        <div style="display:flex;align-items:center;gap:8px;font-weight:800;color:var(--fi-warn-fg);margin-bottom:6px">
+      <div id="cmSlotLockedBox" class="fi-locked-box" style="display:none">
+        <div class="fi-locked-hd">
           <?= function_exists('fi_icon') ? fi_icon('lock', 18) : '' ?>
           <span>این بخش مخصوص سایت‌های فروشگاهی است و در قالب فعلی شما قفل شده</span>
         </div>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--fi-muted);line-height:1.8">
-          موتور اسکنر فستیلی در فایل‌های HTML فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو کار زیر را انجام دهید:
+        <p class="fi-muted-sm fi-mb-12">
+          اسکنر فستیلی در فایل‌های HTML فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو روش زیر را انجام دهید:
         </p>
         <div class="fi-grid-2">
-          <div style="background:var(--fi-surface);border:1px solid var(--fi-warn-bd);border-radius:10px;padding:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-              <b style="font-size:12px">تکه‌کد HTML برای قرار دادن در قالب</b>
+          <div class="fi-locked-card">
+            <div class="fi-flex-between fi-mb-sm">
+              <b>تکه‌کد HTML برای قرار دادن در قالب</b>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm copy-snippet-btn" data-copy='<div data-fi-banner="hero-slider"></div>'>کپی کد</button>
             </div>
-            <code style="display:block;font-size:11.5px;direction:ltr;background:var(--fi-surface-alt);padding:8px;border-radius:7px">&lt;div data-fi-banner="hero-slider"&gt;&lt;/div&gt;</code>
+            <code class="fi-locked-code">&lt;div data-fi-banner="hero-slider"&gt;&lt;/div&gt;</code>
           </div>
-          <div style="background:var(--fi-surface);border:1px solid var(--fi-warn-bd);border-radius:10px;padding:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-              <b style="font-size:12px">پرامپت آماده برای هوش مصنوعی</b>
+          <div class="fi-locked-card">
+            <div class="fi-flex-between fi-mb-sm">
+              <b>پرامپت آماده برای هوش مصنوعی</b>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm copy-snippet-btn" data-copy="<?= $e($aiPromptText) ?>">کپی پرامپت</button>
             </div>
-            <div style="font-size:11.5px;color:var(--fi-muted);line-height:1.7">این پرامپت را همراه فایل HTML قالبتان به ChatGPT / Gemini / Cursor بدهید تا جایگاه بنرها را دقیق اضافه کند.</div>
+            <div class="fi-muted-sm">این پرامپت را همراه فایل HTML قالبتان به هوش مصنوعی بدهید تا جایگاه بنرها را دقیق اضافه کند.</div>
           </div>
         </div>
       </div>
 
       <div id="cmSlotFieldWrap" style="display:none">
         <label class="fi-field">
-          <span>جایگاه نمایش در قالب (Placement Slot)</span>
+          <span>جایگاه نمایش در قالب</span>
           <input type="text" name="placement" id="cmPlacement" class="fi-input" dir="ltr" value="<?= $e($hasTemplateSlots ? array_key_first($detectedSlots) : 'announcement-bar') ?>">
         </label>
       </div>
@@ -185,37 +185,37 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       <!-- Step 2: Content & CTA -->
       <div class="fi-grid-2">
         <label class="fi-field"><span>زیرعنوان / توضیح کوتاه (اختیاری)</span><input type="text" name="subtitle" id="cmSubtitle" class="fi-input" placeholder="تا ۴۰٪ تخفیف روی تمامی محصولات"></label>
-        <label class="fi-field"><span>برچسب (Badge، اختیاری)</span><input type="text" name="badge" id="cmBadge" class="fi-input" placeholder="پیشنهاد ویژه"></label>
+        <label class="fi-field"><span>برچسب ویژه (اختیاری)</span><input type="text" name="badge" id="cmBadge" class="fi-input" placeholder="پیشنهاد ویژه"></label>
       </div>
 
       <div class="fi-grid-2">
-        <label class="fi-field"><span>متن دکمه (CTA)</span><input type="text" name="cta_text" id="cmCtaText" class="fi-input" placeholder="مشاهده تخفیف‌ها"></label>
-        <label class="fi-field"><span>لینک مقصد (CTA URL)</span><input type="text" name="cta_url" id="cmCtaUrl" class="fi-input" dir="ltr" placeholder="/shop/ یا https://example.ir/sale"></label>
+        <label class="fi-field"><span>متن دکمه فراخوان</span><input type="text" name="cta_text" id="cmCtaText" class="fi-input" placeholder="مشاهده تخفیف‌ها"></label>
+        <label class="fi-field"><span>نشانی مقصد دکمه</span><input type="text" name="cta_url" id="cmCtaUrl" class="fi-input" dir="ltr" placeholder="/shop/ یا https://example.ir/sale"></label>
       </div>
 
       <!-- Live Banner Preview -->
-      <div id="cmLivePreviewWrap" style="margin:4px 0 16px;padding:12px 14px;border:1px solid var(--fi-border);border-radius:12px;background:var(--fi-surface-alt)">
-        <div style="font-size:11.5px;font-weight:700;color:var(--fi-muted);margin-bottom:8px">پیش‌نمایش زنده بنر</div>
-        <div id="cmLivePreview" style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:10px;background:#6548dc;color:#ffffff;font-size:13px;font-weight:700;text-align:center">
-          <span id="cmPvBadge" style="display:none;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.2);font-size:11px"></span>
+      <div id="cmLivePreviewWrap" class="fi-live-preview-wrap">
+        <div class="fi-live-preview-label">پیش‌نمایش زنده بنر</div>
+        <div id="cmLivePreview" class="fi-live-preview-bar">
+          <span id="cmPvBadge" class="fi-live-preview-badge" style="display:none"></span>
           <span id="cmPvTitle">عنوان کمپین اینجا نمایش داده می‌شود</span>
-          <span id="cmPvSub" style="display:none;font-weight:500;opacity:.92"></span>
-          <span id="cmPvCta" style="display:none;padding:4px 10px;border-radius:7px;background:rgba(255,255,255,.22);font-size:12px"></span>
+          <span id="cmPvSub" class="fi-live-preview-sub" style="display:none"></span>
+          <span id="cmPvCta" class="fi-live-preview-cta" style="display:none"></span>
         </div>
       </div>
 
       <!-- Conditional: Colors (for Announcement Bar & Popup) -->
       <div id="cmColorsSection" class="fi-grid-2">
-        <label class="fi-field"><span>رنگ پس‌زمینه (کد Hex یا انتخابگر)</span>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input type="color" name="bg_color" id="cmBgColor" value="#6548dc" class="fi-input" style="width:52px;height:40px;padding:3px;flex:0 0 auto">
-            <input type="text" id="cmBgHex" value="#6548dc" class="fi-input" dir="ltr" maxlength="7" placeholder="#6548dc" style="flex:1">
+        <label class="fi-field"><span>رنگ پس‌زمینه</span>
+          <div class="fi-flex">
+            <input type="color" name="bg_color" id="cmBgColor" value="#6548dc" class="fi-input fi-color-swatch-inp">
+            <input type="text" id="cmBgHex" value="#6548dc" class="fi-input fi-flex-1" dir="ltr" maxlength="7" placeholder="#6548dc">
           </div>
         </label>
-        <label class="fi-field"><span>رنگ متن (کد Hex یا انتخابگر)</span>
-          <div style="display:flex;gap:8px;align-items:center">
-            <input type="color" name="text_color" id="cmTextColor" value="#ffffff" class="fi-input" style="width:52px;height:40px;padding:3px;flex:0 0 auto">
-            <input type="text" id="cmTextHex" value="#ffffff" class="fi-input" dir="ltr" maxlength="7" placeholder="#ffffff" style="flex:1">
+        <label class="fi-field"><span>رنگ متن</span>
+          <div class="fi-flex">
+            <input type="color" name="text_color" id="cmTextColor" value="#ffffff" class="fi-input fi-color-swatch-inp">
+            <input type="text" id="cmTextHex" value="#ffffff" class="fi-input fi-flex-1" dir="ltr" maxlength="7" placeholder="#ffffff">
           </div>
         </label>
       </div>
@@ -225,13 +225,13 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
         <div class="fi-grid-2">
           <div class="fi-field">
             <span>تصویر دسکتاپ (بکشید و رها کنید)</span>
-            <div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" name="image_desktop" id="cmImgDesktop" class="fi-input" dir="ltr" placeholder="/uploads/campaigns/hero.webp" style="flex:1"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#cmImgDesktop">رسانه</button></div>
+            <div class="fi-flex-sm fi-mb-sm"><input type="text" name="image_desktop" id="cmImgDesktop" class="fi-input fi-flex-1" dir="ltr" placeholder="/uploads/campaigns/hero.webp"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#cmImgDesktop">رسانه</button></div>
             <input type="file" id="upDesktop" accept="image/*">
             <div id="upDesktopProg" class="fi-up-slot"></div>
           </div>
           <div class="fi-field">
             <span>تصویر موبایل (اختیاری)</span>
-            <div style="display:flex;gap:6px;margin-bottom:6px"><input type="text" name="image_mobile" id="cmImgMobile" class="fi-input" dir="ltr" placeholder="/uploads/campaigns/hero-mobile.webp" style="flex:1"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#cmImgMobile">رسانه</button></div>
+            <div class="fi-flex-sm fi-mb-sm"><input type="text" name="image_mobile" id="cmImgMobile" class="fi-input fi-flex-1" dir="ltr" placeholder="/uploads/campaigns/hero-mobile.webp"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#cmImgMobile">رسانه</button></div>
             <input type="file" id="upMobile" accept="image/*">
             <div id="upMobileProg" class="fi-up-slot"></div>
           </div>
@@ -240,27 +240,27 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
 
       <!-- Step 3: Jalali Schedule & Publish -->
       <div class="fi-grid-2">
-        <label class="fi-field"><span>شروع نمایش (زمان‌بندی شمسی، اختیاری)</span><input type="text" name="start_at" id="cmStartAt" data-fi-jalali-picker="datetime" placeholder="انتخاب تاریخ و ساعت شروع…"></label>
-        <label class="fi-field"><span>پایان نمایش (زمان‌بندی شمسی، اختیاری)</span><input type="text" name="end_at" id="cmEndAt" data-fi-jalali-picker="datetime" placeholder="انتخاب تاریخ و ساعت پایان…"></label>
+        <label class="fi-field"><span>شروع نمایش (زمان‌بندی شمسی، اختیاری)</span><input type="text" name="start_at" id="cmStartAt" class="fi-input" data-fi-jalali-picker="datetime" placeholder="انتخاب تاریخ و ساعت شروع…"></label>
+        <label class="fi-field"><span>پایان نمایش (زمان‌بندی شمسی، اختیاری)</span><input type="text" name="end_at" id="cmEndAt" class="fi-input" data-fi-jalali-picker="datetime" placeholder="انتخاب تاریخ و ساعت پایان…"></label>
       </div>
 
       <div class="fi-grid-2">
         <label class="fi-field"><span>ترتیب نمایش</span><input type="number" name="sort_order" id="cmSort" class="fi-input" value="0" dir="ltr"></label>
         <label class="fi-field"><span>وضعیت</span>
-          <select name="enabled" id="cmEnabled">
+          <select name="enabled" id="cmEnabled" class="fi-input">
             <option value="1">فعال</option>
             <option value="0">غیرفعال</option>
           </select>
         </label>
       </div>
 
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <div class="fi-form-actions">
         <button type="button" class="fi-btn fi-btn--secondary" id="cmBackListBtn">بازگشت به لیست</button>
         <button type="submit" class="fi-btn fi-btn--primary" id="cmSubmitBtn">ذخیره کمپین / بنر</button>
       </div>
     </form>
   </section>
-</main>
+</div>
 
 <script nonce="<?= fi_csp_nonce() ?>">
 (() => {

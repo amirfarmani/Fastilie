@@ -374,7 +374,16 @@
     dz.tabIndex = 0;
     dz.setAttribute('role', 'button');
     dz.innerHTML = '<div class="fi-dz-icon"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg></div><div class="fi-dz-text"><span class="fi-dz-title">فایل را اینجا بکشید یا کلیک کنید</span><span class="fi-dz-sub"></span></div><span class="fi-dz-btn">انتخاب فایل</span>';
-    dz.querySelector('.fi-dz-sub').textContent = inp.accept ? ('فرمت مجاز: ' + inp.accept) : 'انتخاب فایل از دستگاه';
+    const fmtAccept = (a) => {
+      const s = String(a || '').toLowerCase();
+      if (!s) return 'انتخاب فایل از دستگاه';
+      if (s.includes('image/')) return 'فرمت مجاز: تصاویر (JPG، PNG، WebP)';
+      if (s.includes('.zip') || s.includes('zip')) return 'فرمت مجاز: فایل فشرده ZIP';
+      if (s.includes('.woff') || s.includes('.ttf') || s.includes('font')) return 'فرمت مجاز: فونت (WOFF2 / TTF)';
+      if (s.includes('.json') || s.includes('json')) return 'فرمت مجاز: فایل JSON';
+      return 'انتخاب فایل از دستگاه';
+    };
+    dz.querySelector('.fi-dz-sub').textContent = fmtAccept(inp.accept);
     inp.parentNode.insertBefore(dz, inp);
     inp.classList.add('fi-dz-native');
     dz.appendChild(inp);

@@ -45,7 +45,7 @@ require_once __DIR__ . '/views/settings-nav.php';
 
 fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['subtitle' => 'مدیریت موتور دیتابیس (JSON / SQLite / MySQL)، نقش‌های مدیران، پشتیبان‌گیری کامل و لاگ امنیت']);
 ?>
-<main class="sys-wrap">
+<div class="sys-wrap">
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
 
     <?php if ($isOwner): ?>
@@ -54,7 +54,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       <h2>حالت تعمیر و نگهداری (Maintenance Mode)</h2>
       <p class="sys-muted">در زمان آپلود نسخه جدید، انتقال دیتابیس یا بازیابی بکاپ، این گزینه را فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود (دسترسی پنل مدیریت همچنان باز می‌ماند).</p>
       <form id="maintForm" class="sys-form">
-        <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" name="enabled" style="width:auto" <?= !empty($maint['enabled']) ? 'checked' : '' ?>> فعال‌سازی حالت تعمیر و نگهداری</label>
+        <label class="fi-toggle-row"><input type="checkbox" name="enabled" <?= !empty($maint['enabled']) ? 'checked' : '' ?>><span>فعال‌سازی حالت تعمیر و نگهداری</span></label>
         <label>پیام نمایش به کاربران<input type="text" name="message" value="<?= $e($maint['message'] ?? '') ?>"></label>
         <div><button type="submit" class="sys-btn">ذخیره وضعیت تعمیر و نگهداری</button></div>
       </form>
@@ -62,7 +62,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="totp-section">
       <h2>ورود دومرحله‌ای مالک (2FA / TOTP)</h2>
       <p class="sys-muted">با فعال‌سازی TOTP استاندارد RFC 6238، برای ورود مالک علاوه بر رمز عبور، کد ۶ رقمی اپلیکیشن‌های Authenticator (مثل Google Authenticator یا Authy) الزامی می‌شود.</p>
-      <div class="sys-actions" style="margin-bottom:12px">
+      <div class="sys-actions fi-mb-12">
         <span class="sys-pill <?= !empty($ownerTotp['enabled']) ? 'ok' : '' ?>">وضعیت 2FA مالک: <b><?= !empty($ownerTotp['enabled']) ? 'فعال ✓' : 'غیرفعال' ?></b></span><?php if (!empty($ownerTotp['enabled'])): ?><span class="sys-pill">کدهای بازیابی باقی‌مانده: <b><?= (int)($ownerTotp['recovery_remaining'] ?? 0) ?></b></span><?php endif; ?>
         <?php if (!empty($ownerTotp['enabled'])): ?>
           <button type="button" class="sys-btn sec" id="totpRegenBtn">تولید مجدد ۸ کد بازیابی</button><button type="button" class="sys-btn danger" id="totpDisableBtn">غیرفعال‌سازی 2FA</button>
@@ -70,11 +70,11 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           <button type="button" class="sys-btn" id="totpSetupBtn">ساخت کلید جدید 2FA</button>
         <?php endif; ?>
       </div>
-      <div id="totpSetupBox" style="display:none;border:1px solid var(--fi-border);border-radius:12px;padding:14px;background:var(--fi-surface-alt)">
-        <p class="sys-muted" style="margin-bottom:10px">کد QR آفلاین زیر را با اپلیکیشن Authenticator (مثل Google Authenticator یا Authy) اسکن کنید یا کلید Base32 را دستی وارد کرده و کد ۶ رقمی را ثبت نمایید:</p>
-        <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
-          <div id="totpQrWrap" style="background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:12px;padding:8px;display:inline-flex"><img id="totpQrImg" alt="QR Code آفلاین 2FA" width="185" height="185" style="display:block"></div>
-          <div class="sys-form" style="flex:1;min-width:240px">
+      <div id="totpSetupBox" class="fi-subpanel" style="display:none">
+        <p class="sys-muted fi-mb-sm">کد QR آفلاین زیر را با اپلیکیشن Authenticator (مثل Google Authenticator یا Authy) اسکن کنید یا کلید Base32 را دستی وارد کرده و کد ۶ رقمی را ثبت نمایید:</p>
+        <div class="fi-flex fi-flex-wrap fi-mb-12">
+          <div id="totpQrWrap" class="fi-totp-qr"><img id="totpQrImg" alt="QR Code آفلاین 2FA" width="185" height="185"></div>
+          <div class="sys-form fi-flex-1">
             <label>کلید مخفی (Base32 Secret)
               <div class="fi-media-input-row"><input type="text" id="totpSecretInput" dir="ltr" readonly><button type="button" class="sys-btn sec" data-copy-target="totpSecretInput">کپی کلید</button></div>
             </label>
@@ -84,13 +84,13 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           </div>
         </div>
         <form id="totpEnableForm" class="sys-actions">
-          <input type="text" name="code" dir="ltr" inputmode="numeric" maxlength="6" required placeholder="کد ۶ رقمی (مثلاً 123456)" style="max-width:220px;border:1px solid var(--fi-border);border-radius:9px;padding:9px 11px">
+          <input type="text" name="code" dir="ltr" inputmode="numeric" maxlength="6" required placeholder="کد ۶ رقمی (مثلاً 123456)" class="fi-input fi-input-max-220">
           <button type="submit" class="sys-btn">تأیید و فعال‌سازی 2FA</button>
         </form>
       </div>
-      <div id="totpRecoveryBox" style="display:none;border:1px solid var(--fi-err-bd);border-radius:12px;padding:14px;background:var(--fi-err-bg);margin-top:10px">
-        <p style="margin:0 0 8px;font-weight:700;color:var(--fi-err-fg)">کدهای بازیابی یک‌بارمصرف (فقط همین یک‌بار نمایش داده می‌شوند — همین الان ذخیره کنید):</p>
-        <pre id="totpRecoveryList" dir="ltr" style="background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:8px;padding:10px;font-size:13px;line-height:1.8;margin:0 0 10px"></pre>
+      <div id="totpRecoveryBox" class="fi-totp-rec" style="display:none">
+        <p class="fi-totp-rec-title">کدهای بازیابی یک‌بارمصرف (فقط همین یک‌بار نمایش داده می‌شوند — همین الان ذخیره کنید):</p>
+        <pre id="totpRecoveryList" dir="ltr" class="fi-totp-rec-pre"></pre>
         <button type="button" class="sys-btn" id="totpRecoveryDoneBtn">کدها را در جای امن ذخیره کردم (ادامه)</button>
       </div>
     </section>
@@ -112,7 +112,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
   <section class="sys-card<?= $tabHidden('db') ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-section">
         <h1>موتور دیتابیس (JSON / SQLite / MySQL)</h1>
         <p class="sys-muted">برای سایت‌های ساده حالت <b>JSON</b> کافی است. برای فعال‌سازی ماژول فروشگاه (موجودی انبار و پرداخت با تراکنش امن)، حالت <b>SQLite</b> (تک‌فایلی و بدون نیاز به ساخت دیتابیس در cPanel) یا <b>MySQL / MariaDB</b> را انتخاب کنید.</p>
-        <div class="sys-actions" style="margin-bottom:14px">
+        <div class="sys-actions fi-mb-14">
           <span class="sys-pill ok">درایور فعال: <b><?= $e(strtoupper($dbCfg['driver'])) ?></b></span>
           <span class="sys-pill">pdo_sqlite: <b><?= !empty($drivers['sqlite']) ? 'فعال ✓' : 'غیرفعال ✕' ?></b></span>
           <span class="sys-pill">pdo_mysql: <b><?= !empty($drivers['mysql']) ? 'فعال ✓' : 'غیرفعال ✕' ?></b></span>
@@ -131,7 +131,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <input type="text" name="prefix" dir="ltr" value="<?= $e($dbCfg['prefix']) ?>" placeholder="fi_">
             </label>
           </div>
-          <p id="jsonDbHint" class="sys-muted<?= $dbCfg['driver'] === 'json' ? '' : ' fi-hidden' ?>" style="margin:0">در حالت سبک فایل‌محور نیازی به ساخت یا اتصال دیتابیس در هاست نیست. در صورت تغییر به SQLite یا MySQL تنظیمات SQL خودکار نمایش داده می‌شوند.</p>
+          <p id="jsonDbHint" class="sys-muted fi-m-0<?= $dbCfg['driver'] === 'json' ? '' : ' fi-hidden' ?>">در حالت سبک فایل‌محور نیازی به ساخت یا اتصال دیتابیس در هاست نیست. در صورت تغییر به SQLite یا MySQL تنظیمات SQL خودکار نمایش داده می‌شوند.</p>
 
           <div id="mysqlFields" class="sys-grid" style="<?= $dbCfg['driver'] === 'mysql' ? '' : 'display:none' ?>">
             <label>هاست MySQL
@@ -164,7 +164,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         <h2>مدیران و سطوح دسترسی (RBAC)</h2>
         <p class="sys-muted">برای اعضای تیم خود حساب کاربری با سطح دسترسی مشخص تعریف کنید تا بدون دسترسی به تنظیمات هسته و دیتابیس، سفارش‌ها یا محتوا را مدیریت کنند.</p>
 
-        <h3 class="fi-sys-subhead" style="margin-top:8px;padding-top:10px">افزودن مدیر جدید</h3>
+        <h3 class="fi-sys-subhead fi-mt-sm">افزودن مدیر جدید</h3>
         <form id="createAdminForm" class="sys-form">
           <div class="sys-grid">
             <label>نام کاربری (انگلیسی کوچک، مثلاً sara_shop)
@@ -180,7 +180,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <select name="role">
                 <option value="shop_manager">اپراتور فروشگاه و سفارش‌ها</option>
                 <option value="editor">نویسنده و ویرایشگر محتوا</option>
-                <option value="admin">مدیر سایت (Admin)</option>
+                <option value="admin">مدیر سایت</option>
               </select>
               <?php if (function_exists('fi_module_enabled') && !fi_module_enabled('shop', FASTILIE_ROOT)): ?>
                 <small style="display:block;margin-top:4px;color:var(--fi-warn,#b45309);">توجه: ماژول فروشگاه در حال حاضر غیرفعال است؛ برای مشاهده بخش سفارش‌ها و محصولات توسط اپراتور فروشگاه، پروفایل سایت را روی «فروشگاهی» بگذارید یا ماژول فروشگاه را فعال کنید.</small>
@@ -202,7 +202,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <div class="sys-item">
                 <div>
                   <b><?= $e($adm['name'] ?: $adm['username']) ?> (<code><?= $e($adm['username']) ?></code>)</b>
-                  <div style="color:var(--fi-muted);margin-top:3px">
+                  <div class="fi-muted-xs">
                     نقش: <b><?= $e(FASTILIE_ROLE_LABELS[$adm['role'] ?? 'editor'] ?? ($adm['role'] ?? '')) ?></b> ·
                     وضعیت: <b><?= ($adm['status'] ?? 'active') === 'active' ? 'فعال' : 'غیرفعال' ?></b> ·
                     آخرین ورود: <?= $e($fmtDate($adm['last_login_at'] ?? null)) ?>
@@ -221,10 +221,10 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
             <?php endforeach; ?>
           </div>
         <?php else: ?>
-          <div class="fi-dash-empty" style="margin-top:14px">هنوز مدیر فرعی تعریف نشده است؛ از فرم بالا می‌توانید برای اعضای تیم حساب بسازید.</div>
+          <div class="fi-dash-empty fi-mt-14">هنوز مدیر فرعی تعریف نشده است؛ از فرم بالا می‌توانید برای اعضای تیم حساب بسازید.</div>
         <?php endif; ?>
-        <div id="editAdminBox" style="display:none;margin-top:14px;padding:16px;border:1px solid var(--fi-border);border-radius:12px;background:var(--fi-surface-alt)">
-          <h3 id="editAdmTitle" style="margin:0 0 12px;font-size:15px">ویرایش مدیر</h3>
+        <div id="editAdminBox" class="fi-subpanel fi-mt-14" style="display:none">
+          <h3 id="editAdmTitle" class="fi-drawer-title fi-mb-12">ویرایش مدیر</h3>
           <form id="editAdminForm" class="sys-form">
             <input type="hidden" name="username" value="">
             <div class="sys-grid">
@@ -259,8 +259,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       <?php if (!$logs): ?>
         <p class="sys-muted">هنوز رویدادی ثبت نشده است.</p>
       <?php else: ?>
-        <div style="overflow:auto">
-          <div class="fi-table-wrap"><table class="sys-table">
+        <div class="fi-table-wrap"><table class="sys-table">
             <thead>
               <tr><th>زمان</th><th>مدیر</th><th>عملیات</th><th>هدف</th><th>جزئیات</th></tr>
             </thead>
@@ -276,10 +275,9 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <?php endforeach; ?>
             </tbody>
           </table></div>
-        </div>
       <?php endif; ?>
     </section>
-  </main>
+</div>
 
   <script nonce="<?= fi_csp_nonce() ?>">
     (() => {

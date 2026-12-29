@@ -1,7 +1,16 @@
 name: Build Fastilie release
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - VERSION
   workflow_dispatch:
+
+concurrency:
+  group: fastilie-release-build
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -29,14 +38,15 @@ jobs:
           VER="${{ steps.meta.outputs.version }}"
           ARCHIVE="dist/Fastilie-v${VER}.zip"
           mkdir -p dist
-          rm -f "$ARCHIVE" dist/Fastilie-latest.zip
+          rm -f "$ARCHIVE" dist/Fastilie-latest.zip dist/Fastilie-latest.zip.sha256
           zip -qr "$ARCHIVE" . \
             -x ".git/*" ".github/*" "dist/*" "tests/*" \
+               "config/site.json" \
                "storage/*.json" "storage/*.sqlite*" "storage/setup-token.txt" \
                "storage/backups/*" "storage/site/*" "storage/modules/*/*" \
                "storage/sessions/*" "storage/cache/*" "storage/logs/*" "storage/.locks/*"
           unzip -t "$ARCHIVE"
-          if unzip -Z1 "$ARCHIVE" | grep -E '^(storage/admin\.json|storage/setup-token\.txt|storage/sessions/|storage/\.locks/)'; then
+          if unzip -Z1 "$ARCHIVE" | grep -E '^(config/site\.json|storage/admin\.json|storage/setup-token\.txt|storage/updater-cache\.json|storage/sessions/|storage/\.locks/)'; then
             echo "Runtime/sensitive files leaked into release archive!" >&2
             exit 1
           fi

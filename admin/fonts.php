@@ -13,8 +13,8 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
   'subtitle' => 'تغییر فونت پنل مدیریت و صفحات سایت با پشتیبانی از آپلود فونت اختصاصی (WOFF2 / WOFF / TTF)',
 ]);
 ?>
-<main>
-<?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('fonts', false); ?>
+<div class="fi-page-wrap">
+  <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('fonts', false); ?>
   <div id="fontNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div data-fi-tabs="fonts"><form id="fontsForm">
@@ -30,7 +30,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
 
         <label class="fi-field">
           <span>نوع فونت پنل</span>
-          <select name="admin_mode" id="adminFontMode">
+          <select name="admin_mode" id="adminFontMode" class="fi-input">
             <option value="vazir" <?= $cfg['admin_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن (پیش‌فرض آفلاین فستیلی)</option>
             <option value="system" <?= $cfg['admin_mode'] === 'system' ? 'selected' : '' ?>>فونت پیش‌فرض سیستم (Tahoma / System)</option>
             <option value="custom" <?= $cfg['admin_mode'] === 'custom' ? 'selected' : '' ?>>فونت سفارشی آپلودشده</option>
@@ -39,7 +39,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
 
         <label class="fi-field" id="adminCustomWrap">
           <span>فایل فونت اختصاصی پنل</span>
-          <select name="admin_custom_file" id="adminCustomFile">
+          <select name="admin_custom_file" id="adminCustomFile" class="fi-input">
             <option value="">— انتخاب فایل فونت —</option>
             <?php foreach ($uploaded as $u): ?>
               <option value="<?= $e($u['filename']) ?>" <?= $cfg['admin_custom_file'] === $u['filename'] ? 'selected' : '' ?>><?= $e($u['filename']) ?> (<?= round($u['size'] / 1024, 1) ?> KB)</option>
@@ -59,7 +59,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
 
         <label class="fi-field">
           <span>نوع فونت سایت</span>
-          <select name="site_mode" id="siteFontMode">
+          <select name="site_mode" id="siteFontMode" class="fi-input">
             <option value="theme" <?= $cfg['site_mode'] === 'theme' ? 'selected' : '' ?>>حفظ فونت اصلی خود قالب (بدون تغییر)</option>
             <option value="vazir" <?= $cfg['site_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن آفلاین فستیلی</option>
             <option value="system" <?= $cfg['site_mode'] === 'system' ? 'selected' : '' ?>>فونت پیش‌فرض سیستم</option>
@@ -70,7 +70,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
         <div id="siteScopeWrap">
           <label class="fi-field">
             <span>محدوده اعمال روی سایت</span>
-            <select name="site_scope" id="siteFontScope">
+            <select name="site_scope" id="siteFontScope" class="fi-input">
               <option value="all" <?= $cfg['site_scope'] === 'all' ? 'selected' : '' ?>>کل سایت (تیترها، متن‌ها، دکمه‌ها و فرم‌ها)</option>
               <option value="body" <?= $cfg['site_scope'] === 'body' ? 'selected' : '' ?>>فقط متن‌های بدنه (Body)</option>
               <option value="headings" <?= $cfg['site_scope'] === 'headings' ? 'selected' : '' ?>>فقط تیترها (H1 تا H6)</option>
@@ -81,7 +81,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
         <div id="siteCustomWrap" class="fi-grid-2">
           <label class="fi-field">
             <span>فونت متن اصلی سایت</span>
-            <select name="site_custom_body" id="siteCustomBody">
+            <select name="site_custom_body" id="siteCustomBody" class="fi-input">
               <option value="">— انتخاب فایل فونت —</option>
               <?php foreach ($uploaded as $u): ?>
                 <option value="<?= $e($u['filename']) ?>" <?= $cfg['site_custom_body'] === $u['filename'] ? 'selected' : '' ?>><?= $e($u['filename']) ?></option>
@@ -90,7 +90,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
           </label>
           <label class="fi-field">
             <span>فونت تیترها (اختیاری)</span>
-            <select name="site_custom_heading" id="siteCustomHeading">
+            <select name="site_custom_heading" id="siteCustomHeading" class="fi-input">
               <option value="">— همان فونت متن اصلی —</option>
               <?php foreach ($uploaded as $u): ?>
                 <option value="<?= $e($u['filename']) ?>" <?= $cfg['site_custom_heading'] === $u['filename'] ? 'selected' : '' ?>><?= $e($u['filename']) ?></option>
@@ -101,7 +101,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
       </section>
     </div>
 
-    <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
+    <div class="fi-form-actions fi-mb-md">
       <button type="submit" class="fi-btn fi-btn--primary">ذخیره و اعمال تنظیمات فونت</button>
     </div>
   </form></div>
@@ -110,18 +110,18 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
     <div class="fi-card-hd">
       <div>
         <h2 class="fi-card-title">کتابخانه فونت‌های اختصاصی شما</h2>
-        <p class="fi-card-sub">فایل فونت خریداری‌شده یا دلخواه خود (مانند ایران‌سنس، یکان‌بخ، کلمه، پیران و...) را با فرمت <code>.woff2</code> یا <code>.ttf</code> آپلود کنید تا در لیست‌های بالا قابل انتخاب باشد.</p>
+        <p class="fi-card-sub">فایل فونت خریداری‌شده یا دلخواه خود (مانند ایران‌سنس، یکان‌بخ، کلمه و...) را با فرمت <code>.woff2</code> یا <code>.ttf</code> آپلود کنید تا در لیست‌های بالا قابل انتخاب باشد.</p>
       </div>
       <span class="fi-badge fi-badge--neutral"><?= count($uploaded) ?> فایل</span>
     </div>
 
-    <form id="fontUploadForm" class="fi-toolbar" style="margin-bottom:12px">
+    <form id="fontUploadForm" class="fi-toolbar fi-mb-12">
       <div class="fi-toolbar-group">
-        <input type="file" name="font_file" id="fontFileInput" accept=".woff2,.woff,.ttf" required class="fi-input" style="max-width:340px">
+        <input type="file" name="font_file" id="fontFileInput" accept=".woff2,.woff,.ttf" required class="fi-input fi-input-max-340">
         <button type="submit" class="fi-btn fi-btn--secondary">آپلود فونت جدید</button>
       </div>
     </form>
-    <div id="fontUploadProgress" class="fi-up-slot" style="margin-bottom:14px"></div>
+    <div id="fontUploadProgress" class="fi-up-slot fi-mb-14"></div>
 
     <?php if (!$uploaded): ?>
       <div class="fi-empty">
@@ -146,7 +146,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
                 <td><b><?= $e($u['filename']) ?></b></td>
                 <td><span class="fi-badge fi-badge--neutral"><?= strtoupper($e($u['ext'])) ?></span></td>
                 <td><?= round($u['size'] / 1024, 1) ?> KB</td>
-                <td dir="ltr" style="font-size:12px;color:var(--fi-muted)"><?= $e($u['url']) ?></td>
+                <td dir="ltr" class="fi-cell-muted"><?= $e($u['url']) ?></td>
                 <td>
                   <button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-font-btn" data-file="<?= $e($u['filename']) ?>">حذف</button>
                 </td>
@@ -157,7 +157,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
       </div>
     <?php endif; ?>
   </section>
-</main>
+</div>
 
 <script nonce="<?= fi_csp_nonce() ?>">
 (() => {

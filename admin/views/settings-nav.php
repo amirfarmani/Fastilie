@@ -24,12 +24,12 @@ if (!function_exists('fi_settings_hub_tabs')) {
 if (!function_exists('fi_settings_hub_nav')) {
   function fi_settings_hub_nav(string $activeTab, bool $inSystemPage = false): void {
     $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    echo '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">' . "\n";
+    echo '<div class="fi-subbar">' . "\n";
     echo '  <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a>' . "\n";
     if ($inSystemPage) {
       $tabs = fi_settings_hub_tabs();
       if ($tabs) {
-        echo '  <nav class="fi-tabs" data-fi-tabs="system" role="tablist" aria-label="بخش‌های سیستم" style="margin:0">' . "\n";
+        echo '  <nav class="fi-tabs fi-m-0" data-fi-tabs="system" role="tablist" aria-label="بخش‌های سیستم">' . "\n";
         foreach ($tabs as $t) {
           $isActive = ($t['id'] === $activeTab);
           $cls = 'fi-tab' . ($isActive ? ' active' : '');

@@ -247,7 +247,7 @@ $prdPg = (string)@file_get_contents($root . '/modules/shop/views/products.php');
 $check('0.9.8.0 UI Polish: داشبورد sidebar label, unclipped collapsed profile popover & zero inline style= in settings/content',
   str_contains($laySrc2, "'label' => 'داشبورد'")
   && !str_contains($laySrc2, "'label' => 'خانه'")
-  && str_contains($admCss, '[data-sidebar="collapsed"] .fi-sidebar { width: 68px; overflow: visible; }')
+  && str_contains($admCss, '.fi-sidebar-user')
   && !str_contains($setPg, 'style=')
   && !str_contains($cntPg, 'style=')
   && str_contains($cntPg, 'is_template')
@@ -301,6 +301,56 @@ $check('0.9.8.1 Auto Update Badge: 12h local cache, ?mode=cached endpoint, async
   && str_contains($laySrc2, 'data-fi-nav-id=')
   && str_contains($uxJsSrc2, 'initUpdateBadgeCheck')
   && str_contains($setPg, 'نسخه جدید v')
+);
+
+
+// 0.9.8.2 Design System v2 + CI Auto-Release Gate
+$wfYml = (string)@file_get_contents($root . '/.github/workflows/build-release.yml');
+$rbacSrc = (string)@file_get_contents($root . '/rbac.php');
+$widJs = (string)@file_get_contents($root . '/assets/admin-widgets.js');
+$audPg = (string)@file_get_contents($root . '/admin/audience.php');
+$shopPayPg = (string)@file_get_contents($root . '/modules/shop/views/payments.php');
+
+$nestedMainFiles = [];
+foreach (['admin', 'modules'] as $d) {
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $d));
+  foreach ($it as $f) {
+    if ($f->getExtension() !== 'php') continue;
+    $s = (string)@file_get_contents($f->getPathname());
+    if (str_contains($s, 'fi_admin_shell_start') && preg_match('/<main/i', $s)) {
+      $nestedMainFiles[] = str_replace($root . '/', '', $f->getPathname());
+    }
+  }
+}
+$allMissingIcons = [];
+foreach (['admin', 'modules'] as $d) {
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $d));
+  foreach ($it as $f) {
+    if ($f->getExtension() !== 'php') continue;
+    $s = (string)@file_get_contents($f->getPathname());
+    preg_match_all("/fi_icon\(\s*'([^']+)'/", $s, $im2);
+    foreach (array_unique($im2[1] ?? []) as $ic) {
+      if (!isset($defIcSet[$ic])) $allMissingIcons[] = str_replace($root . '/', '', $f->getPathname()) . ':' . $ic;
+    }
+  }
+}
+$check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero nested <main> across all shelled pages, zero missing icons, pure Persian roles, single-row sidebar footer & horizontal checkboxes',
+  str_contains($wfYml, 'push:')
+  && str_contains($wfYml, 'VERSION')
+  && empty($nestedMainFiles)
+  && empty($allMissingIcons)
+  && !str_contains($rbacSrc, '(Owner)')
+  && !str_contains($rbacSrc, '(Admin)')
+  && !str_contains($laySrc2, 'fiProfileMenu')
+  && str_contains($laySrc2, 'fi-logout-btn')
+  && str_contains($admCss, 'max-width: 1400px')
+  && str_contains($fiUiCss, '.fi-toggle-row')
+  && str_contains($widJs, 'fmtAccept')
+  && str_contains($cntPg, '/admin/ai-sync.php')
+  && str_contains($audPg, 'fi-set-row')
+  && str_contains($shopPayPg, 'fi-toggle-row')
+  && !str_contains($shopPayPg, 'style='),
+  'nestedMain=[' . implode(',', $nestedMainFiles) . '] missingIcons=[' . implode(',', $allMissingIcons) . ']'
 );
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";

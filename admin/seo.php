@@ -43,7 +43,8 @@ require_once __DIR__ . '/layout.php';
 
 fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 'seo', ['subtitle' => 'تنظیم عنوان و توضیحات متا برای صفحات HTML، نقشه سایت sitemap.xml و ریدایرکت ۳۰۱']);
 ?>
-<main class="s-wrap">
+<div class="s-wrap">
+  <div class="fi-subbar"><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a></div>
     <div id="seoNotice" class="s-notice" role="status" aria-live="polite"></div>
 
     <div class="fi-tabs" data-fi-tabs="seo" role="tablist">
@@ -165,9 +166,9 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
                 <button type="button" class="s-btn sec" data-fi-media-picker="seoOgImage">انتخاب از کتابخانه رسانه</button>
               </div>
             </label>
-            <label class="s-check">
+            <label class="fi-toggle-row">
               <input type="checkbox" name="noindex" value="1" <?= !empty($curPageSeo['noindex']) ? 'checked' : '' ?>>
-              عدم ایندکس این صفحه توسط گوگل (noindex و حذف از sitemap.xml)
+              <span>عدم ایندکس این صفحه توسط گوگل (noindex و حذف از sitemap.xml)</span>
             </label>
           </div>
         </details>
@@ -235,7 +236,7 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         <button type="button" class="s-btn" id="saveRedirsBtn">ذخیره و اعمال در .htaccess</button>
       </div>
     </section>
-  </main>
+</div>
 
   <script nonce="<?= fi_csp_nonce() ?>">
     (() => {

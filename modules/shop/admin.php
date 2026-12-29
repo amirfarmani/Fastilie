@@ -48,7 +48,7 @@ $fmtPrice = static fn(int $n) => number_format($n) . ' تومان';
 
 fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
   'subtitle' => 'مدیریت محصولات، متغیرها، تخفیف‌ها، ارسال، مالیات و سفارش‌های مشتریان',
-  'topbar_actions' => '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="' . htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop', ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . fi_icon('external-link', 14) . '<span>مشاهده فروشگاه</span></a>' . (fi_admin_can('content') || fi_admin_can('shop') ? ' <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/ai-sync.php">' . fi_icon('sparkles', 14) . '<span>همگام‌سازی هوش مصنوعی</span></a>' : ''),
+  'topbar_actions' => '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="' . htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop', ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . fi_icon('external-link', 14) . '<span>مشاهده فروشگاه</span></a>',
 ]);
 ?>
 <div class="sh-wrap">
@@ -66,13 +66,13 @@ fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
   <?php else: ?>
     <?php $isSetupTab = in_array($activeTab, ['coupons', 'shipping', 'payments', 'storefront'], true); ?>
     <?php if ($isSetupTab): ?>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <div class="fi-subbar">
         <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php#shop-settings">→ بازگشت به تنظیمات فروشگاه</a>
         <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/admin.php?tab=products">رفتن به محصولات و سفارش‌ها</a>
       </div>
     <?php else: ?>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-        <div class="sh-tabs" role="tablist" style="margin:0">
+      <div class="fi-subbar">
+        <div class="sh-tabs" role="tablist">
           <?php if ($canOrders): ?>
             <button type="button" class="sh-tab<?= $activeTab === 'orders' ? ' active' : '' ?>" data-tab="orders"><?= fi_icon('activity', 15) ?><span>سفارش‌ها (<?= $ordTotal ?>)</span></button>
           <?php endif; ?>

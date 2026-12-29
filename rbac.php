@@ -15,8 +15,8 @@ const FASTILIE_ROLES = [
 ];
 
 const FASTILIE_ROLE_LABELS = [
-  'owner' => 'مالک کل (Owner)',
-  'admin' => 'مدیر سایت (Admin)',
+  'owner' => 'مالک کل',
+  'admin' => 'مدیر سایت',
   'shop_manager' => 'اپراتور فروشگاه و سفارش‌ها',
   'editor' => 'نویسنده و ویرایشگر محتوا',
 ];

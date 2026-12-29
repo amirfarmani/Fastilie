@@ -57,7 +57,7 @@ body.fi-admin-body {
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
   z-index: 40;
   border-left: 1px solid var(--fi-border);
 }
@@ -271,10 +271,10 @@ body.fi-admin-body {
 
 .fi-content {
   padding: 22px 24px 40px;
-  max-width: 1320px;
+  max-width: 1400px;
   width: 100%;
   box-sizing: border-box;
-  margin: 0 auto;
+  margin-inline: auto;
 }
 
 /* Responsive Tables & Common UI Primitives */
@@ -519,3 +519,15 @@ body.fi-admin-body {
 .fi-dash-tile-body strong { font-size: 13.5px; font-weight: 800; color: var(--fi-text); }
 .fi-dash-tile-body span { font-size: 12px; color: var(--fi-muted); line-height: 1.5; }
 .fi-dash-empty { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--fi-radius-sm); background: var(--fi-surface-alt); border: 1px dashed var(--fi-border); color: var(--fi-muted); font-size: 12.5px; }
+
+/* Clean Single-Row Sidebar Footer (Replaces Legacy 3-Section Profile Popover) */
+.fi-brand-link img { border-radius: 8px; object-fit: contain; flex-shrink: 0; }
+.fi-sidebar-user { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px; }
+.fi-sidebar-user-main { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.fi-logout-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--fi-border); background: transparent; color: var(--fi-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex-shrink: 0; transition: background .14s, color .14s, border-color .14s; }
+.fi-logout-btn:hover { background: var(--fi-err-bg); color: var(--fi-err-fg); border-color: var(--fi-err-bd); }
+@media (min-width: 961px) {
+  [data-sidebar="collapsed"] .fi-sidebar-user { flex-direction: column; gap: 6px; padding: 2px 0; }
+  [data-sidebar="collapsed"] .fi-sidebar-user-main { justify-content: center; }
+  [data-sidebar="collapsed"] .fi-sidebar-user-main .fi-profile-info { display: none; }
+}

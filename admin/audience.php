@@ -31,50 +31,63 @@ if ($canUsers && is_file(dirname(__DIR__) . '/modules/users/users-core.php')) {
   }
 }
 
+$e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
 fi_admin_shell_start('مخاطبان و پیام‌ها', 'audience', [
   'subtitle' => 'صندوق یکپارچه پیام‌های فرم‌ها، دیدگاه‌های کاربران و لیست مشتریان سایت',
 ]);
 ?>
-<main class="fi-page-wrap">
-  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
-    <?php if ($canForms): ?>
-      <div class="fi-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <strong style="font-size:16px;display:flex;align-items:center;gap:8px"><?= fi_icon('inbox', 18) ?><span>پیام‌های فرم‌ها</span></strong>
-            <span class="fi-badge <?= $unreadForms > 0 ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $unreadForms > 0 ? ($unreadForms . ' خوانده‌نشده') : 'همه خوانده شده' ?></span>
-          </div>
-          <p style="margin:0;font-size:13px;color:var(--fi-muted);line-height:1.7">پیام‌های تماس با ما، درخواست مشاوره و فرم‌های ارسال‌شده از صفحات سایت.</p>
-        </div>
-        <div><a class="fi-btn fi-btn--primary fi-btn--sm" href="/modules/forms/admin.php">باز کردن صندوق پیام‌ها</a></div>
+<div class="fi-page-wrap">
+  <div class="fi-settings-single">
+    <section class="fi-set-group" aria-label="مدیریت مخاطبان">
+      <div class="fi-set-group-hd">
+        <h2 class="fi-set-group-title">مخاطبان و ارتباط با مشتریان</h2>
+        <span class="fi-set-group-sub">پیام‌ها، دیدگاه‌ها و حساب‌های کاربری</span>
       </div>
-    <?php endif; ?>
+      <div class="fi-set-list">
+        <?php if ($canForms): ?>
+          <a class="fi-set-row" href="/modules/forms/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('inbox', 16) ?></span>
+            <span class="fi-set-meta">
+              <strong>پیام‌های فرم‌ها</strong>
+              <span>پیام‌های تماس با ما، درخواست مشاوره و فرم‌های ارسال‌شده از صفحات سایت</span>
+            </span>
+            <span class="fi-set-trail">
+              <span class="fi-badge <?= $unreadForms > 0 ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $unreadForms > 0 ? ($unreadForms . ' خوانده‌نشده') : 'همه خوانده شده' ?></span>
+              <span class="fi-set-arrow" aria-hidden="true">←</span>
+            </span>
+          </a>
+        <?php endif; ?>
 
-    <?php if ($canReviews): ?>
-      <div class="fi-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <strong style="font-size:16px;display:flex;align-items:center;gap:8px"><?= fi_icon('star', 18) ?><span>دیدگاه‌ها و امتیازها</span></strong>
-            <span class="fi-badge <?= $pendingReviews > 0 ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $pendingReviews > 0 ? ($pendingReviews . ' منتظر تایید') : 'بدون دیدگاه باز' ?></span>
-          </div>
-          <p style="margin:0;font-size:13px;color:var(--fi-muted);line-height:1.7">بررسی، تایید و پاسخ به دیدگاه‌های مشتریان در مقالات و محصولات.</p>
-        </div>
-        <div><a class="fi-btn fi-btn--primary fi-btn--sm" href="/modules/reviews/admin.php">مدیریت دیدگاه‌ها</a></div>
-      </div>
-    <?php endif; ?>
+        <?php if ($canReviews): ?>
+          <a class="fi-set-row" href="/modules/reviews/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('star', 16) ?></span>
+            <span class="fi-set-meta">
+              <strong>دیدگاه‌ها و امتیازها</strong>
+              <span>بررسی، تایید و پاسخ به دیدگاه‌های مشتریان در مقالات و محصولات</span>
+            </span>
+            <span class="fi-set-trail">
+              <span class="fi-badge <?= $pendingReviews > 0 ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $pendingReviews > 0 ? ($pendingReviews . ' منتظر تایید') : 'بدون دیدگاه باز' ?></span>
+              <span class="fi-set-arrow" aria-hidden="true">←</span>
+            </span>
+          </a>
+        <?php endif; ?>
 
-    <?php if ($canUsers): ?>
-      <div class="fi-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px">
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-            <strong style="font-size:16px;display:flex;align-items:center;gap:8px"><?= fi_icon('users', 18) ?><span>کاربران و مشتریان</span></strong>
-            <span class="fi-badge fi-badge--neutral"><?= number_format($totalUsers) ?> کاربر</span>
-          </div>
-          <p style="margin:0;font-size:13px;color:var(--fi-muted);line-height:1.7">لیست حساب‌های کاربری ثبت‌نام‌شده و مدیریت دسترسی مشتریان.</p>
-        </div>
-        <div><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/users/admin.php">مشاهده لیست کاربران</a></div>
+        <?php if ($canUsers): ?>
+          <a class="fi-set-row" href="/modules/users/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('users', 16) ?></span>
+            <span class="fi-set-meta">
+              <strong>کاربران و مشتریان</strong>
+              <span>لیست حساب‌های کاربری ثبت‌نام‌شده و مدیریت دسترسی مشتریان</span>
+            </span>
+            <span class="fi-set-trail">
+              <span class="fi-badge fi-badge--neutral"><?= number_format($totalUsers) ?> کاربر</span>
+              <span class="fi-set-arrow" aria-hidden="true">←</span>
+            </span>
+          </a>
+        <?php endif; ?>
       </div>
-    <?php endif; ?>
-  </section>
-</main>
+    </section>
+  </div>
+</div>
 <?php fi_admin_shell_end(); ?>

@@ -23,67 +23,68 @@ require_once __DIR__ . '/layout.php';
 
 fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' => 'بررسی خودکار مجوزها، افزونه‌های PHP، امنیت فایل‌ها و آمادگی سرور']);
 ?>
-<main class="h-wrap">
-<?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('health', false); ?>
-    <?php if ($showShopJsonAdvisory): ?>
-      <div class="fi-alert fi-alert--warn" role="status">
-        <div class="fi-grow">
-          <strong class="fi-block-title">پیشنهاد ارتقای موتور ذخیره‌سازی برای فروشگاه</strong>
-          <span class="fi-hint-sm">ماژول فروشگاه فعال است اما سایت روی حالت سبک <b>JSON</b> قرار دارد. برای ثبت امن و هم‌زمان سفارش‌ها و کنترل دقیق موجودی انبار، فعال‌سازی دیتابیس <b>SQLite</b> (یک‌کلیکی بدون نیاز به تنظیم هاست) یا <b>MySQL</b> توصیه می‌شود.</span>
-        </div>
-        <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/system.php#db-section">فعال‌سازی دیتابیس فروشگاه (یک‌کلیکی)</a>
+<div class="h-wrap">
+  <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('health', false); ?>
+  <?php if ($showShopJsonAdvisory): ?>
+    <div class="fi-alert fi-alert--warn" role="status">
+      <div class="fi-grow">
+        <strong class="fi-block-title">پیشنهاد ارتقای موتور ذخیره‌سازی برای فروشگاه</strong>
+        <span class="fi-hint-sm">ماژول فروشگاه فعال است اما سایت روی حالت سبک <b>JSON</b> قرار دارد. برای ثبت امن و هم‌زمان سفارش‌ها و کنترل دقیق موجودی انبار، فعال‌سازی دیتابیس <b>SQLite</b> (یک‌کلیکی بدون نیاز به تنظیم هاست) یا <b>MySQL</b> توصیه می‌شود.</span>
+      </div>
+      <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/system.php#db-section">فعال‌سازی دیتابیس فروشگاه (یک‌کلیکی)</a>
+    </div>
+  <?php endif; ?>
+
+  <section class="h-card">
+    <div class="fi-flex-between">
+      <h1 class="fi-m-0">بررسی سلامت امنیتی و سازگاری هاست</h1>
+      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/health.php?_recheck=<?= time() ?>">بررسی مجدد بدون کش</a>
+    </div>
+    <p class="h-muted fi-mt-sm">وضعیت لحظه‌ای نسخه PHP، افزونه‌ها، دسترسی پوشه‌ها، محافظت فایل‌های <code>.htaccess</code> و تنظیمات کلیدی سرور. هشدارها و خطاها در بالا نمایش داده می‌شوند.</p>
+
+    <div class="h-summary">
+      <div class="h-stat">سالم: <b><?= (int)$report['summary']['ok'] ?></b></div>
+      <div class="h-stat">هشدار: <b><?= (int)$report['summary']['warn'] ?></b></div>
+      <div class="h-stat">خطای بحرانی: <b><?= (int)$report['summary']['err'] ?></b></div>
+    </div>
+
+    <?php if (!$issueChecks): ?>
+      <div class="fi-dash-empty fi-mb-sm"><?= fi_icon('check-circle', 16) ?><span>همه بررسی‌های سلامت و امنیت هاست بدون مشکل تأیید شدند.</span></div>
+    <?php else: ?>
+      <div class="h-list fi-mb-sm">
+        <?php foreach ($issueChecks as $chk):
+          $st = (string)($chk['status'] ?? 'warn');
+          $stLabel = $st === 'warn' ? 'نیازمند بررسی' : 'خطا ✕';
+        ?>
+          <div class="h-item">
+            <div>
+              <b><?= $e($chk['title'] ?? '') ?></b>
+              <small><?= $e($chk['detail'] ?? '') ?></small>
+            </div>
+            <span class="h-badge <?= $e($st) ?>"><?= $stLabel ?></span>
+          </div>
+        <?php endforeach; ?>
       </div>
     <?php endif; ?>
-    <section class="h-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <h1 style="margin:0">بررسی سلامت امنیتی و سازگاری هاست</h1>
-        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/health.php?_recheck=<?= time() ?>">بررسی مجدد بدون کش</a>
-      </div>
-      <p class="h-muted" style="margin-top:8px">وضعیت لحظه‌ای نسخه PHP، افزونه‌ها، دسترسی پوشه‌ها، محافظت فایل‌های <code>.htaccess</code> و تنظیمات کلیدی سرور. هشدارها و خطاها در بالا نمایش داده می‌شوند.</p>
 
-      <div class="h-summary">
-        <div class="h-stat">سالم: <b><?= (int)$report['summary']['ok'] ?></b></div>
-        <div class="h-stat">هشدار: <b><?= (int)$report['summary']['warn'] ?></b></div>
-        <div class="h-stat">خطای بحرانی: <b><?= (int)$report['summary']['err'] ?></b></div>
-      </div>
-
-      <?php if (!$issueChecks): ?>
-        <div class="fi-dash-empty fi-mb-sm"><?= fi_icon('check-circle', 16) ?><span>همه بررسی‌های سلامت و امنیت هاست بدون مشکل تأیید شدند.</span></div>
-      <?php else: ?>
-        <div class="h-list fi-mb-sm">
-          <?php foreach ($issueChecks as $chk):
-            $st = (string)($chk['status'] ?? 'warn');
-            $stLabel = $st === 'warn' ? 'نیازمند بررسی' : 'خطا ✕';
-          ?>
+    <?php if ($okChecks): ?>
+      <details class="fi-seo-details">
+        <summary>موارد سالم و تأییدشده (<?= count($okChecks) ?> مورد)</summary>
+        <div class="h-list">
+          <?php foreach ($okChecks as $chk): ?>
             <div class="h-item">
               <div>
                 <b><?= $e($chk['title'] ?? '') ?></b>
                 <small><?= $e($chk['detail'] ?? '') ?></small>
               </div>
-              <span class="h-badge <?= $e($st) ?>"><?= $stLabel ?></span>
+              <span class="h-badge ok">سالم ✓</span>
             </div>
           <?php endforeach; ?>
         </div>
-      <?php endif; ?>
+      </details>
+    <?php endif; ?>
+  </section>
 
-      <?php if ($okChecks): ?>
-        <details class="fi-seo-details">
-          <summary>موارد سالم و تأییدشده (<?= count($okChecks) ?> مورد)</summary>
-          <div class="h-list">
-            <?php foreach ($okChecks as $chk): ?>
-              <div class="h-item">
-                <div>
-                  <b><?= $e($chk['title'] ?? '') ?></b>
-                  <small><?= $e($chk['detail'] ?? '') ?></small>
-                </div>
-                <span class="h-badge ok">سالم ✓</span>
-              </div>
-            <?php endforeach; ?>
-          </div>
-        </details>
-      <?php endif; ?>
-    </section>
-  </main>
   <section class="h-card" id="error-logs">
     <h2 class="fi-section-h2">گزارش خطاهای اخیر سرور</h2>
     <?php if (!$recentLogs): ?>
@@ -104,5 +105,6 @@ fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' 
       </table></div>
     <?php endif; ?>
   </section>
+</div>
 
 <?php fi_admin_shell_end(); ?>

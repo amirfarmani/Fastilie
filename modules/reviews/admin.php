@@ -51,13 +51,13 @@ $targetLabel = static function (array $r) use ($postTitles, $prodTitles): string
 
 $e = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
-fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['subtitle' => 'تأیید، پاسخ ادمین و مدیریت نظرات مشتریان و خوانندگان']);
+fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['subtitle' => 'تأیید، پاسخ مدیر و مدیریت نظرات مشتریان و خوانندگان']);
 ?>
-<main class="rv-wrap">
+<div class="rv-wrap">
   <div id="rvNotice" class="fi-notice" role="status" aria-live="polite"></div>
-  <section class="rv-card">
-    <div class="fi-toolbar" style="margin-bottom:14px">
-      <div class="fi-tabs" style="margin:0">
+  <section class="fi-card">
+    <div class="fi-toolbar fi-mb-14">
+      <div class="fi-tabs fi-m-0">
         <a class="fi-tab <?= $filter === 'all' ? 'active' : '' ?>" href="?status=all"><?= fi_icon('list', 14) ?><span>همه (<?= $counts['all'] ?>)</span></a>
         <a class="fi-tab <?= $filter === 'pending' ? 'active' : '' ?>" href="?status=pending"><?= fi_icon('activity', 14) ?><span>در انتظار تأیید (<?= $counts['pending'] ?>)</span></a>
         <a class="fi-tab <?= $filter === 'approved' ? 'active' : '' ?>" href="?status=approved"><?= fi_icon('check-circle', 14) ?><span>تأییدشده (<?= $counts['approved'] ?>)</span></a>
@@ -69,7 +69,7 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
     </div>
 
     <?php if (!$items): ?>
-      <p style="color:var(--fi-muted);font-size:13px;margin:8px 0 0">دیدگاهی در این بخش وجود ندارد.</p>
+      <p class="fi-muted-sm">دیدگاهی در این بخش وجود ندارد.</p>
     <?php else: ?>
       <?php foreach ($items as $r):
         $st = (string)($r['status'] ?? 'pending');
@@ -83,7 +83,7 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
             <?php if (!empty($r['verified_buyer'])): ?><span class="rv-pill ok">خریدار واقعی ✓</span><?php endif; ?>
             <span class="rv-pill <?= $st === 'approved' ? 'ok' : 'warn' ?>"><?= $e($statusLabels[$st] ?? $st) ?></span>
           </div>
-          <p style="margin:0;line-height:1.75"><?= nl2br($e($r['body'])) ?></p>
+          <p class="fi-rv-body"><?= nl2br($e($r['body'])) ?></p>
           <textarea class="rv-reply" data-id="<?= (int)$r['id'] ?>" placeholder="پاسخ مدیر (اختیاری)..." <?= $hasReply ? '' : 'hidden' ?>><?= $e($r['admin_reply'] ?? '') ?></textarea>
           <div class="rv-actions">
             <?php if ($st !== 'approved'): ?>
@@ -99,7 +99,7 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
       <?php endforeach; ?>
     <?php endif; ?>
   </section>
-</main>
+</div>
 <script nonce="<?= fi_csp_nonce() ?>">
 (() => {
   const notice = document.getElementById('rvNotice');

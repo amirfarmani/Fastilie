@@ -14,7 +14,6 @@ if (fi_admin_role() !== 'owner') {
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $backups = fi_updater_list_backups(FASTILIE_ROOT);
 
-
 fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
   'subtitle' => 'بررسی و نصب خودکار نسخه جدید از GitHub یا آپلود دستی فایل ZIP از داخل پنل (بدون نیاز به ورود به هاست)',
 ]);
@@ -39,10 +38,11 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
     <p class="upd-muted">فایل بسته واحد فستی‌لای (همان ZIP رسمی منتشرشده در GitHub) را بکشید و رها کنید؛ پیش از نصب، سازگاری نسخه PHP و دسترسی‌ها خودکار بررسی می‌شود و به تنظیمات و داده‌های شما دست نمی‌خورد.</p>
     <form id="manualUpdForm" class="fi-grid-form">
       <input type="file" id="manualUpdFile" name="update_zip" accept=".zip,application/zip">
-      <details class="fi-subbox fi-m0">
-        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--fi-muted)">تأیید اختیاری سلامت فایل (چک‌سام SHA-256)</summary>
-        <label class="fi-field-label fi-mt-sm">چک‌سام SHA-256 بسته (اختیاری — در صورت خالی ماندن، سلامت ZIP خودکار بررسی می‌شود)
-          <input type="text" id="manualUpdSha256" name="sha256" dir="ltr" pattern="[a-fA-F0-9]{64}" placeholder="اختیاری — ۶۴ کاراکتر هگز" class="fi-mono-input">
+      <details class="fi-details-box fi-m-0">
+        <summary>تأیید اختیاری سلامت فایل (چک‌سام SHA-256)</summary>
+        <label class="fi-field fi-mt-sm fi-m-0">
+          <span>چک‌سام SHA-256 بسته (اختیاری — در صورت خالی ماندن، سلامت ZIP خودکار بررسی می‌شود)</span>
+          <input type="text" id="manualUpdSha256" name="sha256" dir="ltr" pattern="[a-fA-F0-9]{64}" placeholder="اختیاری — ۶۴ کاراکتر هگز" class="fi-input fi-code-area">
         </label>
       </details>
       <div id="updProgressSlot" class="fi-up-slot"></div>

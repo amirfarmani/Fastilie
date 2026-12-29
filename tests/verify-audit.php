@@ -88,5 +88,136 @@ $check('reviews-core.php includes 002_reviews_reply_at migration & Persian slug 
   && str_contains($revTxt, 'function fi_reviews_valid_target_id(')
 );
 
+// 6. v0.9.7.7 WP Migrator & PHP diagnostics invariants
+$wpmJs = (string)file_get_contents($root . '/assets/wp-migrator.js');
+$check('wp-migrator.js resets state.running in finally & clears batchTimer on pause',
+  str_contains($wpmJs, 'clearBatchTimer()') && str_contains($wpmJs, 'state.running = false;') && str_contains($wpmJs, 'finally {')
+);
+
+$wpmSec = (string)file_get_contents($root . '/modules/wp-migrator/security.php');
+$wpmMed = (string)file_get_contents($root . '/modules/wp-migrator/importer-media.php');
+$check('wp-migrator supports sanitized SVG & pre-download non-image skip',
+  str_contains($wpmSec, 'function fi_wpm_sanitize_svg(') && str_contains($wpmMed, 'function fi_wpm_is_non_image_media(')
+);
+
+$cuTxt = (string)file_get_contents($root . '/core-utils.php');
+$check('core-utils.php scans .htaccess PHP handler overrides',
+  str_contains($cuTxt, 'function fi_detect_htaccess_php_override(')
+);
+
+$wpmShop = (string)file_get_contents($root . '/modules/wp-migrator/importer-shop.php');
+$check('wp-migrator supports published_products_only & category filters',
+  str_contains($wpmShop, 'function fi_wpm_product_matches_filters(')
+);
+
+// 7. v0.9.7.8 AI Sync Shop images/categories & UX clarity invariants
+$check('ai-sync-manager.php supports shop product images/gallery, shop.categories & shop rollback',
+  str_contains($aiSyncTxt, "'shop_category_updates'")
+  && str_contains($aiSyncTxt, "'shop_products'")
+  && str_contains($aiSyncTxt, "'shop_categories'")
+  && str_contains($aiSyncTxt, "fi_shop_categories_list")
+);
+
+$aiUiTxt = (string)file_get_contents($root . '/admin/ai-sync.php');
+$check('admin/ai-sync.php exposes dedicated shop preset, explained disabled hint & zero raw jargon',
+  str_contains($aiUiTxt, 'data-ai-preset="shop"')
+  && str_contains($aiUiTxt, 'id="aiApplyHint"')
+  && !str_contains($aiUiTxt, 'اسکیما 1.2')
+  && !str_contains($aiUiTxt, 'Dry-Run')
+);
+
+
+// Phase 3: Dashboard Quick-Start checklist & jargon cleanup across seo/layout/health/system
+$idxSrc = (string)@file_get_contents($root . '/admin/index.php');
+$seoSrc = (string)@file_get_contents($root . '/admin/seo.php');
+$laySrc = (string)@file_get_contents($root . '/admin/layout.php');
+$hlthSrc = (string)@file_get_contents($root . '/admin/health.php');
+$sysSrc = (string)@file_get_contents($root . '/admin/system.php');
+$check('Phase 3 UX: dashboard quick-start checklist & jargon cleanup across admin pages',
+  str_contains($idxSrc, 'id="dashQuickStart"')
+  && !str_contains($seoSrc, 'آدرس Canonical')
+  && !str_contains($laySrc, '(Rollback)')
+  && !str_contains($hlthSrc, 'تراکنش‌های اتمیک')
+  && !str_contains($sysSrc, 'اجرای خودکار مایگریشن‌ها')
+);
+
+// Phase 4: Shop filters (status/category), bulk set_category, actionable empty state & gallery dropzone
+$ordToolsSrc = (string)@file_get_contents($root . '/modules/shop/orders-tools.php');
+$shopApiSrc = (string)@file_get_contents($root . '/modules/shop/api.php');
+$prodViewSrc = (string)@file_get_contents($root . '/modules/shop/views/products.php');
+$galJsSrc = (string)@file_get_contents($root . '/assets/shop-gallery.js');
+$check('Phase 4 Shop UX: status/category filters, bulk set_category, empty CTA & gallery dropzone',
+  str_contains($ordToolsSrc, "op === 'set_category'")
+  && str_contains($shopApiSrc, "'category_id' =>")
+  && str_contains($prodViewSrc, 'name="pstatus"')
+  && str_contains($prodViewSrc, 'name="pcat"')
+  && str_contains($prodViewSrc, 'id="emptyAddProdBtn"')
+  && str_contains($prodViewSrc, 'id="prodGalleryDropzone"')
+  && str_contains($galJsSrc, 'uploadGalleryBatch')
+);
+
+
+// 0.9.7.9 SLC V1: ai-sync guard, health opcache reset & Collections module
+$aiSyncPg = (string)@file_get_contents($root . '/admin/ai-sync.php');
+$healthPg = (string)@file_get_contents($root . '/admin/health.php');
+$colCore = (string)@file_get_contents($root . '/modules/collections/collections-core.php');
+$check('0.9.7.9 Bugfixes: ai-sync missing-file guard & health opcache/no-cache recheck',
+  str_contains($aiSyncPg, 'is_file($aiSyncMgrPath)')
+  && str_contains($healthPg, 'opcache_reset')
+  && str_contains($healthPg, 'X-LiteSpeed-Cache-Control')
+);
+$check('0.9.7.9 Collections SLC V1: module files, reserved-slug guard, fi_repo storage & static bake',
+  is_file($root . '/modules/collections/module.json')
+  && is_file($root . '/modules/collections/bootstrap.php')
+  && is_file($root . '/modules/collections/admin.php')
+  && is_file($root . '/modules/collections/api.php')
+  && str_contains($colCore, 'FI_COLLECTIONS_RESERVED_SLUGS')
+  && str_contains($colCore, 'fi_repo_save')
+  && str_contains($colCore, 'fi_collections_rebuild_static')
+);
+
+
+// Single-Package GitHub Release & Preflight Updater Contract
+$updSrc = (string)@file_get_contents($root . '/updater.php');
+$admUpdSrc = (string)@file_get_contents($root . '/admin/updater.php');
+$giSrc = (string)@file_get_contents($root . '/.gitignore');
+$check('Single-Package Release: config/site.default.json present, config/site.json gitignored & release-manifest.json exists',
+  is_file($root . '/config/site.default.json')
+  && is_file($root . '/release-manifest.json')
+  && str_contains($giSrc, 'config/site.json')
+);
+$check('1-Click Updater: preflight compatibility gate, post-update hooks & zero hotfix/complete jargon',
+  str_contains($updSrc, 'function fi_updater_preflight_check')
+  && str_contains($updSrc, 'fi_db_run_migrations')
+  && !str_contains($admUpdSrc, 'hotfix.zip')
+);
+
+
+// Admin 2.0 IA Rebuild: 5-item sidebar, calm hubs & zero 8-tab dumping ground
+$laySrc2 = (string)@file_get_contents($root . '/admin/layout.php');
+$setNavSrc = (string)@file_get_contents($root . '/admin/views/settings-nav.php');
+$check('Admin 2.0 IA: 5-item sidebar, content/audience/settings hubs & no 8-tab settings bar',
+  is_file($root . '/admin/content.php')
+  && is_file($root . '/admin/audience.php')
+  && is_file($root . '/admin/settings.php')
+  && str_contains($laySrc2, "'href' => '/admin/settings.php'")
+  && str_contains($setNavSrc, '/admin/settings.php')
+  && !str_contains($setNavSrc, 'wp-migrator')
+);
+
+
+// Ghazi Refinements: real user count, zero dead dashboard code, clean site.php back-nav
+$audSrc = (string)@file_get_contents($root . '/admin/audience.php');
+$idxClean = (string)@file_get_contents($root . '/admin/index.php');
+$siteClean = (string)@file_get_contents($root . '/admin/site.php');
+$check('Ghazi Refinements: audience uses fi_users_index_read, zero dead code in index.php & clean site.php',
+  str_contains($audSrc, 'fi_users_index_read')
+  && !str_contains($audSrc, 'fi_users_count')
+  && !str_contains($idxClean, '$dashShortcuts')
+  && !str_contains($idxClean, '$quickPages')
+  && str_contains($siteClean, 'href="/admin/settings.php"')
+  && !str_contains($siteClean, 'توسعه ماژول PHP (پیشرفته)')
+);
+
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

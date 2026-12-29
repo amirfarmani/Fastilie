@@ -103,7 +103,7 @@ function fi_shop_orders_bulk(array $ids, string $orderStatus, string $root = FAS
 }
 
 /** Bulk publish, draft, or delete products. */
-function fi_shop_products_bulk(array $ids, string $op, string $root = FASTILIE_ROOT): array {
+function fi_shop_products_bulk(array $ids, string $op, string $root = FASTILIE_ROOT, array $extra = []): array {
   $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($i) => $i > 0)));
   if (!$cleanIds) return ['ok' => false, 'error' => 'empty_selection', 'message' => 'هیچ محصولی انتخاب نشده است.'];
   $pdo = fi_shop_pdo($root);
@@ -134,6 +134,25 @@ function fi_shop_products_bulk(array $ids, string $op, string $root = FASTILIE_R
     if (function_exists('fi_shop_facets_cache_clear')) fi_shop_facets_cache_clear($root);
     fi_audit_log('shop_products_bulk', $op, ['count' => $affected], $root);
     return ['ok' => true, 'affected' => $affected, 'message' => "{$affected} محصول به‌روزرسانی شد."];
+  }
+  if ($op === 'set_category') {
+    $rawCat = $extra['category_id'] ?? null;
+    $catId = ($rawCat === '' || $rawCat === null || (int)$rawCat <= 0) ? null : (int)$rawCat;
+    $now = gmdate('c');
+    $upd = $pdo->prepare("UPDATE {$tProd} SET category_id = :cid, updated_at = :up WHERE id = :id");
+    foreach (array_slice($cleanIds, 0, 100) as $pid) {
+      $upd->execute([':cid' => $catId, ':up' => $now, ':id' => $pid]);
+      if ($upd->rowCount() > 0) {
+        $affected++;
+        $pObj = fi_shop_product_find($pid, false, $root);
+        if (is_array($pObj) && function_exists('fi_shop_compile_product_page')) {
+          fi_shop_compile_product_page($pObj, $root);
+        }
+      }
+    }
+    if (function_exists('fi_shop_facets_cache_clear')) fi_shop_facets_cache_clear($root);
+    fi_audit_log('shop_products_bulk', 'set_category', ['count' => $affected, 'category_id' => $catId], $root);
+    return ['ok' => true, 'affected' => $affected, 'message' => "دسته‌بندی {$affected} محصول به‌روزرسانی شد."];
   }
   return ['ok' => false, 'error' => 'invalid_op', 'message' => 'عملیات گروهی معتبر نیست.'];
 }

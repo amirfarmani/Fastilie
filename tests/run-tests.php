@@ -193,5 +193,287 @@ $assert('Reviews security: path traversal target_id rejected', empty($trav['ok']
 $rb = fi_ai_sync_rollback_snapshot((string)$res['snapshot_id'], $tmpRoot);
 $assert('Rollback: restores seo.json & reviews cleanly', !empty($rb['ok']) && !isset(fi_seo_read($tmpRoot)['pages']['/landing']) && fi_reviews_list([], false, $tmpRoot)['count'] === 0);
 
+// --- v0.9.7.7 Behavioral & Security Tests ---
+require_once $root . '/modules/wp-migrator/security.php';
+require_once $root . '/modules/wp-migrator/importer-media.php';
+require_once $root . '/modules/wp-migrator/importer-shop.php';
+
+$goodSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>';
+$sanGood = fi_wpm_sanitize_svg($goodSvg);
+$assert('SVG sanitizer: valid SVG accepted', !empty($sanGood['ok']) && str_contains((string)$sanGood['svg'], '<path'));
+
+$evilSvg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><foreignObject><div>x</div></foreignObject><a href="javascript:alert(3)"><rect width="10" height="10"/></a></svg>';
+$sanEvil = fi_wpm_sanitize_svg($evilSvg);
+$assert('SVG sanitizer: strips script, onload, foreignObject & javascript href',
+  !empty($sanEvil['ok'])
+  && !str_contains((string)$sanEvil['svg'], '<script')
+  && !str_contains((string)$sanEvil['svg'], 'onload')
+  && !str_contains((string)$sanEvil['svg'], 'foreignObject')
+  && !str_contains((string)$sanEvil['svg'], 'javascript:')
+);
+
+$xxeSvg = '<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg>&xxe;</svg>';
+$assert('SVG security: rejects DOCTYPE/ENTITY (XXE)', empty(fi_wpm_sanitize_svg($xxeSvg)['ok']));
+$phpSvg = '<svg><?php system("id"); ?></svg>';
+$assert('SVG security: rejects embedded PHP tags', empty(fi_wpm_sanitize_svg($phpSvg)['ok']));
+
+$assert('Media pre-filter: skips application/json & font/sfnt without download',
+  fi_wpm_is_non_image_media(['mime_type' => 'application/json', 'source_url' => 'https://example.com/a.json']) === 'application/json'
+  && fi_wpm_is_non_image_media(['mime_type' => 'font/sfnt', 'source_url' => 'https://example.com/a.ttf']) === 'font/sfnt'
+  && fi_wpm_is_non_image_media(['mime_type' => 'image/svg+xml', 'source_url' => 'https://example.com/icon.svg']) === null
+);
+
+$tmpJsonFile = $tmpRoot . '/lottie.json';
+file_put_contents($tmpJsonFile, '{"v":"5.7.4","layers":[]}');
+$verJson = fi_wpm_verify_image($tmpJsonFile);
+$assert('Media verify: application/json returns skip=true (not hard failure)', empty($verJson['ok']) && !empty($verJson['skip']));
+
+$tmpSvgFile = $tmpRoot . '/icon.svg';
+file_put_contents($tmpSvgFile, $goodSvg);
+$verSvg = fi_wpm_verify_image($tmpSvgFile);
+$assert('Media verify: valid SVG verified with sanitized_content', !empty($verSvg['ok']) && ($verSvg['ext'] ?? '') === 'svg' && !empty($verSvg['sanitized_content']));
+
+$htParent = $tmpRoot . '/ht_test';
+$htChild = $htParent . '/sub';
+mkdir($htChild, 0755, true);
+file_put_contents($htParent . '/.htaccess', "# AddHandler application/x-httpd-ea-php74 .php
+AddHandler application/x-httpd-ea-php81 .php
+");
+$htHits = fi_detect_htaccess_php_override($htChild, 2);
+$assert('PHP diagnostics: detects uncommented AddHandler in parent .htaccess & ignores comments',
+  count($htHits) === 1 && ($htHits[0]['line'] ?? 0) === 2 && str_contains((string)$htHits[0]['directive'], 'ea-php81')
+);
+
+$pPub = ['id' => '1', 'status' => 'publish', 'category_ids' => ['10', '20']];
+$pDraft = ['id' => '2', 'status' => 'draft', 'category_ids' => ['10']];
+$pOtherCat = ['id' => '3', 'status' => 'publish', 'category_ids' => ['30']];
+$fOpts = ['published_products_only' => true, 'product_category_ids' => ['10']];
+$assert('Product filters: matches published product in selected category', fi_wpm_product_matches_filters($pPub, $fOpts) === true);
+$assert('Product filters: skips draft product when published_products_only=true', fi_wpm_product_matches_filters($pDraft, $fOpts) === false);
+$assert('Product filters: skips product outside selected categories', fi_wpm_product_matches_filters($pOtherCat, $fOpts) === false);
+
+// --- v0.9.7.8 Behavioral & Security Tests: AI Sync Shop Images, Categories & Security Locks ---
+$shopStore = [
+  'products' => [
+    101 => [
+      'id' => 101, 'slug' => 'coffee-maker', 'title' => 'قهوه‌ساز کلاسیک',
+      'short_desc' => 'توضیح کوتاه', 'description' => '<p>متن <img src="/uploads/desc-shot.webp"></p>',
+      'seo_title' => 'قهوه‌ساز', 'seo_desc' => 'خرید قهوه‌ساز',
+      'image' => '/uploads/prod-main.webp', 'gallery' => ['/uploads/prod-g1.webp'],
+      'price' => 2500000, 'stock' => 12, 'attributes' => ['رنگ' => 'مشکی'],
+    ],
+  ],
+  'categories' => [
+    10 => ['id' => 10, 'slug' => 'kitchen', 'name' => 'لوازم آشپزخانه', 'description' => 'توضیح قدیمی دسته'],
+  ],
+];
+if (!function_exists('fi_db_is_sql')) {
+  function fi_db_is_sql(string $root = FASTILIE_ROOT): bool { return true; }
+}
+// Verify shop image URL validation & ZIP image extraction helpers directly
+$assert('AI Sync Shop security: accepts valid local /uploads/ product image', fi_ai_sync_safe_image_url('/uploads/prod-new.webp') === '/uploads/prod-new.webp');
+$assert('AI Sync Shop security: rejects javascript: & data: product image URLs',
+  fi_ai_sync_safe_image_url('javascript:alert(1)') === null
+  && fi_ai_sync_safe_image_url('data:image/svg+xml,<svg/>') === null
+);
+$assert('AI Sync Shop helper: extracts in-body product description local images',
+  in_array('/uploads/desc-shot.webp', fi_ai_sync_extract_local_images_from_html($shopStore['products'][101]['description']), true)
+);
+
+// End-to-end analyze/apply/rollback test for shop products + categories using an isolated PHP subprocess with mock SQL/shop functions
+$shopSubCode = <<<'PHPCODE'
+<?php
+declare(strict_types=1);
+define('FASTILIE_ROOT', $argv[1]);
+$tmpRoot = $argv[2] . '/shop_sub';
+@mkdir($tmpRoot . '/storage', 0775, true);
+@mkdir($tmpRoot . '/config', 0775, true);
+file_put_contents($tmpRoot . '/storage/database.json', json_encode(['driver' => 'sqlite']));
+file_put_contents($tmpRoot . '/config/site.json', json_encode(['brand' => ['name' => 'Shop Test']]));
+$GLOBALS['__mock_shop'] = [
+  'products' => [
+    101 => [
+      'id' => 101, 'slug' => 'coffee-maker', 'title' => 'قهوه‌ساز کلاسیک',
+      'short_desc' => 'کوتاه', 'description' => '<p><img src="/uploads/desc-shot.webp"></p>',
+      'seo_title' => 'قدیمی', 'seo_desc' => 'قدیمی',
+      'image' => '/uploads/prod-main.webp', 'gallery' => ['/uploads/prod-g1.webp'],
+      'price' => 2500000, 'stock' => 12, 'attributes' => ['رنگ' => 'مشکی'],
+    ],
+  ],
+  'categories' => [
+    10 => ['id' => 10, 'slug' => 'kitchen', 'name' => 'لوازم آشپزخانه', 'description' => 'توضیح قدیم'],
+  ],
+];
+if (!function_exists('mb_substr')) {
+  function mb_substr(string $s, int $start, ?int $len = null): string { return $len === null ? substr($s, $start) : substr($s, $start, $len); }
+}
+if (!function_exists('mb_strlen')) { function mb_strlen(string $s): int { return strlen($s); } }
+if (!function_exists('mb_strtolower')) { function mb_strtolower(string $s): string { return strtolower($s); } }
+function fi_blog_data_read(string $r = FASTILIE_ROOT): array { return ['posts' => [], 'categories' => []]; }
+function fi_blog_data_write(array $d, string $r = FASTILIE_ROOT): bool { return true; }
+function fi_blog_rebuild_all(string $r = FASTILIE_ROOT): array { return ['ok' => true]; }
+function fi_blog_rebuild_static(string $r = FASTILIE_ROOT): array { return ['ok' => true]; }
+function fi_reviews_list(array $f = [], string $r = FASTILIE_ROOT): array { return []; }
+function fi_campaigns_read_all(string $r = FASTILIE_ROOT): array { return []; }
+function fi_campaigns_write_all(array $d, string $r = FASTILIE_ROOT): bool { return true; }
+function fi_shop_pdo(string $r = FASTILIE_ROOT): bool { return true; }
+function fi_shop_products_list(array $f = [], bool $pub = false, string $r = FASTILIE_ROOT): array { return array_values($GLOBALS['__mock_shop']['products']); }
+function fi_shop_product_find(mixed $idOrSlug, bool $pub = false, string $r = FASTILIE_ROOT): ?array {
+  foreach ($GLOBALS['__mock_shop']['products'] as $p) {
+    if ($p['id'] === (int)$idOrSlug || $p['slug'] === (string)$idOrSlug) return $p;
+  }
+  return null;
+}
+function fi_shop_product_save(array $in, string $r = FASTILIE_ROOT): array {
+  $GLOBALS['__mock_shop']['products'][(int)$in['id']] = $in;
+  return ['ok' => true, 'id' => (int)$in['id']];
+}
+function fi_shop_categories_list(string $r = FASTILIE_ROOT): array { return array_values($GLOBALS['__mock_shop']['categories']); }
+function fi_shop_category_save(array $in, string $r = FASTILIE_ROOT): array {
+  $GLOBALS['__mock_shop']['categories'][(int)$in['id']] = $in;
+  return ['ok' => true, 'id' => (int)$in['id']];
+}
+require FASTILIE_ROOT . '/core.php';
+require FASTILIE_ROOT . '/ai-sync-manager.php';
+
+$built = fi_ai_sync_build_pack(['include_pages' => false, 'include_blog' => false, 'include_shop' => true], $tmpRoot);
+$okExport = count($built['pack']['shop']['products'] ?? []) === 1
+  && count($built['pack']['shop']['categories'] ?? []) === 1
+  && in_array('/uploads/prod-main.webp', $built['referenced_images'], true)
+  && in_array('/uploads/prod-g1.webp', $built['referenced_images'], true)
+  && in_array('/uploads/desc-shot.webp', $built['referenced_images'], true);
+
+$packIn = [
+  'schema_version' => '1.2',
+  'shop' => [
+    'products' => [[
+      'id' => 101,
+      'title' => 'قهوه‌ساز حرفه‌ای اسپرسو',
+      'image' => '/uploads/prod-new.webp',
+      'gallery' => ['/uploads/prod-g2.webp', 'javascript:alert(1)'],
+      'price' => 1,
+      'stock' => 9999,
+    ]],
+    'categories' => [[
+      'id' => 10,
+      'name' => 'تجهیزات تخصصی آشپزخانه',
+      'description' => 'توضیح سئوشده جدید دسته‌بندی',
+    ]],
+  ],
+];
+$applied = fi_ai_sync_apply_pack($packIn, [], [], $tmpRoot);
+$pAfter = $GLOBALS['__mock_shop']['products'][101];
+$cAfter = $GLOBALS['__mock_shop']['categories'][10];
+$okApply = !empty($applied['ok'])
+  && $pAfter['title'] === 'قهوه‌ساز حرفه‌ای اسپرسو'
+  && $pAfter['image'] === '/uploads/prod-new.webp'
+  && $pAfter['gallery'] === ['/uploads/prod-g2.webp']
+  && $pAfter['price'] === 2500000
+  && $pAfter['stock'] === 12
+  && $cAfter['name'] === 'تجهیزات تخصصی آشپزخانه'
+  && $cAfter['description'] === 'توضیح سئوشده جدید دسته‌بندی';
+
+$rb = fi_ai_sync_rollback_snapshot((string)$applied['snapshot_id'], $tmpRoot);
+$pBack = $GLOBALS['__mock_shop']['products'][101];
+$cBack = $GLOBALS['__mock_shop']['categories'][10];
+$okRollback = !empty($rb['ok'])
+  && $pBack['title'] === 'قهوه‌ساز کلاسیک'
+  && $pBack['image'] === '/uploads/prod-main.webp'
+  && $cBack['name'] === 'لوازم آشپزخانه';
+
+echo json_encode(['export' => $okExport, 'apply' => $okApply, 'rollback' => $okRollback]);
+PHPCODE;
+$subScript = $tmpRoot . '/shop_sync_sub.php';
+file_put_contents($subScript, $shopSubCode);
+$subOut = (string)shell_exec('php ' . escapeshellarg($subScript) . ' ' . escapeshellarg($root) . ' ' . escapeshellarg($tmpRoot));
+$subRes = json_decode(trim($subOut), true) ?: [];
+$assert('AI Sync Shop Export: includes products, categories & extracts main/gallery/in-body images for ZIP', !empty($subRes['export']));
+$assert('AI Sync Shop Apply: updates text/images/categories, strips evil gallery URL & locks price/stock', !empty($subRes['apply']));
+$assert('AI Sync Shop Rollback: restores previous shop products & categories cleanly', !empty($subRes['rollback']));
+
+
+// --- 0.9.7.9 SLC V1: Structured Collections Tests ---
+require_once $root . '/modules/collections/collections-core.php';
+$colRoot = $tmpRoot . '/col_test';
+@mkdir($colRoot . '/config', 0775, true);
+@mkdir($colRoot . '/storage', 0775, true);
+file_put_contents($colRoot . '/config/site.json', json_encode(['brand' => ['name' => 'ProducTito']]));
+
+$assert('Collections security: rejects reserved slug "admin" & "blog"',
+  !fi_collections_valid_slug('admin') && !fi_collections_valid_slug('blog') && !fi_collections_valid_slug('../hack')
+);
+$presets = fi_collections_starter_presets();
+$savedCol = fi_collections_schema_save($presets['case-studies'], $colRoot);
+$assert('Collections schema: saves case-studies preset to config/collections.json',
+  !empty($savedCol['ok']) && is_file($colRoot . '/config/collections.json')
+);
+$savedIt = fi_collections_item_save('case-studies', [
+  'title' => 'رشد ۲۴۰ درصدی فروش آنلاین',
+  'slug' => 'online-sales-growth',
+  'status' => 'published',
+  'fields' => [
+    'client' => 'فروشگاه نمونه',
+    'summary' => 'بازطراحی کامل فروشگاه با فستی‌لای',
+    'cover' => '/uploads/case-1.webp',
+    'project_url' => 'javascript:alert(1)',
+    'tags' => 'سئو، فروشگاه',
+    'highlights' => "سرعت زیر ۱۰ میلی‌ثانیه\nافزایش نرخ تبدیل",
+    'body' => '<p>نتیجه عالی</p><script>alert(1)</script>',
+  ],
+], $colRoot);
+$assert('Collections item save: stores via fi_repo, strips XSS & blocks javascript: URL',
+  !empty($savedIt['ok'])
+  && ($savedIt['item']['fields']['project_url'] ?? 'bad') === ''
+  && !str_contains((string)($savedIt['item']['fields']['body'] ?? ''), '<script>')
+  && count($savedIt['item']['fields']['tags'] ?? []) === 2
+  && count($savedIt['item']['fields']['highlights'] ?? []) === 2
+);
+$idxHtmlFile = $colRoot . '/case-studies/index.html';
+$detHtmlFile = $colRoot . '/case-studies/online-sales-growth/index.html';
+$assert('Collections static bake: generates /case-studies/index.html & detail page',
+  is_file($idxHtmlFile) && is_file($detHtmlFile)
+  && str_contains((string)file_get_contents($idxHtmlFile), 'رشد ۲۴۰ درصدی فروش آنلاین')
+  && str_contains((string)file_get_contents($detHtmlFile), 'فروشگاه نمونه')
+);
+$tokRendered = fi_collections_render_tokens(
+  '<h1>{{collection.name}}</h1>{{#items}}<li>{{item.title}} - {{item.client}}</li>{{/items}}',
+  $presets['case-studies'],
+  null,
+  [$savedIt['item']]
+);
+$assert('Collections token engine: renders {{collection.*}} & {{#items}} loop safely',
+  str_contains($tokRendered, '<h1>کیس‌استادی‌ها</h1>')
+  && str_contains($tokRendered, '<li>رشد ۲۴۰ درصدی فروش آنلاین - فروشگاه نمونه</li>')
+);
+$delIt = fi_collections_item_delete('case-studies', (string)$savedIt['item']['id'], $colRoot);
+$assert('Collections delete: removes item cleanly from repo',
+  !empty($delIt['ok']) && count(fi_collections_items_list('case-studies', [], $colRoot)) === 0
+);
+
+
+// --- Single-Package Release & Preflight Updater Tests ---
+require_once $root . '/updater.php';
+$freshRoot = $tmpRoot . '/fresh_cfg_test';
+@mkdir($freshRoot . '/config', 0775, true);
+copy($root . '/config/site.default.json', $freshRoot . '/config/site.default.json');
+$freshCfg = fi_config(true, $freshRoot);
+$assert('Fresh install: fi_config() auto-bootstraps config/site.json from site.default.json',
+  is_file($freshRoot . '/config/site.json') && ($freshCfg['direction'] ?? '') === 'rtl'
+);
+$preFail = fi_updater_preflight_check($freshRoot, ['min_php' => '8.2.0', 'required_extensions' => []], '8.1.34');
+$assert('Updater preflight negative: blocks update when host PHP 8.1.34 < min_php 8.2.0',
+  empty($preFail['ok']) && ($preFail['error'] ?? '') === 'preflight_failed'
+);
+$preOk = fi_updater_preflight_check($freshRoot, ['min_php' => '8.2.0', 'required_extensions' => []], '8.3.10');
+$assert('Updater preflight: passes when host PHP 8.3.10 >= min_php 8.2.0 & root writable',
+  !empty($preOk['ok'])
+);
+$assert('Updater core paths: protects config/site.json & storage/* while allowing site.default.json & collections',
+  !fi_updater_is_core_path('config/site.json')
+  && !fi_updater_is_core_path('storage/content.json')
+  && fi_updater_is_core_path('config/site.default.json')
+  && fi_updater_is_core_path('modules/collections/collections-core.php')
+);
+
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

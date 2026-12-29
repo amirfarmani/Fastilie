@@ -16,28 +16,54 @@ declare(strict_types=1);
     </div>
 
     <form method="get" class="fi-toolbar">
-      <div class="fi-toolbar-group">
-        <input type="search" name="pq" value="<?= $e($pq) ?>" class="fi-search" placeholder="جست‌وجو در عنوان، SKU یا Slug…">
-        <button type="submit" class="fi-btn fi-btn--secondary">جست‌وجو</button>
-        <?php if ($pq !== ''): ?><a class="fi-btn fi-btn--ghost" href="admin.php">پاک کردن</a><?php endif; ?>
+      <input type="hidden" name="tab" value="products">
+      <div class="fi-toolbar-group" style="flex-wrap:wrap">
+        <input type="search" name="pq" value="<?= $e($pq) ?>" class="fi-search" placeholder="جست‌وجو در عنوان، کد کالا یا نشانی…">
+        <select name="pstatus" class="fi-input" style="max-width:150px" aria-label="فیلتر وضعیت">
+          <option value="">همه وضعیت‌ها</option>
+          <option value="published"<?= $pstatus === 'published' ? ' selected' : '' ?>>منتشرشده</option>
+          <option value="draft"<?= $pstatus === 'draft' ? ' selected' : '' ?>>پیش‌نویس</option>
+        </select>
+        <select name="pcat" class="fi-input" style="max-width:185px" aria-label="فیلتر دسته‌بندی">
+          <option value="0">همه دسته‌بندی‌ها</option>
+          <?php foreach ($categories as $c): ?>
+            <option value="<?= (int)$c['id'] ?>"<?= $pcat === (int)$c['id'] ? ' selected' : '' ?>><?= $e($c['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+        <button type="submit" class="fi-btn fi-btn--secondary">اعمال فیلتر</button>
+        <?php if ($pq !== '' || $pstatus !== '' || $pcat > 0): ?><a class="fi-btn fi-btn--ghost" href="admin.php?tab=products">پاک کردن فیلترها</a><?php endif; ?>
       </div>
     </form>
 
     <?php if (!$products): ?>
       <div class="fi-empty">
-        <b>هنوز محصولی ثبت نشده است</b>
-        <p>اولین محصول خود را اضافه کنید تا در صفحه فروشگاه نمایش داده شود.</p>
+        <b><?= ($pq !== '' || $pstatus !== '' || $pcat > 0) ? 'محصولی با این فیلتر پیدا نشد' : 'هنوز محصولی ثبت نشده است' ?></b>
+        <p><?= ($pq !== '' || $pstatus !== '' || $pcat > 0) ? 'فیلترها را تغییر دهید یا پاک کنید تا همه محصولات نمایش داده شوند.' : 'اولین محصول خود را اضافه کنید یا محصولات فروشگاه قبلی را با چند کلیک وارد کنید.' ?></p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="fi-btn fi-btn--primary" id="emptyAddProdBtn"><?= fi_icon('plus', 15) ?><span>افزودن اولین محصول</span></button>
+          <a class="fi-btn fi-btn--secondary" href="/admin/ai-sync.php">تولید محتوای محصول با هوش مصنوعی</a>
+          <?php if (!function_exists('fi_module_enabled') || fi_module_enabled('wp-migrator', FASTILIE_ROOT)): ?>
+            <a class="fi-btn fi-btn--secondary" href="/modules/wp-migrator/admin.php">انتقال از ووکامرس / وردپرس</a>
+          <?php endif; ?>
+        </div>
       </div>
     <?php else: ?>
       <!-- Contextual Bulk Action Bar (appears only when 1+ products are selected) -->
       <div id="prodBulkBar" style="display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--fi-primary-soft);border:1px solid var(--fi-border);border-radius:10px;padding:8px 12px;margin-bottom:12px">
         <span id="prodBulkCount" style="font-size:12px;font-weight:800;color:var(--fi-primary)">۰ محصول انتخاب شده</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-quick-bulk="publish">انتشار گروهی</button>
           <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-quick-bulk="draft">تبدیل به پیش‌نویس</button>
+          <select id="prodBulkCat" class="fi-input" style="max-width:165px;padding:4px 8px;font-size:12px" aria-label="انتخاب دسته‌بندی گروهی">
+            <option value="">بدون دسته‌بندی</option>
+            <?php foreach ($categories as $c): ?>
+              <option value="<?= (int)$c['id'] ?>"><?= $e($c['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-quick-bulk="set_category">تغییر دسته‌بندی</button>
           <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" data-quick-bulk="delete">حذف گروهی</button>
         </div>
-        <select id="prodBulkOp" data-fi-raw-select style="display:none"><option value=""></option><option value="publish">publish</option><option value="draft">draft</option><option value="delete">delete</option></select>
+        <select id="prodBulkOp" data-fi-raw-select style="display:none"><option value=""></option><option value="publish">publish</option><option value="draft">draft</option><option value="set_category">set_category</option><option value="delete">delete</option></select>
         <button type="button" id="prodBulkApply" style="display:none"></button>
       </div>
 
@@ -108,8 +134,9 @@ declare(strict_types=1);
         <div class="fi-toolbar" style="margin:14px 0 0">
           <span class="fi-help">صفحه <?= $ppage ?> از <?= $prodTotalPages ?> (کل: <?= $prodTotal ?>)</span>
           <div style="display:flex;gap:6px">
-            <?php if ($ppage > 1): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="?pq=<?= urlencode($pq) ?>&ppage=<?= $ppage - 1 ?>">قبلی</a><?php endif; ?>
-            <?php if ($ppage < $prodTotalPages): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="?pq=<?= urlencode($pq) ?>&ppage=<?= $ppage + 1 ?>">بعدی</a><?php endif; ?>
+            <?php $pBaseQs = '?tab=products&pq=' . urlencode($pq) . '&pstatus=' . urlencode($pstatus) . '&pcat=' . (int)$pcat; ?>
+            <?php if ($ppage > 1): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($pBaseQs) ?>&ppage=<?= $ppage - 1 ?>">قبلی</a><?php endif; ?>
+            <?php if ($ppage < $prodTotalPages): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($pBaseQs) ?>&ppage=<?= $ppage + 1 ?>">بعدی</a><?php endif; ?>
           </div>
         </div>
       <?php endif; ?>
@@ -131,7 +158,7 @@ declare(strict_types=1);
 
       <div class="fi-grid-2">
         <label class="fi-field"><span>عنوان محصول *</span><input type="text" name="title" id="prodTitle" class="fi-input" required placeholder="مثلاً کفش رانینگ نایکی"></label>
-        <label class="fi-field"><span>نامک انگلیسی (Slug، اختیاری)</span><input type="text" name="slug" id="prodSlug" class="fi-input" dir="ltr" placeholder="nike-running-shoe"></label>
+        <label class="fi-field"><span>نشانی انگلیسی محصول (اختیاری)</span><input type="text" name="slug" id="prodSlug" class="fi-input" dir="ltr" placeholder="nike-running-shoe"></label>
       </div>
 
       <div class="fi-grid-2">
@@ -198,7 +225,11 @@ declare(strict_types=1);
             <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#prodGalleryPickTarget">انتخاب از رسانه</button>
           </div>
         </div>
-        <div style="margin-bottom:10px"><input type="file" id="prodGalleryFiles" accept="image/*" multiple></div>
+        <div id="prodGalleryDropzone" tabindex="0" role="button" aria-label="آپلود گروهی تصاویر گالری" style="margin-bottom:10px;border:1.5px dashed var(--fi-border);border-radius:10px;padding:12px;text-align:center;cursor:pointer;background:var(--fi-surface);transition:border-color .15s,background .15s">
+          <input type="file" id="prodGalleryFiles" accept="image/*" multiple hidden>
+          <div style="font-size:12.5px;font-weight:700;color:var(--fi-text)">چند تصویر را هم‌زمان اینجا بکشید و رها کنید یا کلیک کنید</div>
+          <div id="prodGalleryProgress" style="font-size:11.5px;color:var(--fi-muted);margin-top:3px">آپلود گروهی سریع در پوشه فروشگاه (در صورت خالی بودن تصویر شاخص، اولین عکس خودکار انتخاب می‌شود)</div>
+        </div>
         <div id="prodGalleryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px"></div>
       </div>
 
@@ -252,6 +283,9 @@ declare(strict_types=1);
       if (sel) sel.value = b.dataset.quickBulk || '';
       document.getElementById('prodBulkApply')?.click();
     });
+  });
+  document.getElementById('emptyAddProdBtn')?.addEventListener('click', () => {
+    document.getElementById('openProductDrawerBtn')?.click();
   });
 })();
 </script>

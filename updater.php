@@ -95,26 +95,12 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
   foreach ((array)($data['assets'] ?? []) as $asset) {
     $name = strtolower((string)($asset['name'] ?? ''));
     $u = (string)($asset['browser_download_url'] ?? '');
-    if (str_ends_with($name, '.zip') && str_contains($name, 'complete') && $u !== '') {
+    if ($downloadUrl === '' && str_ends_with($name, '.zip') && $u !== '') {
       $downloadUrl = $u;
       $dg = (string)($asset['digest'] ?? '');
       if (str_starts_with(strtolower($dg), 'sha256:')) $sha256Digest = substr($dg, 7);
     } elseif (str_ends_with($name, '.sha256') && $u !== '') {
       $sha256Url = $u;
-    }
-  }
-  if ($downloadUrl === '') {
-    foreach ((array)($data['assets'] ?? []) as $asset) {
-      $name = strtolower((string)($asset['name'] ?? ''));
-      $u = (string)($asset['browser_download_url'] ?? '');
-      if (str_ends_with($name, '.zip') && $u !== '') {
-        $downloadUrl = $u;
-        $dg = (string)($asset['digest'] ?? '');
-        if ($sha256Digest === '' && str_starts_with(strtolower($dg), 'sha256:')) {
-          $sha256Digest = substr($dg, 7);
-        }
-        break;
-      }
     }
   }
   if ($downloadUrl === '') $downloadUrl = (string)($data['zipball_url'] ?? '');
@@ -139,6 +125,7 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
 function fi_updater_is_core_path(string $rel): bool {
   $rel = ltrim(str_replace('\\', '/', $rel), '/');
   if ($rel === '' || str_contains($rel, '..') || str_starts_with($rel, '.git/')) return false;
+  if ($rel === 'config/site.default.json') return true;
   if (preg_match('#^(storage|config|uploads)/#i', $rel)) return false;
   $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
   if (!str_contains($rel, '/') && in_array($ext, ['html', 'htm'], true)) return false;
@@ -179,6 +166,44 @@ function fi_updater_list_backups(string $root = FASTILIE_ROOT): array {
   }
   usort($out, static fn($a, $b) => $b['mtime'] <=> $a['mtime']);
   return array_slice($out, 0, 10);
+}
+
+/** Preflight compatibility check before touching any core file on disk. */
+function fi_updater_preflight_check(string $root = FASTILIE_ROOT, array $manifest = [], ?string $phpVersionOverride = null): array {
+  $issues = [];
+  $minPhp = trim((string)($manifest['min_php'] ?? '8.2.0')) ?: '8.2.0';
+  $curPhp = $phpVersionOverride ?? PHP_VERSION;
+  if (version_compare($curPhp, $minPhp, '<')) {
+    $issues[] = "نسخه PHP فعلی هاست ({$curPhp}) با این نسخه سازگار نیست؛ حداقل PHP {$minPhp} لازم است.";
+  }
+  $reqExts = is_array($manifest['required_extensions'] ?? null)
+    ? $manifest['required_extensions']
+    : ['dom', 'mbstring', 'json', 'fileinfo'];
+  $missingExts = [];
+  foreach ($reqExts as $ext) {
+    $e = trim((string)$ext);
+    if ($e !== '' && !extension_loaded($e)) $missingExts[] = $e;
+  }
+  if ($missingExts) {
+    $issues[] = 'افزونه‌های ضروری PHP روی هاست فعال نیستند: ' . implode(', ', $missingExts);
+  }
+  $cleanRoot = rtrim($root, '/');
+  if (!is_dir($cleanRoot) || !is_writable($cleanRoot)) {
+    $issues[] = 'پوشه ریشه سایت قابل نوشتن نیست (دسترسی فایل‌ها را بررسی کنید).';
+  }
+  $stDir = $cleanRoot . '/storage';
+  if (is_dir($stDir) && !is_writable($stDir)) {
+    $issues[] = 'پوشه storage/ قابل نوشتن نیست و امکان ذخیره بکاپ پیش از آپدیت وجود ندارد.';
+  }
+  if ($issues) {
+    return [
+      'ok' => false,
+      'error' => 'preflight_failed',
+      'issues' => $issues,
+      'message' => 'پیش‌بررسی سازگاری متوقف شد: ' . implode(' | ', $issues),
+    ];
+  }
+  return ['ok' => true, 'issues' => [], 'min_php' => $minPhp];
 }
 
 function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, string $expectedSha256 = '', bool $requireSha256 = true): array {
@@ -229,6 +254,18 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
 
     $htPath = rtrim($root, '/') . '/.htaccess';
     $oldRedirectsBlock = is_file($htPath) ? fi_updater_extract_htaccess_redirects((string)@file_get_contents($htPath)) : '';
+
+    $pkgManifest = [];
+    foreach ($planned as $pItem) {
+      if ($pItem['rel'] === 'release-manifest.json') {
+        $mRaw = $zip->getFromIndex($pItem['index']);
+        $mDec = is_string($mRaw) ? json_decode($mRaw, true) : null;
+        if (is_array($mDec)) $pkgManifest = $mDec;
+        break;
+      }
+    }
+    $pre = fi_updater_preflight_check($root, $pkgManifest);
+    if (empty($pre['ok'])) return $pre;
 
     $bkp = fi_updater_create_backup($root);
     if (empty($bkp['ok'])) return $bkp;
@@ -283,8 +320,23 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
       return ['ok' => false, 'error' => 'apply_failed_rolled_back', 'failed_file' => $failedRel, 'rolled_back' => $rbOk, 'message' => 'خطا در جایگزینی فایل ' . $failedRel . '؛ ' . ($rbOk ? 'نسخه قبلی به‌صورت خودکار بازگردانی شد.' : 'بازگردانی خودکار با خطا مواجه شد.')];
     }
 
+    clearstatcache(true);
     if (function_exists('opcache_reset')) @opcache_reset();
-    if (function_exists('fi_audit_log')) fi_audit_log('core_update', 'updated ' . $updated . ' files', ['new_version' => $newVersion, 'backup' => $bkp['file'], 'created_count' => count($createdFiles)], $root);
+    $postNotes = [];
+    if (function_exists('fi_db_is_sql') && fi_db_is_sql($root)) {
+      if (function_exists('fi_db_run_migrations')) {
+        try { fi_db_run_migrations($root); $postNotes[] = 'db_migrated'; } catch (\Throwable $e) {}
+      }
+      if (function_exists('fi_rbac_sync_json_admins_to_sql')) {
+        try { fi_rbac_sync_json_admins_to_sql($root); } catch (\Throwable $e) {}
+      }
+    }
+    if (function_exists('fi_emit')) {
+      try { fi_emit('seo.sync_all', ['root' => $root]); $postNotes[] = 'seo_synced'; } catch (\Throwable $e) {}
+    }
+    if (function_exists('fi_audit_log')) {
+      try { fi_audit_log('core_update', 'updated ' . $updated . ' files', ['new_version' => $newVersion, 'backup' => $bkp['file'], 'created_count' => count($createdFiles), 'post' => $postNotes], $root); } catch (\Throwable $e) {}
+    }
     return ['ok' => true, 'updated_files' => $updated, 'created_files' => $createdFiles, 'new_version' => $newVersion, 'backup_file' => $bkp['file'], 'message' => "بروزرسانی با موفقیت انجام شد ({$updated} فایل به‌روز شد؛ بکاپ قبلی در {$bkp['file']} ذخیره شد)."];
   } finally {
     $zip->close();

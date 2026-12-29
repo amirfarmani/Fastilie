@@ -6,6 +6,46 @@ declare(strict_types=1);
  * Extracted from core.php to keep core bootstrap focused and maintainable.
  */
 
+function fi_detect_htaccess_php_override(string $root = FASTILIE_ROOT, int $maxParentLevels = 3): array {
+  $hits = [];
+  $targets = [];
+  $cleanRoot = rtrim($root, '/\\');
+  if ($cleanRoot !== '') {
+    $targets[] = ['path' => $cleanRoot . '/admin/.htaccess', 'label' => 'admin/.htaccess'];
+  }
+  $dir = $cleanRoot;
+  for ($lvl = 0; $lvl <= $maxParentLevels; $lvl++) {
+    if ($dir === '' || $dir === '/' || $dir === '.') break;
+    $targets[] = [
+      'path' => $dir . '/.htaccess',
+      'label' => $lvl === 0 ? '.htaccess ریشه سایت' : str_repeat('../', $lvl) . '.htaccess',
+    ];
+    $parent = dirname($dir);
+    if ($parent === $dir) break;
+    $dir = $parent;
+  }
+  foreach ($targets as $t) {
+    $ht = $t['path'];
+    if (@is_file($ht) && @is_readable($ht)) {
+      $lines = @file($ht, FILE_IGNORE_NEW_LINES);
+      if (is_array($lines)) {
+        foreach ($lines as $idx => $line) {
+          $trim = ltrim((string)$line);
+          if ($trim === '' || str_starts_with($trim, '#')) continue;
+          if (preg_match('/^(AddHandler|SetHandler|AddType|Action)\s+.*(php|lsphp|ea-php|alt-php)/i', $trim)) {
+            $hits[] = [
+              'file' => $t['label'],
+              'line' => $idx + 1,
+              'directive' => mb_substr($trim, 0, 140),
+            ];
+          }
+        }
+      }
+    }
+  }
+  return $hits;
+}
+
 function fi_health_check(string $root = FASTILIE_ROOT): array {
   $root = rtrim($root, '/');
   $checks = [];
@@ -14,11 +54,27 @@ function fi_health_check(string $root = FASTILIE_ROOT): array {
   };
 
   $phpOk = version_compare(PHP_VERSION, '8.2.0', '>=');
+  $sapi = PHP_SAPI;
+  $iniPath = function_exists('php_ini_loaded_file') ? (string)(php_ini_loaded_file() ?: '') : '';
+  $hostName = (string)($_SERVER['HTTP_HOST'] ?? '');
+  $phpMeta = ' (SAPI: ' . $sapi . ($iniPath !== '' ? ' | ini: ' . $iniPath : '') . ($hostName !== '' ? ' | میزبان: ' . $hostName : '') . ')';
+  $htOverrides = fi_detect_htaccess_php_override($root);
+  if ($phpOk) {
+    $phpDetail = 'نسخه فعلی: PHP ' . PHP_VERSION . ' (سازگار با Fastilie)' . $phpMeta;
+  } else {
+    $phpDetail = 'نسخه فعلی در حال اجرا: PHP ' . PHP_VERSION . $phpMeta . ' — حداقل PHP 8.2 لازم است.';
+    if ($htOverrides) {
+      $first = $htOverrides[0];
+      $phpDetail .= ' تداخل احتمالی در ' . $first['file'] . ' (خط ' . $first['line'] . '): «' . $first['directive'] . '» ممکن است نسخه PHP انتخاب‌شده در هاست را خنثی کرده باشد.';
+    } else {
+      $phpDetail .= ' اگر در دایرکت‌ادمین یا سی‌پنل نسخه را به ۸.۲+ تغییر داده‌اید، مطمئن شوید تغییر روی همین ساب‌دامین اعمال شده، فایل .htaccess پوشه والد دستور AddHandler قدیمی ندارد و ۱ دقیقه برای ری‌لود PHP-FPM/LiteSpeed صبر کرده و «بررسی مجدد» را بزنید.';
+    }
+  }
   $add(
     'php_version',
     'نسخه PHP سرور',
     $phpOk ? 'ok' : 'err',
-    'نسخه فعلی: PHP ' . PHP_VERSION . ($phpOk ? ' (سازگار با Fastilie)' : ' — حداقل PHP 8.2 لازم است.')
+    $phpDetail
   );
 
   $reqExts = ['dom', 'mbstring', 'json', 'fileinfo'];

@@ -123,7 +123,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
             <label>نوع ذخیره‌سازی (Driver)
               <select name="driver" id="dbDriverSelect">
                 <option value="json" <?= $dbCfg['driver'] === 'json' ? 'selected' : '' ?>>JSON (بدون دیتابیس — سایت‌های سبک)</option>
-                <option value="sqlite" <?= $dbCfg['driver'] === 'sqlite' ? 'selected' : '' ?> <?= empty($drivers['sqlite']) ? 'disabled' : '' ?>>SQLite (تک‌فایلی ACID — پیشنهادی برای فروشگاه)</option>
+                <option value="sqlite" <?= $dbCfg['driver'] === 'sqlite' ? 'selected' : '' ?> <?= empty($drivers['sqlite']) ? 'disabled' : '' ?>>SQLite (تک‌فایلی و سریع — پیشنهادی برای فروشگاه)</option>
                 <option value="mysql" <?= $dbCfg['driver'] === 'mysql' ? 'selected' : '' ?> <?= empty($drivers['mysql']) ? 'disabled' : '' ?>>MySQL / MariaDB (فروشگاه‌های پرترافیک)</option>
               </select>
             </label>
@@ -131,7 +131,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <input type="text" name="prefix" dir="ltr" value="<?= $e($dbCfg['prefix']) ?>" placeholder="fi_">
             </label>
           </div>
-          <p id="jsonDbHint" class="sys-muted<?= $dbCfg['driver'] === 'json' ? '' : ' fi-hidden' ?>" style="margin:0">در حالت JSON نیازی به پیشوند جدول، اتصال دیتابیس یا مایگریشن نیست. در صورت تغییر به SQLite یا MySQL تنظیمات SQL خودکار نمایش داده می‌شوند.</p>
+          <p id="jsonDbHint" class="sys-muted<?= $dbCfg['driver'] === 'json' ? '' : ' fi-hidden' ?>" style="margin:0">در حالت سبک فایل‌محور نیازی به ساخت یا اتصال دیتابیس در هاست نیست. در صورت تغییر به SQLite یا MySQL تنظیمات SQL خودکار نمایش داده می‌شوند.</p>
 
           <div id="mysqlFields" class="sys-grid" style="<?= $dbCfg['driver'] === 'mysql' ? '' : 'display:none' ?>">
             <label>هاست MySQL
@@ -152,7 +152,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           </div>
 
           <div class="sys-actions">
-            <button type="submit" class="sys-btn" id="saveDbBtn"><?= $dbCfg['driver'] === 'json' ? 'ذخیره حالت JSON' : 'ذخیره و اجرای خودکار مایگریشن‌ها' ?></button>
+            <button type="submit" class="sys-btn" id="saveDbBtn"><?= $dbCfg['driver'] === 'json' ? 'ذخیره حالت JSON' : 'ذخیره و آماده‌سازی خودکار دیتابیس' ?></button>
             <button type="button" class="sys-btn sec<?= $dbCfg['driver'] === 'json' ? ' fi-hidden' : '' ?>" id="testDbBtn">تست اتصال دیتابیس</button>
             <button type="button" class="sys-btn sec<?= $dbCfg['driver'] === 'json' ? ' fi-hidden' : '' ?>" id="migrateDbBtn">اجرای مجدد مایگریشن‌ها</button>
           </div>
@@ -317,7 +317,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         jsonDbHint?.classList.toggle('fi-hidden', !isJson);
         testDbBtn?.classList.toggle('fi-hidden', isJson);
         migrateDbBtn?.classList.toggle('fi-hidden', isJson);
-        if (saveDbBtn) saveDbBtn.textContent = isJson ? 'ذخیره حالت JSON' : 'ذخیره و اجرای خودکار مایگریشن‌ها';
+        if (saveDbBtn) saveDbBtn.textContent = isJson ? 'ذخیره حالت JSON' : 'ذخیره و آماده‌سازی خودکار دیتابیس';
       };
       driverSel?.addEventListener('change', syncDbFields);
       syncDbFields();

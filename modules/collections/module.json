@@ -1,0 +1,15 @@
+{
+  "slug": "collections",
+  "name": "مجموعه‌ها",
+  "description": "مدیریت محتوای ساختاریافته (کیس‌استادی، نمونه‌کار، تیم و...) با تولید صفحات استاتیک سریع",
+  "version": "1.0.0",
+  "api_version": "1",
+  "fastilie_api": "1",
+  "tier": "default",
+  "perm": "content",
+  "icon": "layers",
+  "bootstrap": "bootstrap.php",
+  "admin": "admin.php",
+  "api": "api.php",
+  "storage": "storage/modules/collections"
+}

@@ -32,6 +32,7 @@ jobs:
           rm -f "$ARCHIVE" dist/Fastilie-latest.zip
           zip -qr "$ARCHIVE" . \
             -x ".git/*" ".github/*" "dist/*" "tests/*" \
+               "config/site.json" "config/collections.json" \
                "storage/*.json" "storage/*.sqlite*" "storage/setup-token.txt" \
                "storage/backups/*" "storage/site/*" "storage/modules/*/*" \
                "storage/sessions/*" "storage/cache/*" "storage/logs/*" "storage/.locks/*"

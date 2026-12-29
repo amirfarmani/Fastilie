@@ -285,7 +285,7 @@ if ($action === 'orders_bulk') {
 if ($action === 'products_bulk') {
   fi_require_perm('shop');
   fi_require_csrf();
-  fi_json(fi_shop_products_bulk((array)($in['ids'] ?? []), (string)($in['op'] ?? ''), FASTILIE_ROOT));
+  fi_json(fi_shop_products_bulk((array)($in['ids'] ?? []), (string)($in['op'] ?? ''), FASTILIE_ROOT, ['category_id' => $in['category_id'] ?? null]));
 }
 
 if ($action === 'update_order' || $action === 'save_shop_settings') {

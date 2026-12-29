@@ -44,13 +44,16 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => 'مدیریت برگه‌ها، قالب فعال، نسخه‌های قبلی و پرامپت‌های اتصال AI']);
 ?>
 <main class="wrap site-page">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a>
+      <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
+        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
+      <?php endif; ?>
+    </div>
     <div class="site-tabs" id="siteTabBar" role="tablist">
       <button type="button" class="site-tab active" data-stab="pages"><?= fi_icon('file-text', 15) ?><span>صفحات سایت</span></button>
       <button type="button" class="site-tab" data-stab="upload"><?= fi_icon('upload-cloud', 15) ?><span>قالب سایت و نسخه‌ها</span></button>
       <button type="button" class="site-tab" data-stab="integration"><?= fi_icon('code', 15) ?><span>مرکز طراح و پرامپت AI</span></button>
-      <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
-      <button type="button" class="site-tab" data-stab="module-dev"><?= fi_icon('layers', 15) ?><span>توسعه ماژول PHP (پیشرفته)</span></button>
-      <?php endif; ?>
     </div>
 
     <!-- Tab 1: Pages -->
@@ -147,7 +150,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
           <div class="fi-preview-hd">
             <div>
               <strong>پیش‌نمایش زنده امن</strong>
-              <small id="pagePreviewMeta">بدون اجرای اسکریپت (XSS-Safe) — کد HTML را پیست کنید یا فایل انتخاب نمایید</small>
+              <small id="pagePreviewMeta">پیش‌نمایش امن (بدون اجرای کدهای مخرب) — کد HTML را جای‌گذاری کنید یا فایل انتخاب نمایید</small>
             </div>
             <div class="actions fi-row-actions">
               <button type="button" class="btn-secondary fi-vp-btn active" id="previewVpDesktop" data-vp="desktop">دسکتاپ (۱۰۰٪)</button>
@@ -174,7 +177,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
                   <?php endforeach; ?>
                 </select>
               </label>
-              <label>مسیر صفحه جدید (Slug انگلیسی)
+              <label>نشانی اینترنتی صفحه (با حروف انگلیسی)
                 <input type="text" id="dupTargetSlug" name="slug" dir="ltr" placeholder="مثلاً project-brand-x" required>
               </label>
               <label>عنوان صفحه جدید (اختیاری)

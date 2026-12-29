@@ -17,58 +17,52 @@ if (is_file(dirname(__DIR__, 2) . '/tools-links.php')) {
 
 fi_require_perm_page('settings');
 
-$ver = rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.4.0');
+$ver = rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.7.7');
 $extraHead = '<link rel="stylesheet" href="/assets/wp-migrator.css?v=' . $ver . '">';
 
 fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
-  'subtitle' => 'انتقال امن محصولات ووکامرس، نوشته‌ها، برگه‌های المنتور، مشتریان، سفارش‌ها و ریدایرکت‌های ۳۰۱',
+  'subtitle' => 'انتقال ساده و مرحله‌به‌مرحله محصولات، تصاویر، نوشته‌ها، مشتریان، سفارش‌ها و آدرس‌های قدیمی',
   'extra_head' => $extraHead,
 ]);
 ?>
 <?php require_once dirname(__DIR__, 2) . '/admin/views/settings-nav.php'; fi_settings_hub_nav('wp-migrator', false); ?>
 <div class="wpm-wrap" id="wpmApp" data-csrf="<?= htmlspecialchars(fi_csrf(), ENT_QUOTES, 'UTF-8') ?>" data-api="/modules/wp-migrator/api.php">
   <ol class="wpm-stepper" aria-label="مراحل مهاجرت">
-    <li class="wpm-step active" data-step="1"><span class="wpm-step-num">۱</span><span class="wpm-step-label">انتخاب منبع داده</span></li>
-    <li class="wpm-step" data-step="2"><span class="wpm-step-num">۲</span><span class="wpm-step-label">انتخاب موارد و تنظیمات</span></li>
-    <li class="wpm-step" data-step="3"><span class="wpm-step-num">۳</span><span class="wpm-step-label">پیش‌نمایش آزمایشی</span></li>
-    <li class="wpm-step" data-step="4"><span class="wpm-step-num">۴</span><span class="wpm-step-label">اجرا و گزارش نهایی</span></li>
+    <li class="wpm-step active" data-step="1"><span class="wpm-step-num">۱</span><span class="wpm-step-label">اتصال به سایت قدیمی</span></li>
+    <li class="wpm-step" data-step="2"><span class="wpm-step-num">۲</span><span class="wpm-step-label">انتخاب بخش‌های انتقال</span></li>
+    <li class="wpm-step" data-step="3"><span class="wpm-step-num">۳</span><span class="wpm-step-label">پیش‌نمایش قبل از اجرا</span></li>
+    <li class="wpm-step" data-step="4"><span class="wpm-step-num">۴</span><span class="wpm-step-label">انتقال و گزارش نهایی</span></li>
   </ol>
 
   <div class="wpm-alert" id="wpmGlobalAlert" hidden></div>
 
-  <section class="fi-card" id="wpmToolsBox" style="margin-bottom:14px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <strong style="font-size:13.5px">ابزارهای جانبی مهاجرت از وردپرس و انتقال ظاهر</strong>
-      <span class="fi-badge fi-badge--ok">پیشنهادی برای انتقال ظاهر: کلون‌ساز فستی‌لای</span>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <?= fi_tools_render_button('wp_migrator_plugin', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
-      <?= fi_tools_render_button('site_cloner', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
-      <?= fi_tools_render_button('chrome_extension', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
-    </div>
-  </section>
-
   <section class="fi-card wpm-delta-card" id="wpmDeltaCard" hidden>
     <div class="wpm-delta-head">
       <div>
-        <h3 class="wpm-v2-title">همگام‌سازی نهایی تغییرات جدید (Delta Sync)</h3>
+        <h3 class="wpm-v2-title">به‌روزرسانی تغییرات جدید سایت قدیمی (Delta Sync)</h3>
         <p class="wpm-muted" id="wpmDeltaMeta"></p>
       </div>
       <div class="wpm-delta-controls">
-        <input type="password" id="wpmDeltaToken" class="fi-input" placeholder="توکن اتصال REST (در صورت نیاز)" dir="ltr" autocomplete="off">
-        <button type="button" class="fi-btn fi-btn--primary" id="wpmDeltaBtn">همگام‌سازی نهایی تغییرات جدید (Delta Sync)</button>
+        <input type="password" id="wpmDeltaToken" class="fi-input" placeholder="توکن اتصال (در صورت نیاز)" dir="ltr" autocomplete="off">
+        <button type="button" class="fi-btn fi-btn--primary" id="wpmDeltaBtn">دریافت تغییرات جدید</button>
       </div>
     </div>
   </section>
 
-  <!-- مرحله ۱: انتخاب منبع داده -->
+  <!-- مرحله ۱: اتصال به سایت قدیمی -->
   <section class="fi-card wpm-panel active" data-panel="1">
-    <h2 class="wpm-panel-title">مرحله ۱: انتخاب منبع داده</h2>
-    <p class="wpm-muted">بسته خروجی افزونه <code>fastilie-migrator</code> (نسخه اسکیما ۱.۰ تا ۲.۰) را به‌صورت فایل ZIP آپلود کنید یا مستقیماً از طریق REST API به سایت وردپرس متصل شوید.</p>
+    <h2 class="wpm-panel-title">مرحله ۱: اتصال به سایت وردپرسی</h2>
+    <p class="wpm-muted">یکی از دو روش زیر را انتخاب کنید: اتصال مستقیم با توکن افزونه (سریع‌تر) یا آپلود فایل ZIP خروجی از افزونه مهاجرت فستی‌لای.</p>
+
+    <div class="wpm-guide-strip">
+      <span><strong>۱.</strong> افزونه <code>fastilie-migrator</code> را در وردپرس نصب و فعال کنید.</span>
+      <span><strong>۲.</strong> توکن اتصال یا فایل ZIP خروجی را از منوی افزونه بردارید.</span>
+      <span><strong>۳.</strong> اطلاعات را اینجا وارد کنید تا بخش‌های سایت خوانده شود.</span>
+    </div>
 
     <div class="wpm-tabs" role="tablist">
-      <button type="button" class="wpm-tab active" data-source-tab="zip" role="tab" aria-selected="true">آپلود بسته مهاجرت (ZIP)</button>
-      <button type="button" class="wpm-tab" data-source-tab="rest" role="tab" aria-selected="false">اتصال مستقیم به سایت وردپرس (REST API)</button>
+      <button type="button" class="wpm-tab active" data-source-tab="zip" role="tab" aria-selected="true">آپلود فایل خروجی (ZIP)</button>
+      <button type="button" class="wpm-tab" data-source-tab="rest" role="tab" aria-selected="false">اتصال مستقیم به وردپرس (REST API)</button>
     </div>
 
     <div class="wpm-source-pane active" data-source-pane="zip">
@@ -76,7 +70,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
         <input type="file" id="wpmZipInput" accept=".zip,application/zip" hidden>
         <div class="wpm-drop-icon"><?= fi_icon('upload-cloud', 34) ?></div>
         <strong>فایل ZIP خروجی وردپرس را اینجا بکشید و رها کنید</strong>
-        <span class="wpm-muted">یا برای انتخاب فایل از سیستم کلیک کنید (حداکثر ۵۰۰۰ فایل و ۲۵۰ مگابایت پس از استخراج)</span>
+        <span class="wpm-muted">یا برای انتخاب فایل کلیک کنید (حداکثر ۵۰۰۰ فایل و ۲۵۰ مگابایت)</span>
       </label>
       <div class="wpm-inline-status" id="wpmZipStatus" hidden></div>
     </div>
@@ -93,23 +87,39 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
         </div>
       </div>
       <div class="wpm-actions-row">
-        <button type="button" class="fi-btn fi-btn--primary" id="wpmTestRestBtn">تست اتصال و خواندن اطلاعات</button>
+        <button type="button" class="fi-btn fi-btn--primary" id="wpmTestRestBtn">اتصال و خواندن اطلاعات سایت</button>
       </div>
     </div>
 
     <div class="wpm-manifest-card" id="wpmManifestCard" hidden>
-      <h3>خلاصه اطلاعات سایت مبدا</h3>
+      <h3>اطلاعات شناسایی‌شده از سایت مبدا</h3>
       <div class="wpm-kpi-grid" id="wpmManifestKpis"></div>
       <div class="wpm-actions-row wpm-actions-end">
-        <button type="button" class="fi-btn fi-btn--primary" id="wpmToStep2Btn">ادامه به انتخاب موارد</button>
+        <button type="button" class="fi-btn fi-btn--primary" id="wpmToStep2Btn">ادامه به انتخاب بخش‌ها</button>
       </div>
     </div>
+
+    <details class="wpm-tools-details" id="wpmToolsBox">
+      <summary>دانلود افزونه مهاجرت وردپرس و ابزارهای کمکی انتقال ظاهر</summary>
+      <div class="wpm-tools-body">
+        <?= fi_tools_render_button('wp_migrator_plugin', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
+        <?= fi_tools_render_button('site_cloner', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
+        <?= fi_tools_render_button('chrome_extension', 'fi-btn fi-btn--secondary fi-btn--sm') ?>
+      </div>
+    </details>
   </section>
 
-  <!-- مرحله ۲: انتخاب موارد و تنظیمات -->
+  <!-- مرحله ۲: انتخاب بخش‌های انتقال -->
   <section class="fi-card wpm-panel" data-panel="2">
-    <h2 class="wpm-panel-title">مرحله ۲: انتخاب موارد و تنظیمات</h2>
-    <p class="wpm-muted">بخش‌هایی که قصد انتقال آن‌ها را دارید انتخاب کنید و نحوه مدیریت موارد تکراری و برگه‌های المنتور را مشخص نمایید.</p>
+    <h2 class="wpm-panel-title">مرحله ۲: چه بخش‌هایی منتقل شوند؟</h2>
+    <p class="wpm-muted">می‌توانید یکی از حالت‌های آماده را انتخاب کنید یا تیک هر بخش را به‌صورت دلخواه تغییر دهید.</p>
+
+    <div class="wpm-presets" id="wpmPresets" role="group" aria-label="حالت‌های آماده انتخاب">
+      <button type="button" class="wpm-preset-btn active" data-preset="all">انتقال کامل سایت</button>
+      <button type="button" class="wpm-preset-btn" data-preset="shop">فقط فروشگاه و محصولات</button>
+      <button type="button" class="wpm-preset-btn" data-preset="blog">فقط وبلاگ و برگه‌ها</button>
+      <button type="button" class="wpm-preset-btn" data-preset="custom">انتخاب دستی</button>
+    </div>
 
     <div class="wpm-currency-banner" id="wpmCurrencyBanner" hidden>
       <label class="wpm-currency-label">
@@ -118,44 +128,69 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
       </label>
     </div>
 
-    <div class="wpm-check-grid" id="wpmEntityChecks"></div>
-
-    <div class="wpm-settings-grid">
-      <fieldset class="wpm-radio-card">
-        <legend>سیاست برخورد با موارد تکراری</legend>
-        <label class="wpm-radio">
-          <input type="radio" name="conflict_policy" value="skip" checked>
-          <span><strong>رد کردن موارد تکراری (پیشنهادی)</strong><small>موارد قبلاً منتقل‌شده دست‌نخورده باقی می‌مانند.</small></span>
-        </label>
-        <label class="wpm-radio">
-          <input type="radio" name="conflict_policy" value="update">
-          <span><strong>به‌روزرسانی موارد موجود</strong><small>اطلاعات موارد منتقل‌شده قبلی با نسخه جدید جایگزین می‌شود.</small></span>
-        </label>
-      </fieldset>
-
-      <fieldset class="wpm-radio-card">
-        <legend>نحوه انتقال برگه‌های ساخته‌شده با المنتور</legend>
-        <label class="wpm-radio">
-          <input type="radio" name="elementor_mode" value="draft" checked>
-          <span><strong>ذخیره به‌عنوان پیش‌نویس برای بازبینی طراحی (پیشنهادی)</strong><small>بدون انتشار عمومی ذخیره می‌شود تا ظاهر آن بررسی شود.</small></span>
-        </label>
-        <label class="wpm-radio">
-          <input type="radio" name="elementor_mode" value="publish">
-          <span><strong>انتشار مستقیم با HTML تمیزشده</strong><small>پس از پاکسازی XSS مستقیماً به‌عنوان برگه منتشر می‌شود.</small></span>
-        </label>
-      </fieldset>
+    <div class="wpm-dep-warn" id="wpmDepWarn" hidden>
+      <span>توجه: «محصولات» را انتخاب کرده‌اید اما «رسانه‌ها و تصاویر» تیک نخورده است؛ بدون آن تصاویر محصولات منتقل نمی‌شوند.</span>
+      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="wpmEnableMediaBtn">فعال کردن رسانه‌ها و تصاویر</button>
     </div>
 
+    <div class="wpm-check-grid" id="wpmEntityChecks"></div>
+
+    <div class="wpm-filter-card" id="wpmProductFilters" hidden>
+      <div class="wpm-filter-head">
+        <strong>فیلتر انتخاب محصولات</strong>
+        <span class="wpm-muted-inline">برای جلوگیری از انتقال محصولات اضافی یا پیش‌نویس</span>
+      </div>
+      <label class="wpm-filter-check">
+        <input type="checkbox" id="wpmPubProductsOnly" checked>
+        <span><strong>فقط محصولات منتشرشده</strong> — محصولات پیش‌نویس و خصوصی نادیده گرفته می‌شوند.</span>
+      </label>
+      <div class="wpm-cat-filter" id="wpmCatFilterWrap" hidden>
+        <div class="wpm-cat-head">
+          <span>محدود کردن به دسته‌بندی‌های خاص (اگر هیچ‌کدام تیک نخورد، همه دسته‌ها منتقل می‌شوند):</span>
+        </div>
+        <div class="wpm-cat-chips" id="wpmCatChecks"></div>
+      </div>
+    </div>
+
+    <details class="wpm-adv-details">
+      <summary>تنظیمات پیشرفته (برخورد با موارد تکراری و برگه‌های المنتور — اختیاری)</summary>
+      <div class="wpm-settings-grid">
+        <fieldset class="wpm-radio-card">
+          <legend>برخورد با موارد تکراری</legend>
+          <label class="wpm-radio">
+            <input type="radio" name="conflict_policy" value="skip" checked>
+            <span><strong>رد کردن موارد قبلی (پیشنهادی)</strong><small>مواردی که قبلاً منتقل شده‌اند دست‌نخورده می‌مانند.</small></span>
+          </label>
+          <label class="wpm-radio">
+            <input type="radio" name="conflict_policy" value="update">
+            <span><strong>جایگزینی با نسخه جدید</strong><small>اطلاعات موارد منتقل‌شده قبلی به‌روزرسانی می‌شود.</small></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="wpm-radio-card">
+          <legend>وضعیت برگه‌های ساخته‌شده با المنتور</legend>
+          <label class="wpm-radio">
+            <input type="radio" name="elementor_mode" value="draft" checked>
+            <span><strong>ذخیره به‌عنوان پیش‌نویس (پیشنهادی)</strong><small>ابتدا ظاهر برگه را بررسی و بعد منتشر می‌کنید.</small></span>
+          </label>
+          <label class="wpm-radio">
+            <input type="radio" name="elementor_mode" value="publish">
+            <span><strong>انتشار مستقیم با متن تمیزشده</strong><small>بدون انتظار بلافاصله به‌عنوان برگه منتشر می‌شود.</small></span>
+          </label>
+        </fieldset>
+      </div>
+    </details>
+
     <div class="wpm-actions-row wpm-actions-between">
-      <button type="button" class="fi-btn" data-goto="1">بازگشت به مرحله قبل</button>
-      <button type="button" class="fi-btn fi-btn--primary" id="wpmRunDryBtn">اجرای پیش‌نمایش آزمایشی (Dry Run)</button>
+      <button type="button" class="fi-btn" data-goto="1">بازگشت</button>
+      <button type="button" class="fi-btn fi-btn--primary" id="wpmRunDryBtn">بررسی و پیش‌نمایش قبل از انتقال</button>
     </div>
   </section>
 
-  <!-- مرحله ۳: پیش‌نمایش آزمایشی -->
+  <!-- مرحله ۳: پیش‌نمایش قبل از اجرا -->
   <section class="fi-card wpm-panel" data-panel="3">
-    <h2 class="wpm-panel-title">مرحله ۳: پیش‌نمایش آزمایشی (Dry Run)</h2>
-    <p class="wpm-muted">این مرحله صرفاً اعتبارسنجی است و هیچ تغییری در دیتابیس یا فایل‌های سایت ایجاد نکرده است.</p>
+    <h2 class="wpm-panel-title">مرحله ۳: پیش‌نمایش قبل از اجرا</h2>
+    <p class="wpm-muted">هنوز هیچ تغییری در سایت شما ثبت نشده است. فهرست زیر را بررسی کنید و در صورت تایید انتقال را شروع کنید.</p>
 
     <div class="wpm-highlights" id="wpmDryHighlights"></div>
 
@@ -163,12 +198,12 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
       <table class="wpm-table">
         <thead>
           <tr>
-            <th>نوع داده</th>
+            <th>بخش</th>
             <th>تعداد کل</th>
             <th>ایجاد جدید</th>
             <th>به‌روزرسانی</th>
             <th>ردشده</th>
-            <th>هشدارها</th>
+            <th>توضیحات و هشدارها</th>
           </tr>
         </thead>
         <tbody id="wpmDryTableBody"></tbody>
@@ -176,14 +211,17 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
     </div>
 
     <div class="wpm-actions-row wpm-actions-between">
-      <button type="button" class="fi-btn" data-goto="2">بازگشت به تنظیمات</button>
+      <button type="button" class="fi-btn" data-goto="2">بازگشت به انتخاب بخش‌ها</button>
       <button type="button" class="fi-btn fi-btn--primary" id="wpmStartImportBtn">شروع انتقال نهایی</button>
     </div>
   </section>
 
   <!-- مرحله ۴: اجرای مهاجرت و گزارش نهایی -->
   <section class="fi-card wpm-panel" data-panel="4">
-    <h2 class="wpm-panel-title">مرحله ۴: اجرای مهاجرت و گزارش نهایی</h2>
+    <div class="wpm-run-head">
+      <h2 class="wpm-panel-title" style="margin:0">مرحله ۴: انتقال و گزارش نهایی</h2>
+      <span class="wpm-status-badge ok" id="wpmRunStateBadge">آماده شروع</span>
+    </div>
     <p class="wpm-muted" id="wpmRunStatusText">در حال آماده‌سازی برای انتقال دسته‌ای...</p>
 
     <div class="wpm-progress-box">

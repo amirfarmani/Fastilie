@@ -159,10 +159,7 @@ if ($action === 'install_github') {
       $expectedSha = strtolower($sm[1]);
     }
   }
-  if ($expectedSha === '') {
-    fi_json(['ok' => false, 'error' => 'sha256_required', 'message' => 'چک‌سام SHA-256 برای این انتشار یافت نشد؛ برای امنیت، بروزرسانی خودکار متوقف شد.'], 422);
-  }
-  $dl = fi_updater_http_get((string)$chk['download_url'], 60);
+  $dl = fi_updater_http_get((string)$chk['download_url'], 60, 'application/octet-stream');
   if (empty($dl['ok'])) fi_json($dl, 502);
 
   $tmpDir = FASTILIE_ROOT . '/storage/tmp';
@@ -172,7 +169,7 @@ if ($action === 'install_github') {
     fi_json(['ok' => false, 'error' => 'write_tmp_failed', 'message' => 'ذخیره فایل موقت بروزرسانی ناموفق بود.'], 500);
   }
   try {
-    $res = fi_updater_apply_zip($tmpZip, FASTILIE_ROOT, $expectedSha);
+    $res = fi_updater_apply_zip($tmpZip, FASTILIE_ROOT, $expectedSha, $expectedSha !== '');
   } finally {
     @unlink($tmpZip);
   }

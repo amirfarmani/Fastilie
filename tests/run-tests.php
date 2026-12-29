@@ -529,5 +529,24 @@ $assert('Version 0.9.8.0 sync: core.php, VERSION & release-manifest.json match 0
   && ($manJson['version'] ?? '') === '0.9.8.0'
 );
 
+$cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
+$extractedPhp = fi_updater_extract_htaccess_php_handler($cpanelHt);
+$mergedCpanel = fi_updater_merge_htaccess("Options -Indexes\n", '', $extractedPhp);
+$assert('Updater .htaccess merge: preserves cPanel MultiPHP AddHandler block across updates',
+  str_contains($extractedPhp, 'AddHandler application/x-httpd-ea-php82')
+  && str_contains($mergedCpanel, '# php -- BEGIN cPanel-generated handler, do not edit')
+  && str_contains($mergedCpanel, 'AddHandler application/x-httpd-ea-php82')
+);
+
+$ghJson = fi_updater_parse_github_latest_release('{"tag_name":"v0.9.8.0","release_name":"Fastilie v0.9.8.0"}', 'https://github.com/amirfarmani/Fastilie/releases/tag/v0.9.8.0', 'amirfarmani/Fastilie');
+$ghRedir = fi_updater_parse_github_latest_release('<html></html>', 'https://github.com/amirfarmani/Fastilie/releases/tag/v0.9.8.0', 'amirfarmani/Fastilie');
+$ghBad = fi_updater_parse_github_latest_release('not found', 'https://github.com/amirfarmani/Fastilie/releases', 'amirfarmani/Fastilie');
+$assert('Updater direct releases/latest: parses JSON & redirect URL without api.github.com & rejects invalid',
+  !empty($ghJson['ok']) && $ghJson['latest_version'] === '0.9.8.0'
+  && $ghJson['download_url'] === 'https://github.com/amirfarmani/Fastilie/releases/latest/download/Fastilie-latest.zip'
+  && !empty($ghRedir['ok']) && $ghRedir['latest_version'] === '0.9.8.0'
+  && empty($ghBad['ok'])
+);
+
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

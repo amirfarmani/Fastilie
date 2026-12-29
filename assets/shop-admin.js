@@ -244,11 +244,18 @@
       });
 
       document.getElementById('resetProdBtn')?.addEventListener('click', () => {
-        document.getElementById('productForm')?.reset();
+        const pf = document.getElementById('productForm');
+        pf?.reset();
         document.getElementById('prodId').value = '0';
+        const ft = document.getElementById('prodFormTitle');
+        if (ft) ft.textContent = 'افزودن محصول جدید';
+        const vl = document.getElementById('prodDrawerViewLink');
+        if (vl) { vl.href = '#'; vl.style.display = 'none'; }
+        syncImgPrev('');
         if (variantsList) variantsList.innerHTML = '';
         if (attrsList) attrsList.innerHTML = ''; window.FastilieShopGallery?.set([]);
         syncTypeUI();
+        window.FastilieWidgets?.syncSelects?.(pf);
       });
       document.querySelectorAll('.edit-prod-btn').forEach((btn) => {
         btn.addEventListener('click', () => {

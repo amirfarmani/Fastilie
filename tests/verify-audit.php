@@ -237,5 +237,71 @@ $check('0.9.8.0 Unified Checklist: zero #dashQuickStart/$qsSteps in index.php & 
   && str_contains($chkViewSrc, 'id="fiSetupChecklist"')
 );
 
+
+// 0.9.8.0 UI/UX Polish (Phases 1-3): sidebar label, unclipped collapsed popover, zero inline styles in settings/content & 2-col product modal
+$admCss = (string)@file_get_contents($root . '/assets/admin.css');
+$fiUiCss = (string)@file_get_contents($root . '/assets/fi-ui.css');
+$setPg = (string)@file_get_contents($root . '/admin/settings.php');
+$cntPg = (string)@file_get_contents($root . '/admin/content.php');
+$prdPg = (string)@file_get_contents($root . '/modules/shop/views/products.php');
+$check('0.9.8.0 UI Polish: داشبورد sidebar label, unclipped collapsed profile popover & zero inline style= in settings/content',
+  str_contains($laySrc2, "'label' => 'داشبورد'")
+  && !str_contains($laySrc2, "'label' => 'خانه'")
+  && str_contains($admCss, '[data-sidebar="collapsed"] .fi-sidebar { width: 68px; overflow: visible; }')
+  && !str_contains($setPg, 'style=')
+  && !str_contains($cntPg, 'style=')
+  && str_contains($cntPg, 'is_template')
+  && str_contains($prdPg, 'fi-product-modal')
+  && str_contains($prdPg, 'fi-drawer-foot')
+  && str_contains($fiUiCss, '.fi-product-modal')
+);
+
+
+// 0.9.8.0 Ghazi Audit Gate: zero missing icons across admin/ & modules/shop/, zero nested <main>, complete product modal reset
+$iconsFileSrc = (string)@file_get_contents($root . '/icons.php');
+preg_match_all("/'([a-z0-9\-]+)'\s*=>/", $iconsFileSrc, $defIcM);
+$defIcSet = array_flip($defIcM[1] ?? []);
+$missingIcList = [];
+foreach (['admin', 'modules/shop'] as $scanDir) {
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $scanDir));
+  foreach ($it as $f) {
+    if ($f->getExtension() !== 'php') continue;
+    $src = (string)@file_get_contents($f->getPathname());
+    preg_match_all("/fi_icon\(\s*'([^']+)'/", $src, $im);
+    foreach (array_unique($im[1] ?? []) as $ic) {
+      if (!isset($defIcSet[$ic])) $missingIcList[] = basename($f->getPathname()) . ':' . $ic;
+    }
+  }
+}
+preg_match_all("/\$renderRow\([^,]+,\s*'([^']+)'/", $setPg, $setIcM);
+foreach (array_unique($setIcM[1] ?? []) as $ic) {
+  if (!isset($defIcSet[$ic])) $missingIcList[] = 'settings.php:' . $ic;
+}
+$shopAdminJs = (string)@file_get_contents($root . '/assets/shop-admin.js');
+$check('0.9.8.0 Ghazi Gate: zero missing fi_icon() names, zero nested <main> & full modal reset on new product',
+  empty($missingIcList)
+  && !str_contains($setPg, '<main')
+  && !str_contains($cntPg, '<main')
+  && str_contains($shopAdminJs, "ft.textContent = 'افزودن محصول جدید'")
+  && str_contains($shopAdminJs, "syncImgPrev('')"),
+  empty($missingIcList) ? '' : ('missing icons: ' . implode(', ', $missingIcList))
+);
+
+
+// 0.9.8.1 Auto Update Badge & 12h Cache Gate
+$upSrc2 = (string)@file_get_contents($root . '/updater.php');
+$apiUpSrc2 = (string)@file_get_contents($root . '/api/updater.php');
+$uxJsSrc2 = (string)@file_get_contents($root . '/assets/admin-ux.js');
+$check('0.9.8.1 Auto Update Badge: 12h local cache, ?mode=cached endpoint, async idle poll & settings badge',
+  str_contains($upSrc2, 'FASTILIE_UPDATER_CACHE_TTL = 43200')
+  && str_contains($upSrc2, 'function fi_updater_cache_read(')
+  && str_contains($upSrc2, 'fi_updater_cache_clear($root);')
+  && str_contains($apiUpSrc2, "mode'] ?? '') === 'cached'")
+  && str_contains($laySrc2, 'data-fi-update-check="1"')
+  && str_contains($laySrc2, 'data-fi-nav-id=')
+  && str_contains($uxJsSrc2, 'initUpdateBadgeCheck')
+  && str_contains($setPg, 'نسخه جدید v')
+);
+
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

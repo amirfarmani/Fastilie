@@ -32,7 +32,6 @@ jobs:
           rm -f "$ARCHIVE" dist/Fastilie-latest.zip
           zip -qr "$ARCHIVE" . \
             -x ".git/*" ".github/*" "dist/*" "tests/*" \
-               "config/site.json" "config/collections.json" \
                "storage/*.json" "storage/*.sqlite*" "storage/setup-token.txt" \
                "storage/backups/*" "storage/site/*" "storage/modules/*/*" \
                "storage/sessions/*" "storage/cache/*" "storage/logs/*" "storage/.locks/*"
@@ -42,9 +41,7 @@ jobs:
             exit 1
           fi
           cp "$ARCHIVE" dist/Fastilie-latest.zip
-          (cd dist && sha256sum "Fastilie-v${VER}.zip" > "Fastilie-v${VER}.zip.sha256")
           sha256sum dist/Fastilie-latest.zip | awk '{print $1}' > dist/Fastilie-latest.zip.sha256
-          cat "dist/Fastilie-v${VER}.zip.sha256"
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -57,5 +54,4 @@ jobs:
           files: |
             dist/Fastilie-v${{ steps.meta.outputs.version }}.zip
             dist/Fastilie-latest.zip
-            dist/Fastilie-v${{ steps.meta.outputs.version }}.zip.sha256
             dist/Fastilie-latest.zip.sha256

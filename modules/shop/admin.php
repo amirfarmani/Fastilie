@@ -48,7 +48,7 @@ $fmtPrice = static fn(int $n) => number_format($n) . ' تومان';
 
 fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
   'subtitle' => 'مدیریت محصولات، متغیرها، تخفیف‌ها، ارسال، مالیات و سفارش‌های مشتریان',
-  'topbar_actions' => '<a class="fi-btn fi-btn--primary fi-btn--sm" href="' . htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop', ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . fi_icon('external-link', 14) . '<span>مشاهده فروشگاه</span></a>' . (fi_admin_can('content') || fi_admin_can('shop') ? ' <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/ai-sync.php">' . fi_icon('sparkles', 14) . '<span>همگام‌سازی هوش مصنوعی</span></a>' : ''),
+  'topbar_actions' => '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="' . htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop', ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="noopener">' . fi_icon('external-link', 14) . '<span>مشاهده فروشگاه</span></a>' . (fi_admin_can('content') || fi_admin_can('shop') ? ' <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/ai-sync.php">' . fi_icon('sparkles', 14) . '<span>همگام‌سازی هوش مصنوعی</span></a>' : ''),
 ]);
 ?>
 <div class="sh-wrap">

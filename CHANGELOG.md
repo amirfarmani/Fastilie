@@ -1,15 +1,22 @@
+## 0.9.8.1 (2026-12-29)
+
+- **Automatic Update Badge & 12-Hour Local Cache (`updater.php`, `api/updater.php`, `admin/layout.php`, `admin/settings.php`, `assets/admin-ux.js`)**:
+  - Added `fi_updater_cache_read()`, `fi_updater_cache_write()`, `fi_updater_cache_clear()`, and `fi_updater_check_cached()` storing lightweight release check results in `storage/updater-cache.json` with a 12-hour TTL (and 1-hour error backoff) plus automatic invalidation after successful core updates or manual version changes.
+  - Added `GET /api/updater.php?mode=cached` and non-blocking idle background polling (`initUpdateBadgeCheck()` in `assets/admin-ux.js`) for `owner` accounts so the admin panel never stalls on GitHub network latency.
+  - Surfaced a warning badge (`۱`) on the **تنظیمات** sidebar item and a **`نسخه جدید vX.Y.Z`** pill on the **بروزرسانی هسته** row in `admin/settings.php` whenever a newer GitHub release is available.
+- **Immutable Release Version Bump (`core.php`, `VERSION`, `release-manifest.json`, `README.md`, `README-FA.md`, `docs/RELEASE.md`)**: Bumped Fastilie to `0.9.8.1` to keep cache-busting and updater version comparisons exact.
+
 ## 0.9.8.0 (2026-12-29)
 
-- **cPanel MultiPHP `.htaccess` Preservation & Direct `releases/latest` Updater (`updater.php`, `api/updater.php`, `.github/workflows/build-release.yml`)**: Preserved cPanel MultiPHP `AddHandler` blocks across core updates, switched GitHub update checks to direct `releases/latest` resolution (eliminating `api.github.com` rate-limit failures) using `Fastilie-latest.zip.sha256`, and added regression tests (`61/61`).
-- **Unified Dashboard Setup Checklist (`admin/index.php`, `admin/views/setup-checklist.php`)**: Consolidated duplicate dashboard quick-start blocks into a single unified RBAC-aware setup checklist with idempotent `&from=checklist` navigation and accurate progress tracking (brand, homepage, published blog post).
-- **Release Metadata & Verification (`core.php`, `VERSION`, `release-manifest.json`, `tests/`)**: Synced version metadata across `core.php`, `VERSION`, and `release-manifest.json` to `0.9.8.0`, expanding automated coverage to `28/28` audit checks and `61/61` functional/security tests.
-
-## 0.9.7.9 (2026-12-28)
-
-- **Collections Module — SLC V1 (`modules/collections/`)**: Added structured content collections with reserved-slug guards, `fi_repo` hybrid storage, safe XSS/URI sanitization, and static HTML baking (`{{collection.*}}` & `{{#items}}`).
-- **Admin 2.0 Information Architecture (`admin/layout.php`, `admin/content.php`, `admin/audience.php`, `admin/settings.php`)**: Consolidated admin navigation into a clean 5-item sidebar with dedicated Content, Audience, and Settings hubs, dashboard quick-start checklist, and Shop UX upgrades (status/category filters, bulk `set_category`, and gallery dropzone).
-- **Single-Package Release & 1-Click Updater (`release-manifest.json`, `config/site.default.json`, `updater.php`, `.github/workflows/build-release.yml`)**: Bootstrapped fresh `config/site.json` from `config/site.default.json`, added preflight compatibility checks (`min_php`, required extensions, writability) and post-update hooks, and unified release packaging with automatic `.sha256` checksums.
-- **Bugfixes & Verification (`ai-sync-manager.php`, `admin/health.php`, `tests/`)**: Added missing-file guards in AI Sync, OPcache/no-cache recheck in Health, and expanded test coverage to `26/26` audit checks and `54/54` automated tests.
+- **Admin UI/UX Polish — Phases 1–3 (`admin/layout.php`, `admin/settings.php`, `admin/content.php`, `modules/shop/views/products.php`, `modules/shop/admin.php`, `assets/admin.css`, `assets/fi-ui.css`, `assets/shop-admin.js`, `icons.php`)**:
+  - **Sidebar & Profile Popover**: Unified sidebar label `خانه` → `داشبورد`, fixed collapsed-sidebar profile popover clipping (`overflow: visible` + side flyout), replaced generic 2-people icon with monogram avatar + Persian role subtitle, tamed sidebar scrollbar, and removed redundant site link from the popover.
+  - **Flat Settings & Clean Content Hubs**: Redesigned `admin/settings.php` into flat Apple HIG/Linear grouped rows with icons, live status pills, and trailing arrows (zero inline `style=`); cleaned `admin/content.php` tiles (`مجموعه‌ها`), sanitized raw `{{SEO_TITLE}}` template tokens with a `قالب داینامیک` badge, and calmed repeated primary row buttons to secondary/ghost.
+  - **Centered 2-Column Product Editor Modal**: Replaced the cramped left-edge legacy drawer with a centered Shopify-style 2-column modal (`.fi-drawer.fi-product-modal`) with a sticky footer, Persian product type badges (`فیزیکی ساده`, `متغیر`, `فایل دانلودی`), and complete modal state reset on new product creation.
+  - **Offline Icon Pack (`icons.php`)**: Added `credit-card`, `truck`, `sparkles`, `layers`, and `download` SVG icons so zero admin views fall back to generic document icons.
+- **Direct GitHub Releases Updater — Zero API 403 (`updater.php`, `api/updater.php`, `.github/workflows/build-release.yml`)**: Removed `api.github.com` dependency (which triggered HTTP 403 rate limits on shared hosting) and switched version checks and downloads to direct `releases/latest` redirect + `Fastilie-latest.zip` (+ optional `Fastilie-latest.zip.sha256`).
+- **cPanel MultiPHP `.htaccess` Preservation (`updater.php`)**: Added `fi_updater_extract_htaccess_php_handler()` and `fi_updater_merge_htaccess()` so core updates preserve `# php -- BEGIN cPanel-generated handler` blocks instead of resetting host PHP versions.
+- **Unified Dashboard Setup Checklist (`admin/index.php`, `admin/views/setup-checklist.php`)**: Removed the duplicate `#dashQuickStart` inline block and consolidated all onboarding steps into the single RBAC-aware `#fiSetupChecklist` component.
+- **Clean Single-Package Version Bump (`core.php`, `VERSION`, `release-manifest.json`, `README.md`, `README-FA.md`)**: Bumped Fastilie to `0.9.8.0` under the single unified release package model (`single-unified-github-release`).
 
 ## 0.9.7.8 (2026-12-28)
 

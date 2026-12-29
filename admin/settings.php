@@ -16,139 +16,147 @@ $canOrders = $modOn('shop') && fi_admin_can('orders');
 $canSettings = $isOwner || fi_admin_can('settings');
 $canWpMig = $canSettings && $modOn('wp-migrator');
 
+// Live status badges (read-only, fast local reads)
+$cfg = fi_config();
+$brandName = trim((string)($cfg['brand']['name'] ?? ''));
+$hasBrand = ($brandName !== '' && mb_strtolower($brandName) !== 'fastilie' && $brandName !== 'فستی‌لای');
+
+$fontLabel = 'پیش‌فرض';
+if ($canSettings) {
+  if (!function_exists('fi_fonts_read') && is_file(dirname(__DIR__) . '/fonts-manager.php')) {
+    require_once dirname(__DIR__) . '/fonts-manager.php';
+  }
+  if (function_exists('fi_fonts_read')) {
+    $fc = fi_fonts_read(FASTILIE_ROOT);
+    $sf = trim((string)($fc['site_font'] ?? ''));
+    if ($sf !== '') $fontLabel = $sf;
+  }
+}
+
+$seoPagesCount = 0;
+if ($canSeo && function_exists('fi_seo_read')) {
+  $seoData = fi_seo_read(FASTILIE_ROOT);
+  $seoPagesCount = is_array($seoData['pages'] ?? null) ? count($seoData['pages']) : 0;
+}
+
+$dbDriver = strtoupper((string)(function_exists('fi_db_config_public') ? (fi_db_config_public(FASTILIE_ROOT)['driver'] ?? 'json') : 'json'));
+$totpOn = function_exists('fi_admin_totp_any_enabled') && fi_admin_totp_any_enabled(FASTILIE_ROOT);
+$maintOn = function_exists('fi_maintenance_read') && !empty(fi_maintenance_read(FASTILIE_ROOT)['enabled']);
+
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
+$renderRow = static function (string $href, string $icon, string $title, string $desc, string $badgeText = '', string $badgeClass = 'fi-badge--neutral') use ($e): void {
+  echo '<a class="fi-set-row" href="' . $e($href) . '">';
+  echo '<span class="fi-set-ico" aria-hidden="true">' . (function_exists('fi_icon') ? fi_icon($icon, 16) : '') . '</span>';
+  echo '<span class="fi-set-meta"><strong>' . $e($title) . '</strong><span>' . $e($desc) . '</span></span>';
+  echo '<span class="fi-set-trail">';
+  if ($badgeText !== '') {
+    echo '<span class="fi-badge ' . $e($badgeClass) . '">' . $e($badgeText) . '</span>';
+  }
+  echo '<span class="fi-set-arrow" aria-hidden="true">←</span>';
+  echo '</span></a>' . "\n";
+};
+
 fi_admin_shell_start('تنظیمات', 'settings', [
-  'subtitle' => 'تنظیمات برند، فروشگاه، ابزارهای هوشمند و نگهداری سیستم در چهار بخش منظم',
+  'subtitle' => 'تنظیمات برند، فروشگاه، ابزارهای هوشمند و نگهداری سیستم',
 ]);
 ?>
-<main class="fi-page-wrap" style="display:flex;flex-direction:column;gap:18px">
-  <?php if ($canSite || $canSeo || $canSettings): ?>
-    <section class="fi-card">
-      <div class="fi-card-hd" style="margin-bottom:12px">
-        <div>
-          <h2 class="fi-card-title">۱. برند، ظاهر و سئو</h2>
-          <p class="fi-card-sub">تنظیمات یک‌بارمصرف سایت: نام برند، قالب، فونت و موتورهای جستجو</p>
+<div class="fi-page-wrap">
+  <div class="fi-settings-grid">
+    <?php if ($canSite || $canSeo || $canSettings): ?>
+      <section class="fi-set-group" aria-label="برند، ظاهر و سئو">
+        <div class="fi-set-group-hd">
+          <h2 class="fi-set-group-title">برند، ظاهر و سئو</h2>
+          <span class="fi-set-group-sub">هویت بصری و موتورهای جستجو</span>
         </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-        <?php if ($canSite): ?>
-          <a class="fi-card" href="/admin/site.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">قالب، برند و هدر/فوتر</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">آپلود قالب ZIP، تنظیم برند و مدیریت بخش‌های مشترک</span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canSettings): ?>
-          <a class="fi-card" href="/admin/fonts.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">فونت سایت و پنل</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">انتخاب یا آپلود فونت فارسی دلخواه</span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canSeo): ?>
-          <a class="fi-card" href="/admin/seo.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">سئو، نقشه سایت و ریدایرکت</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">عنوان صفحات در گوگل، نقشه سایت و تغییر مسیرها</span>
-          </a>
-        <?php endif; ?>
-      </div>
-    </section>
-  <?php endif; ?>
+        <div class="fi-set-list">
+          <?php
+            if ($canSite) {
+              $renderRow('/admin/site.php', 'palette', 'قالب، برند و هدر/فوتر', 'آپلود قالب ZIP، نام برند و بخش‌های مشترک سایت', $hasBrand ? $brandName : 'تنظیم‌نشده', $hasBrand ? 'fi-badge--ok' : 'fi-badge--warn');
+            }
+            if ($canSettings) {
+              $renderRow('/admin/fonts.php', 'type', 'فونت سایت و پنل', 'انتخاب یا آپلود فونت فارسی دلخواه (WOFF2/TTF)', $fontLabel, 'fi-badge--neutral');
+            }
+            if ($canSeo) {
+              $renderRow('/admin/seo.php', 'search', 'سئو، نقشه سایت و ریدایرکت', 'عنوان صفحات در گوگل، نقشه سایت و تغییر مسیرهای ۳۰۱', $seoPagesCount > 0 ? ($seoPagesCount . ' صفحه') : 'پایه', $seoPagesCount > 0 ? 'fi-badge--ok' : 'fi-badge--neutral');
+            }
+          ?>
+        </div>
+      </section>
+    <?php endif; ?>
 
-  <?php if ($canShop): ?>
-    <section class="fi-card" id="shop-settings">
-      <div class="fi-card-hd" style="margin-bottom:12px">
-        <div>
-          <h2 class="fi-card-title">۲. تنظیمات فروشگاه</h2>
-          <p class="fi-card-sub">درگاه پرداخت، روش‌های ارسال، کدهای تخفیف و ویترین فروشگاه</p>
+    <?php if ($canShop): ?>
+      <section class="fi-set-group" id="shop-settings" aria-label="تنظیمات فروشگاه">
+        <div class="fi-set-group-hd">
+          <h2 class="fi-set-group-title">تنظیمات فروشگاه</h2>
+          <span class="fi-set-group-sub">پرداخت، ارسال، تخفیف و ویترین</span>
         </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
-        <?php if ($canOrders): ?>
-          <a class="fi-card" href="/modules/shop/admin.php?tab=payments" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">درگاه پرداخت و مالیات</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">اتصال زرین‌پال، زیبال، کارت به کارت و مالیات</span>
-          </a>
-        <?php endif; ?>
-        <a class="fi-card" href="/modules/shop/admin.php?tab=shipping" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-          <strong style="display:block;font-size:14px;margin-bottom:4px">روش‌های ارسال</strong>
-          <span style="font-size:12px;color:var(--fi-muted)">تعرفه پست، پیک شهری و ارسال رایگان</span>
-        </a>
-        <a class="fi-card" href="/modules/shop/admin.php?tab=coupons" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-          <strong style="display:block;font-size:14px;margin-bottom:4px">کدهای تخفیف</strong>
-          <span style="font-size:12px;color:var(--fi-muted)">ساخت کوپن درصدی یا مبلغی با محدودیت مصرف</span>
-        </a>
-        <a class="fi-card" href="/modules/shop/admin.php?tab=storefront" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-          <strong style="display:block;font-size:14px;margin-bottom:4px">ویترین و قالب فروشگاه</strong>
-          <span style="font-size:12px;color:var(--fi-muted)">چیدمان صفحه فروشگاه و اتصال به قالب اصلی</span>
-        </a>
-      </div>
-    </section>
-  <?php endif; ?>
+        <div class="fi-set-list">
+          <?php
+            if ($canOrders) {
+              $renderRow('/modules/shop/admin.php?tab=payments', 'credit-card', 'درگاه پرداخت و مالیات', 'اتصال زرین‌پال، زیبال، کارت به کارت و مالیات');
+            }
+            $renderRow('/modules/shop/admin.php?tab=shipping', 'truck', 'روش‌های ارسال', 'تعرفه پست، پیک شهری و ارسال رایگان');
+            $renderRow('/modules/shop/admin.php?tab=coupons', 'tag', 'کدهای تخفیف', 'ساخت کوپن درصدی یا مبلغی با محدودیت مصرف');
+            $renderRow('/modules/shop/admin.php?tab=storefront', 'shopping-bag', 'ویترین و قالب فروشگاه', 'چیدمان صفحه فروشگاه و اتصال به قالب اصلی');
+          ?>
+        </div>
+      </section>
+    <?php endif; ?>
 
-  <?php if ($canContent || $canWpMig): ?>
-    <section class="fi-card">
-      <div class="fi-card-hd" style="margin-bottom:12px">
-        <div>
-          <h2 class="fi-card-title">۳. ابزارهای هوشمند و انتقال</h2>
-          <p class="fi-card-sub">تولید و بهبود محتوا با هوش مصنوعی یا انتقال داده از سایت قبلی</p>
+    <?php if ($canContent || $canWpMig): ?>
+      <section class="fi-set-group" aria-label="ابزارهای هوشمند و انتقال">
+        <div class="fi-set-group-hd">
+          <h2 class="fi-set-group-title">ابزارهای هوشمند و انتقال</h2>
+          <span class="fi-set-group-sub">هوش مصنوعی و مهاجرت داده</span>
         </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-        <?php if ($canContent || $canShop): ?>
-          <a class="fi-card" href="/admin/ai-sync.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">بهینه‌سازی محتوا با هوش مصنوعی</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">خروجی سایت یا فروشگاه، ویرایش با AI و بازگشت امن با بکاپ</span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canWpMig): ?>
-          <a class="fi-card" href="/modules/wp-migrator/admin.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">انتقال از وردپرس و ووکامرس</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">وارد کردن مقالات، محصولات و تصاویر از سایت وردپرسی</span>
-          </a>
-        <?php endif; ?>
-      </div>
-    </section>
-  <?php endif; ?>
+        <div class="fi-set-list">
+          <?php
+            if ($canContent || $canShop) {
+              $renderRow('/admin/ai-sync.php', 'sparkles', 'بهینه‌سازی محتوا با هوش مصنوعی', 'خروجی سایت یا فروشگاه، ویرایش با AI و بازگشت امن با بکاپ');
+            }
+            if ($canWpMig) {
+              $renderRow('/modules/wp-migrator/admin.php', 'download', 'انتقال از وردپرس و ووکامرس', 'وارد کردن مقالات، محصولات و تصاویر از سایت وردپرسی');
+            }
+          ?>
+        </div>
+      </section>
+    <?php endif; ?>
 
-  <?php if ($canSettings || fi_admin_can('audit_view')): ?>
-    <section class="fi-card">
-      <div class="fi-card-hd" style="margin-bottom:12px">
-        <div>
-          <h2 class="fi-card-title">۴. سیستم، امنیت و نگهداری</h2>
-          <p class="fi-card-sub">بخش فنی ویژه مالک سایت — دیتابیس، مدیران، سلامت هاست و بروزرسانی</p>
+    <?php if ($canSettings || fi_admin_can('audit_view')): ?>
+      <section class="fi-set-group" aria-label="سیستم، امنیت و نگهداری">
+        <div class="fi-set-group-hd">
+          <h2 class="fi-set-group-title">سیستم، امنیت و نگهداری</h2>
+          <span class="fi-set-group-sub">تنظیمات فنی و سلامت هاست</span>
         </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-        <?php if ($isOwner): ?>
-          <a class="fi-card" href="/admin/system.php?tab=db" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">دیتابیس و بکاپ</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">انتخاب موتور ذخیره‌سازی و پشتیبان‌گیری کامل</span>
-          </a>
-          <a class="fi-card" href="/admin/system.php?tab=rbac" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">مدیران و دسترسی‌ها</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">تعریف همکاران، نویسندگان و مدیر فروشگاه</span>
-          </a>
-          <a class="fi-card" href="/admin/system.php?tab=security" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">امنیت و ورود دومرحله‌ای</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">تغییر آدرس ورود پنل و فعال‌سازی 2FA</span>
-          </a>
-          <a class="fi-card" href="/admin/updater.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">بروزرسانی هسته (نسخه <?= $e(FASTILIE_VERSION) ?>)</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">دریافت یک‌کلیکی نسخه جدید از گیت‌هاب</span>
-          </a>
-        <?php endif; ?>
-        <a class="fi-card" href="/admin/system.php?tab=ops" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-          <strong style="display:block;font-size:14px;margin-bottom:4px">حالت تعمیر و گزارش خطا</strong>
-          <span style="font-size:12px;color:var(--fi-muted)">فعال‌سازی صفحه تعمیرات و بررسی لاگ‌ها</span>
-        </a>
-        <?php if ($canSettings): ?>
-          <a class="fi-card" href="/admin/health.php" style="padding:14px;background:var(--fi-surface-alt);text-decoration:none;color:inherit">
-            <strong style="display:block;font-size:14px;margin-bottom:4px">سلامت هاست</strong>
-            <span style="font-size:12px;color:var(--fi-muted)">بررسی نسخه PHP، افزونه‌ها و دسترسی پوشه‌ها</span>
-          </a>
-        <?php endif; ?>
-      </div>
-    </section>
-  <?php endif; ?>
-</main>
+        <div class="fi-set-list">
+          <?php
+            if ($isOwner) {
+              $renderRow('/admin/system.php?tab=db', 'database', 'دیتابیس و بکاپ', 'انتخاب موتور ذخیره‌سازی و پشتیبان‌گیری کامل', $dbDriver, 'fi-badge--neutral');
+              $renderRow('/admin/system.php?tab=rbac', 'users', 'مدیران و دسترسی‌ها', 'تعریف همکاران، نویسندگان و مدیر فروشگاه');
+              $renderRow('/admin/system.php?tab=security', 'shield', 'امنیت و ورود دومرحله‌ای', 'تغییر آدرس ورود پنل و فعال‌سازی 2FA', $totpOn ? '2FA فعال' : '2FA غیرفعال', $totpOn ? 'fi-badge--ok' : 'fi-badge--warn');
+              if (!function_exists('fi_updater_cache_read') && is_file(dirname(__DIR__) . '/updater.php')) {
+                require_once dirname(__DIR__) . '/updater.php';
+              }
+              $updCache = function_exists('fi_updater_cache_read') ? fi_updater_cache_read(FASTILIE_ROOT) : [];
+              $updHasNew = !empty($updCache['has_update']) && !empty($updCache['latest_version']);
+              $renderRow(
+                '/admin/updater.php',
+                'refresh-cw',
+                'بروزرسانی هسته',
+                'دریافت یک‌کلیکی نسخه جدید از گیت‌هاب',
+                $updHasNew ? ('نسخه جدید v' . $updCache['latest_version']) : ('v' . FASTILIE_VERSION),
+                $updHasNew ? 'fi-badge--warn' : 'fi-badge--ok'
+              );
+            }
+            $renderRow('/admin/system.php?tab=ops', 'activity', 'حالت تعمیر و گزارش خطا', 'فعال‌سازی صفحه تعمیرات و بررسی لاگ‌ها', $maintOn ? 'تعمیر فعال' : 'عادی', $maintOn ? 'fi-badge--warn' : 'fi-badge--neutral');
+            if ($canSettings) {
+              $renderRow('/admin/health.php', 'check-circle', 'سلامت هاست', 'بررسی نسخه PHP، افزونه‌ها و دسترسی پوشه‌ها');
+            }
+          ?>
+        </div>
+      </section>
+    <?php endif; ?>
+  </div>
+</div>
 <?php fi_admin_shell_end(); ?>

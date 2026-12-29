@@ -12,7 +12,7 @@ if (!function_exists('fi_admin_nav_items')) {
     $r = $root ?? FASTILIE_ROOT;
     $modOn = static fn(string $slug): bool => !function_exists('fi_module_enabled') || fi_module_enabled($slug, $r);
     $items = [
-      ['id' => 'dashboard', 'label' => 'خانه', 'href' => '/admin/index.php', 'perm' => null, 'icon' => 'home'],
+      ['id' => 'dashboard', 'label' => 'داشبورد', 'href' => '/admin/index.php', 'perm' => null, 'icon' => 'home'],
       ['id' => 'content', 'label' => 'محتوا', 'href' => '/admin/content.php', 'perm' => 'content', 'icon' => 'layers'],
     ];
     if ($modOn('shop')) {
@@ -30,7 +30,7 @@ if (!function_exists('fi_admin_nav_items')) {
 
 if (!function_exists('fi_admin_sidebar_badges')) {
   function fi_admin_sidebar_badges(string $root = FASTILIE_ROOT): array {
-    $badges = ['forms' => 0, 'shop' => 0, 'reviews' => 0];
+    $badges = ['forms' => 0, 'shop' => 0, 'reviews' => 0, 'settings' => 0];
     $can = static fn(string $perm): bool => !function_exists('fi_admin_can') || fi_admin_can($perm);
     $modOn = static fn(string $slug): bool => !function_exists('fi_module_enabled') || fi_module_enabled($slug, $root);
 
@@ -63,6 +63,15 @@ if (!function_exists('fi_admin_sidebar_badges')) {
       } catch (Throwable $e) {}
     }
     $badges['audience'] = (int)($badges['forms'] ?? 0) + (int)($badges['reviews'] ?? 0);
+    if (function_exists('fi_admin_role') && fi_admin_role() === 'owner') {
+      if (!function_exists('fi_updater_cache_read') && is_file(dirname(__DIR__) . '/updater.php')) {
+        require_once dirname(__DIR__) . '/updater.php';
+      }
+      if (function_exists('fi_updater_cache_read')) {
+        $uc = fi_updater_cache_read($root);
+        if (!empty($uc['has_update'])) $badges['settings'] = 1;
+      }
+    }
     return $badges;
   }
 }
@@ -203,7 +212,17 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "</head>\n<body class=\"fi-admin-body\">\n";
     echo "<div class=\"fi-shell\">\n";
     echo "  <div class=\"fi-sidebar-backdrop\" data-fi-sidebar-close></div>\n";
-    echo "  <aside class=\"fi-sidebar\" id=\"fiSidebar\" aria-label=\"منوی مدیریت\">\n";
+    $needUpdCheck = false;
+    if (function_exists('fi_admin_role') && fi_admin_role() === 'owner') {
+      if (!function_exists('fi_updater_cache_read') && is_file(dirname(__DIR__) . '/updater.php')) {
+        require_once dirname(__DIR__) . '/updater.php';
+      }
+      if (function_exists('fi_updater_cache_read')) {
+        $needUpdCheck = !empty(fi_updater_cache_read(FASTILIE_ROOT)['stale']);
+      }
+    }
+    $updAttr = $needUpdCheck ? ' data-fi-update-check="1"' : '';
+    echo "  <aside class=\"fi-sidebar\" id=\"fiSidebar\" aria-label=\"منوی مدیریت\"{$updAttr}>\n";
     echo "    <div class=\"fi-sidebar-brand\">\n";
     echo "      <a href=\"/admin/index.php\" class=\"fi-brand-link\">\n";
     echo "        <img src=\"{$e($assetBase)}/fastilie-logo.webp\" alt=\"Fastilie\" width=\"32\" height=\"32\" style=\"border-radius:8px;object-fit:contain\">\n";
@@ -231,30 +250,33 @@ if (!function_exists('fi_admin_shell_start')) {
         $badge = '';
         $bcnt = (int)($navBadges[$it['id']] ?? 0);
         if ($bcnt > 0) {
-          $bTone = ($it['id'] === 'shop' || $it['id'] === 'reviews') ? 'fi-nav-badge--warn' : 'fi-nav-badge--primary';
+          $bTone = ($it['id'] === 'shop' || $it['id'] === 'reviews' || $it['id'] === 'settings') ? 'fi-nav-badge--warn' : 'fi-nav-badge--primary';
           $bcntFa = str_replace(['0','1','2','3','4','5','6','7','8','9'], ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string)$bcnt); $badge = '<span class="fi-nav-badge ' . $bTone . '" data-fi-badge="' . $e($it['id']) . '">' . $bcntFa . '</span>';
         }
-        echo "        <a class=\"{$cls}\" href=\"{$e($it['href'])}\" title=\"{$e($it['label'])}\"><span class=\"fi-nav-ico\">" . (function_exists('fi_icon') ? fi_icon((string)$it['icon'], 17) : $e($it['icon'])) . "</span><span class=\"fi-nav-lbl\">{$e($it['label'])}</span>{$badge}</a>\n";
+        echo "        <a class=\"{$cls}\" href=\"{$e($it['href'])}\" data-fi-nav-id=\"{$e($it['id'])}\" title=\"{$e($it['label'])}\"><span class=\"fi-nav-ico\">" . (function_exists('fi_icon') ? fi_icon((string)$it['icon'], 17) : $e($it['icon'])) . "</span><span class=\"fi-nav-lbl\">{$e($it['label'])}</span>{$badge}</a>\n";
       }
       echo "      </div>\n";
     }
     echo "    </nav>\n";
-    $usrIco = function_exists('fi_icon') ? fi_icon('users', 16) : '';
-    $setIco = function_exists('fi_icon') ? fi_icon('settings', 15) : '';
+    $setIco = function_exists('fi_icon') ? fi_icon('shield', 15) : '';
     $extIco = function_exists('fi_icon') ? fi_icon('external-link', 15) : '';
     $outIco = function_exists('fi_icon') ? fi_icon('log-out', 15) : '';
-    $profileHref = (function_exists('fi_admin_role') && fi_admin_role() === 'owner') ? '/admin/system.php?tab=rbac' : '/admin/system.php';
+    $roleKey = function_exists('fi_admin_role') ? fi_admin_role() : 'owner';
+    $roleText = (defined('FASTILIE_ROLE_LABELS') && isset(FASTILIE_ROLE_LABELS[$roleKey])) ? (string)FASTILIE_ROLE_LABELS[$roleKey] : 'مدیر سایت';
+    $avatarChar = mb_strtoupper(mb_substr(trim($adminName) !== '' ? trim($adminName) : 'A', 0, 1));
+    $profileHref = ($roleKey === 'owner') ? '/admin/system.php?tab=security' : '/admin/settings.php';
     echo "    <div class=\"fi-sidebar-foot\">\n";
     echo "      <div class=\"fi-profile-wrap\">\n";
     echo "        <div class=\"fi-profile-menu\" id=\"fiProfileMenu\" hidden>\n";
-    echo "          <a href=\"{$profileHref}\" class=\"fi-profile-item\">{$setIco}<span>تنظیمات حساب و امنیت</span></a>\n";
-    echo "          <a href=\"/\" target=\"_blank\" rel=\"noopener\" class=\"fi-profile-item\">{$extIco}<span>مشاهده سایت</span></a>\n";
+    echo "          <div class=\"fi-profile-menu-hd\"><strong>{$e($adminName)}</strong><span>{$e($roleText)}</span></div>\n";
+    echo "          <a href=\"{$profileHref}\" class=\"fi-profile-item\">{$setIco}<span>امنیت و تنظیمات حساب</span></a>\n";
+    echo "          <div class=\"fi-profile-sep\" role=\"separator\"></div>\n";
     echo '          <form method="post" action="/admin/logout.php" class="fi-profile-logout"><input type="hidden" name="csrf" value="' . $e(fi_csrf()) . '"><button type="submit" class="fi-profile-item danger">' . $outIco . '<span>خروج از حساب</span></button></form>' . "\n";
     echo "        </div>\n";
-    echo "        <button type=\"button\" class=\"fi-profile-btn\" id=\"fiProfileBtn\" aria-haspopup=\"true\" aria-expanded=\"false\">\n";
-    echo "          <span class=\"fi-profile-ico\">{$usrIco}</span>\n";
-    echo "          <span class=\"fi-profile-name\">{$e($adminName)}</span>\n";
-    $chevIco = function_exists('fi_icon') ? fi_icon('chevron-up', 15) : ''; echo "          <span class=\"fi-profile-chev\" aria-hidden=\"true\">{$chevIco}</span>\n";
+    echo "        <button type=\"button\" class=\"fi-profile-btn\" id=\"fiProfileBtn\" aria-haspopup=\"true\" aria-expanded=\"false\" title=\"{$e($adminName)} — {$e($roleText)}\">\n";
+    echo "          <span class=\"fi-profile-ico fi-profile-avatar\" aria-hidden=\"true\">{$e($avatarChar)}</span>\n";
+    echo "          <span class=\"fi-profile-info\"><span class=\"fi-profile-name\">{$e($adminName)}</span><span class=\"fi-profile-role\">{$e($roleText)}</span></span>\n";
+    $chevIco = function_exists('fi_icon') ? fi_icon('chevron-up', 14) : ''; echo "          <span class=\"fi-profile-chev\" aria-hidden=\"true\">{$chevIco}</span>\n";
     echo "        </button>\n";
     echo "      </div>\n";
     echo "    </div>\n";

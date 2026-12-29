@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.0 sync: core.php, VERSION & release-manifest.json match 0.9.8.0',
-  FASTILIE_VERSION === '0.9.8.0'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.0'
-  && ($manJson['version'] ?? '') === '0.9.8.0'
+$assert('Version 0.9.8.1 sync: core.php, VERSION & release-manifest.json match 0.9.8.1',
+  FASTILIE_VERSION === '0.9.8.1'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.1'
+  && ($manJson['version'] ?? '') === '0.9.8.1'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -546,6 +546,46 @@ $assert('Updater direct releases/latest: parses JSON & redirect URL without api.
   && $ghJson['download_url'] === 'https://github.com/amirfarmani/Fastilie/releases/latest/download/Fastilie-latest.zip'
   && !empty($ghRedir['ok']) && $ghRedir['latest_version'] === '0.9.8.0'
   && empty($ghBad['ok'])
+);
+
+
+require_once $root . '/icons.php';
+$fallbackSvg = fi_icon('file-text', 16);
+$newIconNames = ['credit-card', 'truck', 'sparkles', 'layers', 'download'];
+$allDistinctIcons = true;
+foreach ($newIconNames as $nic) {
+  $svg = fi_icon($nic, 16);
+  if (!str_contains($svg, '<svg') || $svg === $fallbackSvg) {
+    $allDistinctIcons = false;
+  }
+}
+$assert('Offline icon pack: credit-card, truck, sparkles, layers & download render distinct SVGs (no fallback)',
+  $allDistinctIcons
+);
+
+
+// --- 0.9.8.1: Updater 12h Cache, TTL, Dynamic Version Compare & Clear ---
+$nowTest = 1767000000;
+fi_updater_cache_clear($root);
+$cEmpty = fi_updater_cache_read($root, $nowTest);
+$wOk = fi_updater_cache_write(['ok' => true, 'latest_version' => '0.9.9.0', 'html_url' => 'https://github.com/amirfarmani/Fastilie/releases/tag/v0.9.9.0'], $root, $nowTest);
+$cFresh = fi_updater_cache_read($root, $nowTest + 3600);
+$cExpired = fi_updater_cache_read($root, $nowTest + FASTILIE_UPDATER_CACHE_TTL + 1);
+$wSame = fi_updater_cache_write(['ok' => true, 'latest_version' => FASTILIE_VERSION], $root, $nowTest);
+$cNoUpd = fi_updater_cache_read($root, $nowTest + 60);
+$wErr = fi_updater_cache_write(['ok' => false, 'error' => 'network'], $root, $nowTest);
+$cErrFresh = fi_updater_cache_read($root, $nowTest + 600);
+$cErrStale = fi_updater_cache_read($root, $nowTest + FASTILIE_UPDATER_ERROR_TTL + 1);
+fi_updater_cache_clear($root);
+$cCleared = fi_updater_cache_read($root, $nowTest);
+$assert('Updater 12h cache: fresh hit, 12h expiry, same-version false, 1h error backoff & clean clear',
+  $cEmpty['stale'] === true && $cEmpty['has_update'] === false
+  && $wOk === true
+  && $cFresh['stale'] === false && $cFresh['has_update'] === true && $cFresh['latest_version'] === '0.9.9.0'
+  && $cExpired['stale'] === true
+  && $wSame === true && $cNoUpd['has_update'] === false && $cNoUpd['stale'] === false
+  && $wErr === true && $cErrFresh['stale'] === false && $cErrFresh['has_update'] === false && $cErrStale['stale'] === true
+  && $cCleared['stale'] === true && !is_file(fi_updater_cache_path($root))
 );
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";

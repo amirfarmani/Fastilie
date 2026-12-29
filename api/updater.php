@@ -13,7 +13,19 @@ if ($method === 'GET') {
   if (isset($_GET['repo']) && trim((string)$_GET['repo']) !== '' && !fi_updater_is_allowed_repo((string)$_GET['repo'])) {
     fi_json(['ok' => false, 'error' => 'disallowed_repo', 'message' => 'مخزن درخواستی مجاز نیست؛ فقط مخزن رسمی فستی‌لای مجاز است.'], 403);
   }
-  $res = fi_updater_check_github(fi_updater_allowed_repo());
+  if (($_GET['mode'] ?? '') === 'cached') {
+    $res = fi_updater_check_cached(FASTILIE_ROOT, false);
+    fi_json([
+      'ok' => !empty($res['ok']),
+      'cached' => !empty($res['cached']),
+      'current_version' => (string)($res['current_version'] ?? FASTILIE_VERSION),
+      'latest_version' => (string)($res['latest_version'] ?? ''),
+      'has_update' => !empty($res['has_update']),
+      'checked_at' => (int)($res['checked_at'] ?? 0),
+      'html_url' => (string)($res['html_url'] ?? ''),
+    ], 200);
+  }
+  $res = fi_updater_check_cached(FASTILIE_ROOT, true);
   $res['backups'] = fi_updater_list_backups(FASTILIE_ROOT);
   fi_json($res, !empty($res['ok']) ? 200 : 502);
 }

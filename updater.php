@@ -7,6 +7,8 @@ declare(strict_types=1);
  */
 
 const FASTILIE_GITHUB_REPO = 'amirfarmani/Fastilie';
+const FASTILIE_UPDATER_CACHE_TTL = 43200; // 12 hours
+const FASTILIE_UPDATER_ERROR_TTL = 3600;  // 1 hour backoff on network errors
 
 function fi_updater_allowed_repo(): string {
   if (defined('FASTILIE_ALLOWED_UPDATE_REPO') && is_string(FASTILIE_ALLOWED_UPDATE_REPO) && FASTILIE_ALLOWED_UPDATE_REPO !== '') {
@@ -73,7 +75,7 @@ function fi_updater_http_get(string $url, int $timeout = 25, string $accept = 'a
       CURLOPT_TIMEOUT => $timeout,
       CURLOPT_CONNECTTIMEOUT => 10,
       CURLOPT_SSL_VERIFYPEER => true,
-      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.0'),
+      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.1'),
       CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
     ]);
     $body = curl_exec($ch);
@@ -142,7 +144,7 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
   $parsed = fi_updater_parse_github_latest_release((string)($res['body'] ?? ''), (string)($res['final_url'] ?? ''), $allowedRepo);
   if (empty($parsed['ok'])) return $parsed;
 
-  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.0';
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.1';
   $tag = (string)$parsed['latest_version'];
   return [
     'ok' => true,
@@ -158,6 +160,95 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
     'sha256_url' => (string)$parsed['sha256_url'],
     'html_url' => (string)$parsed['html_url'],
   ];
+}
+
+
+function fi_updater_cache_path(string $root = FASTILIE_ROOT): string {
+  return rtrim($root, '/') . '/storage/updater-cache.json';
+}
+
+function fi_updater_cache_read(string $root = FASTILIE_ROOT, ?int $now = null): array {
+  $nowTs = $now ?? time();
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.1';
+  $empty = [
+    'ok' => false,
+    'cached' => false,
+    'stale' => true,
+    'checked_at' => 0,
+    'current_version' => $current,
+    'latest_version' => '',
+    'has_update' => false,
+    'release_name' => '',
+    'download_url' => '',
+    'html_url' => '',
+  ];
+  $p = fi_updater_cache_path($root);
+  if (!is_file($p)) return $empty;
+  $raw = json_decode((string)@file_get_contents($p), true);
+  if (!is_array($raw)) return $empty;
+
+  $checkedAt = (int)($raw['checked_at'] ?? 0);
+  $ok = !empty($raw['ok']);
+  $latest = trim((string)($raw['latest_version'] ?? ''));
+  $cachedCur = trim((string)($raw['current_version'] ?? ''));
+  $ttl = $ok ? FASTILIE_UPDATER_CACHE_TTL : FASTILIE_UPDATER_ERROR_TTL;
+  $age = $nowTs - $checkedAt;
+  $stale = ($checkedAt <= 0) || ($age < 0) || ($age >= $ttl) || ($cachedCur !== '' && $cachedCur !== $current);
+  $hasUpdate = $ok && $latest !== '' && version_compare($latest, $current, '>');
+
+  return [
+    'ok' => $ok,
+    'cached' => true,
+    'stale' => $stale,
+    'checked_at' => $checkedAt,
+    'current_version' => $current,
+    'latest_version' => $latest,
+    'has_update' => $hasUpdate,
+    'release_name' => (string)($raw['release_name'] ?? ''),
+    'download_url' => (string)($raw['download_url'] ?? ''),
+    'html_url' => (string)($raw['html_url'] ?? ''),
+  ];
+}
+
+function fi_updater_cache_write(array $res, string $root = FASTILIE_ROOT, ?int $now = null): bool {
+  $p = fi_updater_cache_path($root);
+  $dir = dirname($p);
+  if (!is_dir($dir)) @mkdir($dir, 0750, true);
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.1';
+  $ok = !empty($res['ok']);
+  $latest = $ok ? trim((string)($res['latest_version'] ?? '')) : '';
+  $payload = [
+    'ok' => $ok,
+    'checked_at' => $now ?? time(),
+    'current_version' => $current,
+    'latest_version' => $latest,
+    'has_update' => $ok && $latest !== '' && version_compare($latest, $current, '>'),
+    'release_name' => $ok ? (string)($res['release_name'] ?? '') : '',
+    'download_url' => $ok ? (string)($res['download_url'] ?? '') : '',
+    'html_url' => $ok ? (string)($res['html_url'] ?? '') : '',
+  ];
+  $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+  if ($json === false) return false;
+  return file_put_contents($p, $json, LOCK_EX) !== false;
+}
+
+function fi_updater_cache_clear(string $root = FASTILIE_ROOT): void {
+  $p = fi_updater_cache_path($root);
+  if (is_file($p)) @unlink($p);
+}
+
+function fi_updater_check_cached(string $root = FASTILIE_ROOT, bool $force = false): array {
+  if (!$force) {
+    $c = fi_updater_cache_read($root);
+    if (!$c['stale'] && $c['checked_at'] > 0) {
+      return $c;
+    }
+  }
+  $res = fi_updater_check_github(fi_updater_allowed_repo());
+  fi_updater_cache_write($res, $root);
+  $res['cached'] = false;
+  $res['checked_at'] = time();
+  return $res;
 }
 
 function fi_updater_is_core_path(string $rel): bool {
@@ -360,6 +451,7 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
       return ['ok' => false, 'error' => 'apply_failed_rolled_back', 'failed_file' => $failedRel, 'rolled_back' => $rbOk, 'message' => 'خطا در جایگزینی فایل ' . $failedRel . '؛ ' . ($rbOk ? 'نسخه قبلی به‌صورت خودکار بازگردانی شد.' : 'بازگردانی خودکار با خطا مواجه شد.')];
     }
 
+    fi_updater_cache_clear($root);
     clearstatcache(true);
     if (function_exists('opcache_reset')) @opcache_reset();
     $postNotes = [];

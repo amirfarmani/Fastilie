@@ -533,8 +533,32 @@
     });
   };
 
+  const initUpdateBadgeCheck = () => {
+    const sb = document.getElementById('fiSidebar');
+    if (!sb || sb.dataset.fiUpdateCheck !== '1') return;
+    const run = async () => {
+      try {
+        const res = await fetch('/api/updater.php?mode=cached', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const j = await res.json();
+        if (!j || !j.ok || !j.has_update) return;
+        const link = sb.querySelector('a[data-fi-nav-id="settings"]');
+        if (!link || link.querySelector('[data-fi-badge="settings"]')) return;
+        const b = document.createElement('span');
+        b.className = 'fi-nav-badge fi-nav-badge--warn';
+        b.dataset.fiBadge = 'settings';
+        b.title = 'نسخه جدید موجود است';
+        b.textContent = '۱';
+        link.appendChild(b);
+      } catch (_) {}
+    };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(() => run(), { timeout: 2500 });
+    else setTimeout(run, 1200);
+  };
+
   const init = () => {
     initSidebar();
+    initUpdateBadgeCheck();
     initDropdowns();
     initTabKeyboard();
     attachMediaPickers();

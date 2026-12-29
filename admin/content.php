@@ -52,52 +52,62 @@ if ($canContent || $canSite) {
   if (!$pages) $pages = [['url' => '/', 'title' => 'صفحه اصلی']];
 }
 
+$cleanPageTitle = static function (string $rawTitle, string $url): array {
+  $t = trim($rawTitle);
+  $isTemplate = ($t !== '' && (str_contains($t, '{{') || str_contains($t, '}}')));
+  if ($t === '' || $isTemplate) {
+    $fallback = $url === '/' ? 'صفحه اصلی' : trim($url, '/');
+    return ['title' => $fallback, 'is_template' => $isTemplate];
+  }
+  return ['title' => $t, 'is_template' => false];
+};
+
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 fi_admin_shell_start('محتوا و صفحات', 'content', [
-  'subtitle' => 'یک مرکز یکپارچه برای ویرایش صفحات، وبلاگ، مجموعه‌های ساختاریافته و کتابخانه رسانه',
+  'subtitle' => 'مدیریت صفحات سایت، وبلاگ، مجموعه‌ها، رسانه و بنرها',
   'topbar_actions' => $canContent ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : '',
 ]);
 ?>
-<main class="fi-page-wrap">
-  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:20px" aria-label="بخش‌های محتوا">
+<div class="fi-page-wrap">
+  <section class="fi-hub-grid" aria-label="بخش‌های محتوا">
     <?php if ($canBlog): ?>
-      <a class="fi-card" href="/modules/blog/admin.php" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <strong style="font-size:15px;display:flex;align-items:center;gap:8px"><?= fi_icon('pen-tool', 17) ?><span>وبلاگ و مقالات</span></strong>
+      <a class="fi-hub-tile" href="/modules/blog/admin.php">
+        <div class="fi-hub-tile-hd">
+          <strong class="fi-hub-tile-title"><?= fi_icon('pen-tool', 16) ?><span>وبلاگ و مقالات</span></strong>
           <span class="fi-badge fi-badge--neutral"><?= $blogCount ?> مقاله</span>
         </div>
-        <p style="margin:0;font-size:12.5px;color:var(--fi-muted);line-height:1.6">نوشتن، ویرایش و انتشار مقالات سایت با سئوی اختصاصی.</p>
+        <p class="fi-hub-tile-desc">نوشتن، ویرایش و انتشار مقالات سایت با سئوی اختصاصی.</p>
       </a>
     <?php endif; ?>
 
     <?php if ($canCols): ?>
-      <a class="fi-card" href="/modules/collections/admin.php" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <strong style="font-size:15px;display:flex;align-items:center;gap:8px"><?= fi_icon('layers', 17) ?><span>مجموعه‌ها (کیس‌استادی و…)</span></strong>
+      <a class="fi-hub-tile" href="/modules/collections/admin.php">
+        <div class="fi-hub-tile-hd">
+          <strong class="fi-hub-tile-title"><?= fi_icon('layers', 16) ?><span>مجموعه‌ها</span></strong>
           <span class="fi-badge fi-badge--neutral"><?= $colCount ?> مجموعه</span>
         </div>
-        <p style="margin:0;font-size:12.5px;color:var(--fi-muted);line-height:1.6">مدیریت کیس‌استادی‌ها، نمونه‌کارها، اعضای تیم و نظرات مشتریان.</p>
+        <p class="fi-hub-tile-desc">کیس‌استادی‌ها، نمونه‌کارها، اعضای تیم و نظرات مشتریان.</p>
       </a>
     <?php endif; ?>
 
     <?php if ($canMedia): ?>
-      <a class="fi-card" href="/modules/media/admin.php" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <strong style="font-size:15px;display:flex;align-items:center;gap:8px"><?= fi_icon('image', 17) ?><span>کتابخانه رسانه</span></strong>
+      <a class="fi-hub-tile" href="/modules/media/admin.php">
+        <div class="fi-hub-tile-hd">
+          <strong class="fi-hub-tile-title"><?= fi_icon('image', 16) ?><span>کتابخانه رسانه</span></strong>
           <span class="fi-badge fi-badge--neutral"><?= $mediaCount ?> فایل</span>
         </div>
-        <p style="margin:0;font-size:12.5px;color:var(--fi-muted);line-height:1.6">آپلود گروهی، تبدیل خودکار WebP و مدیریت تصاویر سایت.</p>
+        <p class="fi-hub-tile-desc">آپلود گروهی، تبدیل خودکار WebP و مدیریت تصاویر سایت.</p>
       </a>
     <?php endif; ?>
 
     <?php if ($canCamp): ?>
-      <a class="fi-card" href="/modules/campaigns/admin.php" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:space-between;gap:10px">
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <strong style="font-size:15px;display:flex;align-items:center;gap:8px"><?= fi_icon('megaphone', 17) ?><span>بنرها و کمپین‌ها</span></strong>
+      <a class="fi-hub-tile" href="/modules/campaigns/admin.php">
+        <div class="fi-hub-tile-hd">
+          <strong class="fi-hub-tile-title"><?= fi_icon('megaphone', 16) ?><span>بنرها و کمپین‌ها</span></strong>
           <span class="fi-badge fi-badge--neutral"><?= $campCount ?> مورد</span>
         </div>
-        <p style="margin:0;font-size:12.5px;color:var(--fi-muted);line-height:1.6">مدیریت اسلایدرها، نوارهای اطلاع‌رسانی و بنرهای تبلیغاتی.</p>
+        <p class="fi-hub-tile-desc">مدیریت اسلایدرها، نوارهای اطلاع‌رسانی و بنرهای تبلیغاتی.</p>
       </a>
     <?php endif; ?>
   </section>
@@ -119,21 +129,24 @@ fi_admin_shell_start('محتوا و صفحات', 'content', [
             <tr>
               <th>عنوان صفحه</th>
               <th>نشانی</th>
-              <th style="width:210px">عملیات</th>
+              <th class="fi-col-actions">عملیات</th>
             </tr>
           </thead>
           <tbody>
             <?php foreach ($pages as $pg):
               $u = (string)($pg['url'] ?? '/');
-              $t = trim((string)($pg['title'] ?? '')) ?: ($u === '/' ? 'صفحه اصلی' : trim($u, '/'));
+              $meta = $cleanPageTitle((string)($pg['title'] ?? ''), $u);
             ?>
               <tr>
-                <td><strong><?= $e($t) ?></strong></td>
-                <td dir="ltr" style="color:var(--fi-muted);font-size:12px"><?= $e($u) ?></td>
+                <td>
+                  <strong><?= $e($meta['title']) ?></strong>
+                  <?php if ($meta['is_template']): ?><span class="fi-badge fi-badge--neutral">قالب داینامیک</span><?php endif; ?>
+                </td>
+                <td dir="ltr" class="fi-page-url"><?= $e($u) ?></td>
                 <td>
                   <div class="fi-row-actions">
-                    <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php?url=<?= rawurlencode($u) ?>">ویرایش بصری</a>
-                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($u) ?>" target="_blank" rel="noopener">مشاهده ↗</a>
+                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/visual-editor.php?url=<?= rawurlencode($u) ?>">ویرایش بصری</a>
+                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($u) ?>" target="_blank" rel="noopener">مشاهده ↗</a>
                   </div>
                 </td>
               </tr>
@@ -143,5 +156,5 @@ fi_admin_shell_start('محتوا و صفحات', 'content', [
       </div>
     </section>
   <?php endif; ?>
-</main>
+</div>
 <?php fi_admin_shell_end(); ?>

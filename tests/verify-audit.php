@@ -133,8 +133,9 @@ $seoSrc = (string)@file_get_contents($root . '/admin/seo.php');
 $laySrc = (string)@file_get_contents($root . '/admin/layout.php');
 $hlthSrc = (string)@file_get_contents($root . '/admin/health.php');
 $sysSrc = (string)@file_get_contents($root . '/admin/system.php');
-$check('Phase 3 UX: dashboard quick-start checklist & jargon cleanup across admin pages',
-  str_contains($idxSrc, 'id="dashQuickStart"')
+$check('Phase 3 UX: unified dashboard setup checklist & jargon cleanup across admin pages',
+  !str_contains($idxSrc, 'id="dashQuickStart"')
+  && str_contains($idxSrc, 'fi_dashboard_render_setup_checklist(')
   && !str_contains($seoSrc, 'آدرس Canonical')
   && !str_contains($laySrc, '(Rollback)')
   && !str_contains($hlthSrc, 'تراکنش‌های اتمیک')
@@ -217,6 +218,23 @@ $check('Ghazi Refinements: audience uses fi_users_index_read, zero dead code in 
   && !str_contains($idxClean, '$quickPages')
   && str_contains($siteClean, 'href="/admin/settings.php"')
   && !str_contains($siteClean, 'توسعه ماژول PHP (پیشرفته)')
+);
+
+
+// 0.9.8.0 Unified Checklist & Version Sync across core.php, VERSION, and release-manifest.json
+$manData = json_decode((string)@file_get_contents($root . '/release-manifest.json'), true) ?: [];
+$chkViewSrc = (string)@file_get_contents($root . '/admin/views/setup-checklist.php');
+$check('0.9.8.0 Release Sync: VERSION, core.php & release-manifest.json all match',
+  $verFile !== '' && $verFile === $coreVer && ((string)($manData['version'] ?? '')) === $verFile,
+  "VERSION={$verFile}, core={$coreVer}, manifest=" . (string)($manData['version'] ?? '')
+);
+$check('0.9.8.0 Unified Checklist: zero #dashQuickStart/$qsSteps in index.php & unified steps in setup-checklist.php',
+  !str_contains($idxClean, 'id="dashQuickStart"')
+  && !str_contains($idxClean, '$qsSteps')
+  && str_contains($idxClean, 'fi_dashboard_render_setup_checklist(')
+  && str_contains($chkViewSrc, "'id' => 'brand_info'")
+  && str_contains($chkViewSrc, "'id' => 'blog_post'")
+  && str_contains($chkViewSrc, 'id="fiSetupChecklist"')
 );
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";

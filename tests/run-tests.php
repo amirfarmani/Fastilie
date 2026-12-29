@@ -475,5 +475,59 @@ $assert('Updater core paths: protects config/site.json & storage/* while allowin
   && fi_updater_is_core_path('modules/collections/collections-core.php')
 );
 
+
+// --- 0.9.8.0: Unified Dashboard Setup Checklist & Version Sync Tests ---
+require_once $root . '/admin/views/setup-checklist.php';
+$chkRoot = $tmpRoot . '/chk_test';
+@mkdir($chkRoot . '/config', 0775, true);
+@mkdir($chkRoot . '/storage/modules/blog', 0775, true);
+file_put_contents($chkRoot . '/config/site.json', json_encode(['brand' => ['name' => 'Fastilie']]));
+file_put_contents($chkRoot . '/storage/modules/blog/data.json', json_encode(['posts' => [['id' => 'p1', 'status' => 'draft', 'title' => 'پیش‌نویس']]]));
+
+$prevSess = $_SESSION ?? [];
+$_SESSION = [];
+$chkAnon = fi_dashboard_setup_checklist($chkRoot);
+$assert('Unified checklist RBAC negative: unauthenticated session sees 0 checklist items',
+  ($chkAnon['total'] ?? -1) === 0
+);
+
+$_SESSION = ['fi_admin' => true, 'fi_admin_role' => 'owner', 'fi_admin_username' => 'owner'];
+$chkFresh = fi_dashboard_setup_checklist($chkRoot);
+$chkMap = [];
+foreach ($chkFresh['items'] as $ci) { $chkMap[$ci['id']] = $ci; }
+$assert('Unified checklist fresh: default brand, missing home & draft-only blog are incomplete',
+  isset($chkMap['brand_info'], $chkMap['site_home'], $chkMap['blog_post'], $chkMap['seo'])
+  && empty($chkMap['brand_info']['done'])
+  && empty($chkMap['site_home']['done'])
+  && empty($chkMap['blog_post']['done'])
+  && empty($chkFresh['all_done'])
+);
+
+file_put_contents($chkRoot . '/config/site.json', json_encode(['brand' => ['name' => 'ProducTito']]));
+fi_config(true, $chkRoot);
+file_put_contents($chkRoot . '/index.html', '<!doctype html><html><head><title>Home</title></head><body>' . str_repeat('<p>Content</p>', 25) . '</body></html>');
+file_put_contents($chkRoot . '/storage/modules/blog/data.json', json_encode(['posts' => [['id' => 'p1', 'status' => 'published', 'title' => 'مقاله اول']]]));
+$chkAfter = fi_dashboard_setup_checklist($chkRoot);
+$chkMap2 = [];
+foreach ($chkAfter['items'] as $ci) { $chkMap2[$ci['id']] = $ci; }
+$assert('Unified checklist progress: brand, homepage & published blog post flip to done',
+  !empty($chkMap2['brand_info']['done'])
+  && !empty($chkMap2['site_home']['done'])
+  && !empty($chkMap2['blog_post']['done'])
+  && $chkAfter['done'] > $chkFresh['done']
+);
+$_SESSION = $prevSess;
+$assert('Unified checklist param helper: appends &from=checklist cleanly and is idempotent',
+  fi_checklist_append_param('/admin/site.php') === '/admin/site.php?from=checklist'
+  && fi_checklist_append_param('/admin/site.php?tab=upload') === '/admin/site.php?tab=upload&from=checklist'
+  && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
+);
+$manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
+$assert('Version 0.9.8.0 sync: core.php, VERSION & release-manifest.json match 0.9.8.0',
+  FASTILIE_VERSION === '0.9.8.0'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.0'
+  && ($manJson['version'] ?? '') === '0.9.8.0'
+);
+
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

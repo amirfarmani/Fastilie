@@ -37,10 +37,10 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
   <div id="colNotice" class="fi-notice fi-mb-12" role="status" aria-live="polite"></div>
 
   <?php if (!$schemas): ?>
-    <section class="fi-card">
-      <div class="fi-empty">
-        <b>هنوز هیچ مجموعه‌ای ایجاد نشده است</b>
-        <p>به جای ابزارهای سنگین و پیچیده، یکی از الگوهای آماده زیر را با یک کلیک فعال کنید تا بلافاصله صفحه لیست، صفحه جزئیات و فرم ثبت آن آماده شود.</p>
+    <div class="fi-page--hub fi-stack-md">
+      <div class="fi-set-group-hd">
+        <h2 class="fi-set-group-title">شروع سریع با الگوهای آماده</h2>
+        <span class="fi-set-group-sub">با یک کلیک صفحه لیست، جزئیات و فرم ثبت ساخته می‌شود</span>
       </div>
       <?php if ($canSchema): ?>
         <div class="fi-preset-grid">
@@ -60,7 +60,7 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
           <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="openSchemaFromEmptyBtn">ساخت مجموعه سفارشی</button>
         </div>
       <?php endif; ?>
-    </section>
+    </div>
   <?php else: ?>
     <div class="fi-subbar">
       <div class="fi-flex-sm fi-flex-wrap" role="tablist">

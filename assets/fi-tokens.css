@@ -29,21 +29,21 @@
   --fi-primary-ring: rgba(101, 72, 220, .16);
 
   /* --- Neutral Surfaces & Borders --- */
-  --fi-bg: #f6f7fb;
+  --fi-bg: #eef0f4;
   --fi-surface: #ffffff;
-  --fi-surface-alt: #fafbfe;
+  --fi-surface-alt: #f5f6f9;
   --fi-input-bg: #ffffff;
-  --fi-code-bg: #f3f4fa;
-  --fi-zebra: #f8f9fd;
-  --fi-hover: #f3f1ff;
-  --fi-border: #e6e8f2;
-  --fi-border-strong: #d4d8e8;
+  --fi-code-bg: #eef0f5;
+  --fi-zebra: #f7f8fb;
+  --fi-hover: #f4f2ff;
+  --fi-border: #d0d5dd;
+  --fi-border-strong: #b4bcc8;
   --fi-overlay: rgba(15, 18, 32, .52);
 
   /* --- Text Hierarchy --- */
-  --fi-text: #1d2033;
-  --fi-text-secondary: #43485e;
-  --fi-muted: #6c7086;
+  --fi-text: #111827;
+  --fi-text-secondary: #374151;
+  --fi-muted: #5b6474;
 
   /* --- Semantic: Success --- */
   --fi-ok-bg: #ecfdf3;
@@ -71,9 +71,9 @@
   --fi-info-bd: #bfdbfe;
 
   /* --- Semantic: Neutral --- */
-  --fi-neutral-bg: #f3f4f8;
-  --fi-neutral-fg: #4b5066;
-  --fi-neutral-bd: #e2e5ef;
+  --fi-neutral-bg: #eceef3;
+  --fi-neutral-fg: #374151;
+  --fi-neutral-bd: #cfd5e0;
 
   /* --- Toast & Tooltip Surfaces --- */
   --fi-toast-bg: #181a28;
@@ -126,8 +126,8 @@
   --fi-radius: var(--fi-radius-md);
 
   /* --- Controlled Matte Shadows --- */
-  --fi-shadow-xs: 0 1px 2px rgba(24, 28, 50, .04);
-  --fi-shadow-sm: 0 1px 3px rgba(24, 28, 50, .06);
+  --fi-shadow-xs: 0 1px 2px rgba(16, 24, 40, .06);
+  --fi-shadow-sm: 0 1px 3px rgba(16, 24, 40, .08), 0 1px 2px rgba(16, 24, 40, .04);
   --fi-shadow-md: 0 10px 28px rgba(17, 24, 39, .12);
   --fi-shadow-lg: 0 18px 44px rgba(17, 24, 39, .18);
   --fi-shadow: var(--fi-shadow-sm);
@@ -167,7 +167,7 @@
   --fi-zebra: #1b1f2f;
   --fi-hover: #242942;
   --fi-border: #2a3045;
-  --fi-border-strong: #3a4260;
+  --fi-border-strong: #3e4766;
   --fi-overlay: rgba(5, 7, 14, .72);
 
   --fi-text: #edf0f8;

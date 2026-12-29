@@ -343,7 +343,7 @@ $check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero n
   && !str_contains($rbacSrc, '(Admin)')
   && !str_contains($laySrc2, 'fiProfileMenu')
   && str_contains($laySrc2, 'fi-logout-btn')
-  && str_contains($admCss, 'max-width: 1400px')
+  && str_contains($admCss, 'max-width: 1180px')
   && str_contains($fiUiCss, '.fi-toggle-row')
   && str_contains($widJs, 'fmtAccept')
   && str_contains($cntPg, '/admin/ai-sync.php')
@@ -352,6 +352,21 @@ $check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero n
   && !str_contains($shopPayPg, 'style='),
   'nestedMain=[' . implode(',', $nestedMainFiles) . '] missingIcons=[' . implode(',', $allMissingIcons) . ']'
 );
+
+
+// 0.9.8.3 Fastilie UI v3 Gate (High-Contrast Light Tokens, Width Tiers, Compact Tabs, Focused Shop Settings)
+$tokensCss = (string) @file_get_contents($root . '/assets/fi-tokens.css');
+$fiUiCss = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$contentPhp = (string) @file_get_contents($root . '/admin/content.php');
+$shopAdminPhp = (string) @file_get_contents($root . '/modules/shop/admin.php');
+$v3Ok = str_contains($tokensCss, '--fi-bg: #eef0f4;')
+  && str_contains($tokensCss, '--fi-border: #d0d5dd;')
+  && str_contains($fiUiCss, '.fi-page--narrow')
+  && str_contains($fiUiCss, 'width: fit-content;')
+  && str_contains($fiUiCss, '.fi-set-grid {')
+  && str_contains($contentPhp, 'fi-set-grid')
+  && str_contains($shopAdminPhp, "tab=settings");
+$check('0.9.8.3 Fastilie UI v3 Gate: high-contrast light tokens, width tiers, compact tabs, 2-col content hub & focused shop settings', $v3Ok);
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

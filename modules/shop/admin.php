@@ -20,7 +20,7 @@ $oPerPage = 25;
 
 $canOrders = fi_admin_can('orders');
 $allowedTabs = $canOrders
-  ? ['products', 'categories', 'coupons', 'shipping', 'orders', 'payments', 'storefront']
+  ? ['products', 'categories', 'coupons', 'shipping', 'orders', 'payments', 'storefront', 'settings']
   : ['products', 'categories', 'coupons', 'shipping', 'storefront'];
 $reqTab = trim((string)($_GET['tab'] ?? ''));
 if ($reqTab === '' && ($oq !== '' || $ostatus !== '' || isset($_GET['opage']))) {
@@ -65,21 +65,59 @@ fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
     </section>
   <?php else: ?>
     <?php $isSetupTab = in_array($activeTab, ['coupons', 'shipping', 'payments', 'storefront'], true); ?>
-    <?php if ($isSetupTab): ?>
-      <div class="fi-subbar">
-        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php#shop-settings">→ بازگشت به تنظیمات فروشگاه</a>
-        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/admin.php?tab=products">رفتن به محصولات و سفارش‌ها</a>
+    <?php if ($activeTab === 'settings'): ?>
+      <div class="fi-page--narrow fi-stack-md">
+        <div class="fi-subbar">
+          <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=products">→ بازگشت به محصولات و سفارش‌ها</a>
+          <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/settings.php">همه تنظیمات سایت</a>
+        </div>
+        <section class="fi-set-group" aria-label="تنظیمات فروشگاه">
+          <div class="fi-set-group-hd">
+            <h2 class="fi-set-group-title">تنظیمات فروشگاه</h2>
+            <span class="fi-set-group-sub">پرداخت، ارسال، تخفیف و ظاهر ویترین</span>
+          </div>
+          <div class="fi-set-list">
+            <?php if ($canOrders): ?>
+              <a class="fi-set-row" href="/modules/shop/admin.php?tab=payments">
+                <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('credit-card', 16) ?></span>
+                <span class="fi-set-meta"><strong>درگاه پرداخت و مالیات</strong><span>اتصال زرین‌پال، زیبال، کارت‌به‌کارت، مالیات و مشخصات فاکتور</span></span>
+                <span class="fi-set-trail"><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+              </a>
+            <?php endif; ?>
+            <a class="fi-set-row" href="/modules/shop/admin.php?tab=shipping">
+              <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('truck', 16) ?></span>
+              <span class="fi-set-meta"><strong>روش‌های ارسال</strong><span>تعرفه پست، پیک شهری و شرط ارسال رایگان</span></span>
+              <span class="fi-set-trail"><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+            </a>
+            <a class="fi-set-row" href="/modules/shop/admin.php?tab=coupons">
+              <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('tag', 16) ?></span>
+              <span class="fi-set-meta"><strong>کدهای تخفیف</strong><span>ساخت کوپن درصدی یا مبلغی با سقف و تاریخ انقضا</span></span>
+              <span class="fi-set-trail"><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+            </a>
+            <a class="fi-set-row" href="/modules/shop/admin.php?tab=storefront">
+              <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('shopping-bag', 16) ?></span>
+              <span class="fi-set-meta"><strong>ویترین و قالب فروشگاه</strong><span>چیدمان صفحه فروشگاه و اتصال به قالب اصلی سایت</span></span>
+              <span class="fi-set-trail"><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+            </a>
+          </div>
+        </section>
       </div>
+    <?php elseif ($isSetupTab): ?>
+      <div class="fi-page--narrow">
+        <div class="fi-subbar">
+          <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=settings">→ بازگشت به تنظیمات فروشگاه</a>
+          <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/admin.php?tab=products">محصولات و سفارش‌ها</a>
+        </div>
     <?php else: ?>
       <div class="fi-subbar">
-        <div class="sh-tabs" role="tablist">
+        <div class="sh-tabs fi-tabs" role="tablist">
           <?php if ($canOrders): ?>
-            <button type="button" class="sh-tab<?= $activeTab === 'orders' ? ' active' : '' ?>" data-tab="orders"><?= fi_icon('activity', 15) ?><span>سفارش‌ها (<?= $ordTotal ?>)</span></button>
+            <button type="button" class="sh-tab fi-tab<?= $activeTab === 'orders' ? ' active' : '' ?>" data-tab="orders"><?= fi_icon('activity', 15) ?><span>سفارش‌ها (<?= $ordTotal ?>)</span></button>
           <?php endif; ?>
-          <button type="button" class="sh-tab<?= $activeTab === 'products' ? ' active' : '' ?>" data-tab="products"><?= fi_icon('shopping-bag', 15) ?><span>محصولات (<?= $prodTotal ?>)</span></button>
-          <button type="button" class="sh-tab<?= $activeTab === 'categories' ? ' active' : '' ?>" data-tab="categories"><?= fi_icon('folder', 15) ?><span>دسته‌بندی‌ها (<?= count($categories) ?>)</span></button>
+          <button type="button" class="sh-tab fi-tab<?= $activeTab === 'products' ? ' active' : '' ?>" data-tab="products"><?= fi_icon('shopping-bag', 15) ?><span>محصولات (<?= $prodTotal ?>)</span></button>
+          <button type="button" class="sh-tab fi-tab<?= $activeTab === 'categories' ? ' active' : '' ?>" data-tab="categories"><?= fi_icon('folder', 15) ?><span>دسته‌بندی‌ها (<?= count($categories) ?>)</span></button>
         </div>
-        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php#shop-settings"><?= fi_icon('settings', 14) ?><span>تنظیمات فروشگاه</span></a>
+        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=settings"><?= fi_icon('settings', 14) ?><span>تنظیمات فروشگاه</span></a>
       </div>
     <?php endif; ?>
 
@@ -94,6 +132,7 @@ fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
       }
       require __DIR__ . '/views/storefront.php';
     ?>
+    <?php if ($isSetupTab): ?></div><?php endif; ?>
   <?php endif; ?>
 </div>
 <?php fi_admin_shell_end(['/assets/shop-gallery.js?v=' . rawurlencode(FASTILIE_VERSION), '/assets/shop-admin.js?v=' . rawurlencode(FASTILIE_VERSION), '/assets/shop-admin-ops.js?v=' . rawurlencode(FASTILIE_VERSION)]); ?>

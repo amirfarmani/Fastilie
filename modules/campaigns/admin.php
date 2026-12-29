@@ -33,7 +33,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   'subtitle' => 'مدیریت نوار اطلاع‌رسانی، پاپ‌آپ، اسلایدر و بنرهای فروشگاهی با زمان‌بندی شمسی و آمار کلیک',
 ]);
 ?>
-<div class="fi-page-wrap">
+<div class="fi-page-wrap fi-page--narrow">
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div class="fi-tabs" id="cmTabBar" role="tablist">

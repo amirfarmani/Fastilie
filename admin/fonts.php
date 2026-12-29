@@ -13,7 +13,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
   'subtitle' => 'تغییر فونت پنل مدیریت و صفحات سایت با پشتیبانی از آپلود فونت اختصاصی (WOFF2 / WOFF / TTF)',
 ]);
 ?>
-<div class="fi-page-wrap">
+<div class="fi-page-wrap fi-page--narrow">
   <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('fonts', false); ?>
   <div id="fontNotice" class="fi-notice" role="status" aria-live="polite"></div>
 

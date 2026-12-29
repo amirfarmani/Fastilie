@@ -2,7 +2,7 @@
 
 ## Version Status
 
-- Current release version: `0.9.8.2`
+- Current release version: `0.9.8.3`
 - Version source of truth: `VERSION`, `core.php` (`FASTILIE_VERSION`), and `release-manifest.json` (`version`) are always kept in sync.
 - Package model: `single-unified-github-release` — every release ships as one unified archive without separate `hotfix` / `complete` packages.
 

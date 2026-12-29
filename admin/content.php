@@ -70,50 +70,61 @@ fi_admin_shell_start('محتوا و صفحات', 'content', [
   'topbar_actions' => $canContent ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : '',
 ]);
 ?>
-<div class="fi-page-wrap fi-stack-md">
-  <section class="fi-set-group" aria-label="بخش‌های محتوا">
-    <div class="fi-set-group-hd">
-      <h2 class="fi-set-group-title">بخش‌های محتوا و ابزارهای نگارش</h2>
-      <span class="fi-set-group-sub">وبلاگ، مجموعه‌ها، رسانه و هوش مصنوعی</span>
-    </div>
-    <div class="fi-set-list">
-      <?php if ($canBlog): ?>
-        <a class="fi-set-row" href="/modules/blog/admin.php">
-          <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('pen-tool', 16) ?></span>
-          <span class="fi-set-meta"><strong>وبلاگ و مقالات</strong><span>نوشتن، ویرایش و انتشار مقالات سایت با سئوی اختصاصی</span></span>
-          <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $blogCount ?> مقاله</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-        </a>
-      <?php endif; ?>
-      <?php if ($canCols): ?>
-        <a class="fi-set-row" href="/modules/collections/admin.php">
-          <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('layers', 16) ?></span>
-          <span class="fi-set-meta"><strong>مجموعه‌ها</strong><span>کیس‌استادی‌ها، نمونه‌کارها، اعضای تیم و نظرات مشتریان</span></span>
-          <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $colCount ?> مجموعه</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-        </a>
-      <?php endif; ?>
-      <?php if ($canMedia): ?>
-        <a class="fi-set-row" href="/modules/media/admin.php">
-          <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('image', 16) ?></span>
-          <span class="fi-set-meta"><strong>کتابخانه رسانه</strong><span>آپلود گروهی، تبدیل خودکار WebP و مدیریت تصاویر سایت</span></span>
-          <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $mediaCount ?> فایل</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-        </a>
-      <?php endif; ?>
-      <?php if ($canCamp): ?>
-        <a class="fi-set-row" href="/modules/campaigns/admin.php">
-          <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('megaphone', 16) ?></span>
-          <span class="fi-set-meta"><strong>بنرها و کمپین‌ها</strong><span>مدیریت اسلایدرها، نوارهای اطلاع‌رسانی و بنرهای تبلیغاتی</span></span>
-          <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $campCount ?> مورد</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-        </a>
-      <?php endif; ?>
-      <?php if ($canContent || $canShop): ?>
-        <a class="fi-set-row" href="/admin/ai-sync.php">
-          <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('sparkles', 16) ?></span>
-          <span class="fi-set-meta"><strong>همگام‌سازی محتوا با هوش مصنوعی</strong><span>دریافت بسته محتوای سایت یا فروشگاه، ویرایش با AI و بازگشت امن با بکاپ</span></span>
-          <span class="fi-set-trail"><span class="fi-badge fi-badge--ok">هوش مصنوعی</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-        </a>
-      <?php endif; ?>
-    </div>
-  </section>
+<div class="fi-page-wrap fi-page--hub fi-stack-md">
+  <div class="fi-set-grid">
+    <section class="fi-set-group" aria-label="انتشار و رسانه">
+      <div class="fi-set-group-hd">
+        <h2 class="fi-set-group-title">انتشار و رسانه</h2>
+        <span class="fi-set-group-sub">مقالات، مجموعه‌ها و تصاویر</span>
+      </div>
+      <div class="fi-set-list">
+        <?php if ($canBlog): ?>
+          <a class="fi-set-row" href="/modules/blog/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('pen-tool', 16) ?></span>
+            <span class="fi-set-meta"><strong>وبلاگ و مقالات</strong><span>نوشتن، ویرایش و انتشار مقالات سایت با سئوی اختصاصی</span></span>
+            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $blogCount ?> مقاله</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+          </a>
+        <?php endif; ?>
+        <?php if ($canCols): ?>
+          <a class="fi-set-row" href="/modules/collections/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('layers', 16) ?></span>
+            <span class="fi-set-meta"><strong>مجموعه‌ها</strong><span>کیس‌استادی‌ها، نمونه‌کارها، اعضای تیم و نظرات مشتریان</span></span>
+            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $colCount ?> مجموعه</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+          </a>
+        <?php endif; ?>
+        <?php if ($canMedia): ?>
+          <a class="fi-set-row" href="/modules/media/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('image', 16) ?></span>
+            <span class="fi-set-meta"><strong>کتابخانه رسانه</strong><span>آپلود گروهی، تبدیل خودکار WebP و مدیریت تصاویر سایت</span></span>
+            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $mediaCount ?> فایل</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+          </a>
+        <?php endif; ?>
+      </div>
+    </section>
+
+    <section class="fi-set-group" aria-label="بازاریابی و هوش مصنوعی">
+      <div class="fi-set-group-hd">
+        <h2 class="fi-set-group-title">بازاریابی و هوش مصنوعی</h2>
+        <span class="fi-set-group-sub">کمپین‌ها و ویرایش هوشمند</span>
+      </div>
+      <div class="fi-set-list">
+        <?php if ($canCamp): ?>
+          <a class="fi-set-row" href="/modules/campaigns/admin.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('megaphone', 16) ?></span>
+            <span class="fi-set-meta"><strong>بنرها و کمپین‌ها</strong><span>مدیریت اسلایدرها، نوارهای اطلاع‌رسانی و بنرهای تبلیغاتی</span></span>
+            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $campCount ?> مورد</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+          </a>
+        <?php endif; ?>
+        <?php if ($canContent || $canShop): ?>
+          <a class="fi-set-row" href="/admin/ai-sync.php">
+            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('sparkles', 16) ?></span>
+            <span class="fi-set-meta"><strong>همگام‌سازی محتوا با هوش مصنوعی</strong><span>دریافت بسته محتوای سایت یا فروشگاه، ویرایش با AI و بازگشت امن با بکاپ</span></span>
+            <span class="fi-set-trail"><span class="fi-badge fi-badge--ok">هوش مصنوعی</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
+          </a>
+        <?php endif; ?>
+      </div>
+    </section>
+  </div>
 
   <?php if ($pages): ?>
     <section class="fi-set-group" aria-label="صفحات سایت">

@@ -37,7 +37,7 @@ fi_admin_shell_start('مخاطبان و پیام‌ها', 'audience', [
   'subtitle' => 'صندوق یکپارچه پیام‌های فرم‌ها، دیدگاه‌های کاربران و لیست مشتریان سایت',
 ]);
 ?>
-<div class="fi-page-wrap">
+<div class="fi-page-wrap fi-page--narrow">
   <div class="fi-settings-single">
     <section class="fi-set-group" aria-label="مدیریت مخاطبان">
       <div class="fi-set-group-hd">

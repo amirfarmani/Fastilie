@@ -75,7 +75,7 @@ function fi_updater_http_get(string $url, int $timeout = 25, string $accept = 'a
       CURLOPT_TIMEOUT => $timeout,
       CURLOPT_CONNECTTIMEOUT => 10,
       CURLOPT_SSL_VERIFYPEER => true,
-      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.2'),
+      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.3'),
       CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
     ]);
     $body = curl_exec($ch);
@@ -144,7 +144,7 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
   $parsed = fi_updater_parse_github_latest_release((string)($res['body'] ?? ''), (string)($res['final_url'] ?? ''), $allowedRepo);
   if (empty($parsed['ok'])) return $parsed;
 
-  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.2';
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.3';
   $tag = (string)$parsed['latest_version'];
   return [
     'ok' => true,
@@ -169,7 +169,7 @@ function fi_updater_cache_path(string $root = FASTILIE_ROOT): string {
 
 function fi_updater_cache_read(string $root = FASTILIE_ROOT, ?int $now = null): array {
   $nowTs = $now ?? time();
-  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.2';
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.3';
   $empty = [
     'ok' => false,
     'cached' => false,
@@ -214,7 +214,7 @@ function fi_updater_cache_write(array $res, string $root = FASTILIE_ROOT, ?int $
   $p = fi_updater_cache_path($root);
   $dir = dirname($p);
   if (!is_dir($dir)) @mkdir($dir, 0750, true);
-  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.2';
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.3';
   $ok = !empty($res['ok']);
   $latest = $ok ? trim((string)($res['latest_version'] ?? '')) : '';
   $payload = [

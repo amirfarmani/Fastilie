@@ -270,8 +270,8 @@ body.fi-admin-body {
 }
 
 .fi-content {
-  padding: 22px 24px 40px;
-  max-width: 1400px;
+  padding: 24px 28px 48px;
+  max-width: 1180px;
   width: 100%;
   box-sizing: border-box;
   margin-inline: auto;
@@ -530,4 +530,12 @@ body.fi-admin-body {
   [data-sidebar="collapsed"] .fi-sidebar-user { flex-direction: column; gap: 6px; padding: 2px 0; }
   [data-sidebar="collapsed"] .fi-sidebar-user-main { justify-content: center; }
   [data-sidebar="collapsed"] .fi-sidebar-user-main .fi-profile-info { display: none; }
+}
+
+/* Mobile Topbar Clean Single-Row Guard (v3) */
+@media (max-width: 640px) {
+  .fi-topbar { height: auto; min-height: 56px; padding: 8px 12px; gap: 8px; }
+  .fi-topbar-actions { flex-wrap: nowrap; gap: 6px; }
+  .fi-topbar-actions .fi-btn--primary span { display: none; }
+  .fi-topbar-actions .fi-btn--primary { padding: 8px 10px; }
 }

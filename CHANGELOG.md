@@ -223,6 +223,11 @@
 
 # Changelog
 
+## 0.9.8.3 (2026-12-29)
+- **Fastilie UI v3 (High-Contrast Light/Dark Tokens & Hard Width Tiers):** Upgraded Light-mode canvas (`#eef0f4`), crisp hairline borders (`#d0d5dd`), strong interactive control borders (`#b4bcc8`), and unified Light+Dark styling with RTL chevron across all `<input>`, `<select>`, and `<textarea>` elements.
+- **Eliminated Stretch Syndrome & Nested Cards:** Introduced `.fi-page--narrow` (`840px`), `.fi-page--hub` (`1120px`), and `.fi-page--wide` (`1180px`); converted `admin/content.php` to a balanced 2-column `.fi-set-grid` matching `admin/settings.php`; converted `.fi-tabs` to a compact segmented control (`width: fit-content`); removed outer card nesting in `modules/collections/admin.php` and nested dashed empty-state borders inside cards; fixed mobile topbar wrapping (`<= 640px`).
+- **Focused Shop Settings Hub:** Clicking «تنظیمات فروشگاه» inside Shop now opens a dedicated focused `/modules/shop/admin.php?tab=settings` hub (4 shop settings cards) instead of jumping out to general site settings.
+
 ## [0.9.2.06] - 2026-12-20 (فاز ۴ نهایی ممیزی: ریفکتور فرانت‌اند و راستی‌آزمایی مستقل)
 - **تفکیک `assets/shop.js` به زیر ۵۰۰ خط**: انتقال منطق تسویه‌حساب و پیگیری سفارش به `assets/shop-checkout.js` با بارگذاری خودکار و ثبت در فهرست فایل‌های محافظت‌شده `site-manager.php`.
 - **پاک‌سازی دفاعی DOM در `assets/client.js`**: جایگزینی `el.innerHTML = html` با پاک‌سازی مبتنی بر `DOMParser` برای حذف `<script>`، `<iframe>`، رویدادهای `on*` و لینک‌های `javascript:` پیش از تزریق Partialها.

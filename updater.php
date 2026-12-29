@@ -34,16 +34,33 @@ function fi_updater_extract_htaccess_redirects(string $htaccess): string {
   return '';
 }
 
-function fi_updater_merge_htaccess(string $newHtaccess, string $oldRedirectsBlock): string {
-  if ($oldRedirectsBlock === '') return $newHtaccess;
-  $cleaned = (string)preg_replace('/\r?\n?# BEGIN FASTILIE REDIRECTS.*?# END FASTILIE REDIRECTS\r?\n?/s', "\n", $newHtaccess);
-  return rtrim($cleaned) . "\n\n" . trim($oldRedirectsBlock) . "\n";
+function fi_updater_extract_htaccess_php_handler(string $htaccess): string {
+  if (preg_match('/# php -- BEGIN cPanel-generated handler.*?# php -- END cPanel-generated handler[^\r\n]*/s', $htaccess, $m)) {
+    return trim($m[0]);
+  }
+  if (preg_match('/<IfModule\s+mime_module>.*?AddHandler\s+application\/x-httpd-[^\r\n]*php[^\r\n]*.*?<\/IfModule>/is', $htaccess, $m)) {
+    return trim($m[0]);
+  }
+  return '';
 }
 
-function fi_updater_http_get(string $url, int $timeout = 25): array {
+function fi_updater_merge_htaccess(string $newHtaccess, string $oldRedirectsBlock, string $oldPhpHandlerBlock = ''): string {
+  $out = $newHtaccess;
+  if ($oldRedirectsBlock !== '') {
+    $out = (string)preg_replace('/\r?\n?# BEGIN FASTILIE REDIRECTS.*?# END FASTILIE REDIRECTS\r?\n?/s', "\n", $out);
+    $out = rtrim($out) . "\n\n" . trim($oldRedirectsBlock) . "\n";
+  }
+  if ($oldPhpHandlerBlock !== '') {
+    $out = (string)preg_replace('/\r?\n?# php -- BEGIN cPanel-generated handler.*?# php -- END cPanel-generated handler[^\r\n]*\r?\n?/s', "\n", $out);
+    $out = rtrim($out) . "\n\n" . trim($oldPhpHandlerBlock) . "\n";
+  }
+  return $out;
+}
+
+function fi_updater_http_get(string $url, int $timeout = 25, string $accept = 'application/json'): array {
   $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
   $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?? ''));
-  $allowed = ['api.github.com', 'github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
+  $allowed = ['github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com'];
   if ($scheme !== 'https' || !in_array($host, $allowed, true)) {
     return ['ok' => false, 'error' => 'disallowed_host', 'message' => 'نشانی دانلود مجاز نیست (فقط GitHub HTTPS مجاز است).'];
   }
@@ -52,30 +69,65 @@ function fi_updater_http_get(string $url, int $timeout = 25): array {
     curl_setopt_array($ch, [
       CURLOPT_RETURNTRANSFER => true,
       CURLOPT_FOLLOWLOCATION => true,
-      CURLOPT_MAXREDIRS => 4,
+      CURLOPT_MAXREDIRS => 5,
       CURLOPT_TIMEOUT => $timeout,
       CURLOPT_CONNECTTIMEOUT => 10,
       CURLOPT_SSL_VERIFYPEER => true,
-      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.6.2'),
-      CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
+      CURLOPT_USERAGENT => 'Fastilie-Updater/' . (defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.0'),
+      CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
     ]);
     $body = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $finalUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
     $err = curl_error($ch);
     curl_close($ch);
     if ($body === false || $code < 200 || $code >= 300) {
       return ['ok' => false, 'error' => 'http_failed', 'message' => 'ارتباط با GitHub برقرار نشد (' . ($err ?: ('HTTP ' . $code)) . '). می‌توانید بسته ZIP را دستی آپلود کنید.'];
     }
-    return ['ok' => true, 'status' => $code, 'body' => (string)$body];
+    return ['ok' => true, 'status' => $code, 'body' => (string)$body, 'final_url' => $finalUrl];
   }
   $ctx = stream_context_create([
-    'http' => ['method' => 'GET', 'timeout' => $timeout, 'header' => "User-Agent: Fastilie-Updater\r\nAccept: application/vnd.github+json\r\n"],
+    'http' => ['method' => 'GET', 'timeout' => $timeout, 'header' => "User-Agent: Fastilie-Updater\r\nAccept: {$accept}\r\n"],
   ]);
   $body = @file_get_contents($url, false, $ctx);
   if ($body === false) {
     return ['ok' => false, 'error' => 'http_failed', 'message' => 'ارتباط با GitHub روی این هاست مسدود یا ناموفق است. از آپلود دستی ZIP استفاده کنید.'];
   }
-  return ['ok' => true, 'status' => 200, 'body' => $body];
+  $finalUrl = $url;
+  if (isset($http_response_header) && is_array($http_response_header)) {
+    foreach ($http_response_header as $hdr) {
+      if (stripos($hdr, 'Location:') === 0) $finalUrl = trim(substr($hdr, 9));
+    }
+  }
+  return ['ok' => true, 'status' => 200, 'body' => $body, 'final_url' => $finalUrl];
+}
+
+function fi_updater_parse_github_latest_release(string $body, string $finalUrl, string $repo): array {
+  $tagRaw = '';
+  $releaseName = '';
+  $data = json_decode($body, true);
+  if (is_array($data) && !empty($data['tag_name'])) {
+    $tagRaw = trim((string)$data['tag_name']);
+    $releaseName = trim((string)($data['release_name'] ?? ($data['name'] ?? '')));
+  } elseif (preg_match('#/releases/tag/([^/?\#\s]+)#', $finalUrl, $m)) {
+    $tagRaw = rawurldecode(trim($m[1]));
+  } elseif (preg_match('#/releases/tag/(v?[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)#', $body, $m)) {
+    $tagRaw = trim($m[1]);
+  }
+  $tag = ltrim($tagRaw, 'vV');
+  if ($tag === '' || !preg_match('/^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$/', $tag)) {
+    return ['ok' => false, 'error' => 'invalid_response', 'message' => 'شماره نسخه آخرین انتشار GitHub قابل تشخیص نبود.'];
+  }
+  $base = 'https://github.com/' . $repo . '/releases';
+  return [
+    'ok' => true,
+    'tag_raw' => $tagRaw,
+    'latest_version' => $tag,
+    'release_name' => $releaseName !== '' ? $releaseName : ('Fastilie v' . $tag),
+    'download_url' => $base . '/latest/download/Fastilie-latest.zip',
+    'sha256_url' => $base . '/latest/download/Fastilie-latest.zip.sha256',
+    'html_url' => $base . '/tag/' . rawurlencode($tagRaw),
+  ];
 }
 
 function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
@@ -83,42 +135,28 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
   if (!fi_updater_is_allowed_repo($repo)) {
     return ['ok' => false, 'error' => 'disallowed_repo', 'message' => 'مخزن درخواستی مجاز نیست؛ فقط مخزن رسمی فستی‌لای مجاز است.'];
   }
-  $res = fi_updater_http_get('https://api.github.com/repos/' . fi_updater_allowed_repo() . '/releases/latest', 15);
+  $allowedRepo = fi_updater_allowed_repo();
+  $res = fi_updater_http_get('https://github.com/' . $allowedRepo . '/releases/latest', 15, 'application/json');
   if (empty($res['ok'])) return $res;
 
-  $data = json_decode((string)$res['body'], true);
-  if (!is_array($data)) return ['ok' => false, 'error' => 'invalid_response', 'message' => 'پاسخ GitHub قابل خواندن نبود.'];
-  $tag = ltrim(trim((string)($data['tag_name'] ?? '')), 'vV');
-  $downloadUrl = '';
-  $sha256Url = '';
-  $sha256Digest = '';
-  foreach ((array)($data['assets'] ?? []) as $asset) {
-    $name = strtolower((string)($asset['name'] ?? ''));
-    $u = (string)($asset['browser_download_url'] ?? '');
-    if ($downloadUrl === '' && str_ends_with($name, '.zip') && $u !== '') {
-      $downloadUrl = $u;
-      $dg = (string)($asset['digest'] ?? '');
-      if (str_starts_with(strtolower($dg), 'sha256:')) $sha256Digest = substr($dg, 7);
-    } elseif (str_ends_with($name, '.sha256') && $u !== '') {
-      $sha256Url = $u;
-    }
-  }
-  if ($downloadUrl === '') $downloadUrl = (string)($data['zipball_url'] ?? '');
+  $parsed = fi_updater_parse_github_latest_release((string)($res['body'] ?? ''), (string)($res['final_url'] ?? ''), $allowedRepo);
+  if (empty($parsed['ok'])) return $parsed;
 
-  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.6.2';
+  $current = defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.8.0';
+  $tag = (string)$parsed['latest_version'];
   return [
     'ok' => true,
-    'repo' => fi_updater_allowed_repo(),
+    'repo' => $allowedRepo,
     'current_version' => $current,
-    'latest_version' => $tag ?: $current,
-    'has_update' => $tag !== '' && version_compare($tag, $current, '>'),
-    'release_name' => (string)($data['name'] ?? $tag),
-    'published_at' => (string)($data['published_at'] ?? ''),
-    'notes' => mb_substr(trim((string)($data['body'] ?? '')), 0, 2000),
-    'download_url' => $downloadUrl,
-    'sha256' => $sha256Digest,
-    'sha256_url' => $sha256Url,
-    'html_url' => (string)($data['html_url'] ?? ''),
+    'latest_version' => $tag,
+    'has_update' => version_compare($tag, $current, '>'),
+    'release_name' => (string)$parsed['release_name'],
+    'published_at' => '',
+    'notes' => '',
+    'download_url' => (string)$parsed['download_url'],
+    'sha256' => '',
+    'sha256_url' => (string)$parsed['sha256_url'],
+    'html_url' => (string)$parsed['html_url'],
   ];
 }
 
@@ -253,7 +291,9 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
     if (!$validCore || !$planned) return ['ok' => false, 'error' => 'not_fastilie_pkg', 'message' => 'این فایل ZIP بسته بروزرسانی معتبر Fastilie نیست.'];
 
     $htPath = rtrim($root, '/') . '/.htaccess';
-    $oldRedirectsBlock = is_file($htPath) ? fi_updater_extract_htaccess_redirects((string)@file_get_contents($htPath)) : '';
+    $oldHtRaw = is_file($htPath) ? (string)@file_get_contents($htPath) : '';
+    $oldRedirectsBlock = $oldHtRaw !== '' ? fi_updater_extract_htaccess_redirects($oldHtRaw) : '';
+    $oldPhpHandlerBlock = $oldHtRaw !== '' ? fi_updater_extract_htaccess_php_handler($oldHtRaw) : '';
 
     $pkgManifest = [];
     foreach ($planned as $pItem) {
@@ -298,7 +338,7 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
       }
       fclose($in);
       if ($item['rel'] === '.htaccess' && $writeOk) {
-        $mergedHt = fi_updater_merge_htaccess($buf, $oldRedirectsBlock);
+        $mergedHt = fi_updater_merge_htaccess($buf, $oldRedirectsBlock, $oldPhpHandlerBlock);
         if (fwrite($out, $mergedHt) === false) $writeOk = false;
       }
       fclose($out);

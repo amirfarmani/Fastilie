@@ -50,7 +50,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
 
     <?php if ($isOwner): ?>
-    <div data-fi-tabs="system"><?php fi_settings_hub_nav($activeSysTab, true); ?></div>
+    <?php if ($activeSysTab !== 'rbac'): ?><div data-fi-tabs="system"><?php fi_settings_hub_nav($activeSysTab, true); ?></div><?php endif; ?>
     <section class="sys-card<?= $tabHidden('ops') ?>" data-fi-tab-group="system" data-fi-tab-panel="ops" id="maintenance-section">
       <h2>حالت تعمیر و نگهداری</h2>
       <p class="sys-muted">در زمان آپلود نسخه جدید، انتقال دیتابیس یا بازیابی بکاپ، این گزینه را فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود (دسترسی پنل مدیریت همچنان باز می‌ماند).</p>

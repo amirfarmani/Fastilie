@@ -341,7 +341,8 @@ if (!function_exists('fi_admin_render_breadcrumbs')) {
     $items = '';
     foreach ($crumbs as $i => $c) {
       if ($i > 0) {
-        $items .= '<li class="fi-bc-sep" aria-hidden="true">‹</li>';
+        $bcSep = function_exists('fi_icon') ? fi_icon('chevron-left', 12) : '‹';
+        $items .= '<li class="fi-bc-sep" aria-hidden="true">' . $bcSep . '</li>';
       }
       $lbl = $e($c['label'] ?? '');
       $href = trim((string)($c['href'] ?? ''));
@@ -547,10 +548,11 @@ if (!function_exists('fi_admin_shell_start')) {
       echo fi_admin_render_breadcrumbs($fiCrumbs);
     }
     if (empty($opts['hide_page_head'])) {
+      $pageActions = (string)($opts['page_actions'] ?? '');
       echo "      <div class=\"fi-page-head\">\n";
       echo "        <h1 class=\"fi-page-title\">{$e($pageTitle)}</h1>\n";
-      if ($subtitle !== '') {
-        echo "        <p class=\"fi-page-sub\">{$e($subtitle)}</p>\n";
+      if ($pageActions !== '') {
+        echo "        <div class=\"fi-page-head-actions\">{$pageActions}</div>\n";
       }
       echo "      </div>\n";
     }

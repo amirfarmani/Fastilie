@@ -58,17 +58,17 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
   <?php require_once dirname(__DIR__, 2) . '/admin/views/audience-tabs.php'; fi_render_audience_tabs('forms'); ?>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
-  <nav class="fi-tabs" role="tablist" aria-label="بخش‌های فرم‌ها">
-    <a class="fi-tab <?= $activeTab === 'inbox' ? 'active' : '' ?>" href="?tab=inbox<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>">
-      <?= fi_icon('inbox', 15) ?><span>پیام‌های دریافتی</span>
-    </a>
-    <a class="fi-tab <?= $activeTab === 'settings' ? 'active' : '' ?>" href="?tab=settings<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>">
-      <?= fi_icon('settings', 15) ?><span>تنظیمات</span>
-    </a>
-    <a class="fi-tab <?= $activeTab === 'guide' ? 'active' : '' ?>" href="?tab=guide<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>">
-      <?= fi_icon('code', 15) ?><span>راهنمای اتصال</span>
-    </a>
-  </nav>
+  <div class="fi-toolbar fi-mb-14">
+    <div>
+      <?php if ($activeTab !== 'inbox'): ?>
+        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="?tab=inbox<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>">→ بازگشت به پیام‌های دریافتی</a>
+      <?php endif; ?>
+    </div>
+    <div class="fi-row-actions">
+      <a class="fi-btn <?= $activeTab === 'settings' ? 'fi-btn--primary' : 'fi-btn--secondary' ?> fi-btn--sm" href="?tab=settings<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>"><?= fi_icon('settings', 14) ?><span>تنظیمات فرم</span></a>
+      <a class="fi-btn <?= $activeTab === 'guide' ? 'fi-btn--primary' : 'fi-btn--ghost' ?> fi-btn--sm" href="?tab=guide<?= $selected !== '' ? '&form=' . urlencode($selected) : '' ?>"><?= fi_icon('code', 14) ?><span>راهنمای اتصال</span></a>
+    </div>
+  </div>
 
   <?php if ($activeTab === 'inbox'): ?>
     <section class="fi-card">

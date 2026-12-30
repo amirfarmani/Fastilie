@@ -71,18 +71,14 @@ if (!function_exists('fi_render_audience_tabs')) {
 
     if (count($tabs) < 2) return;
     $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    echo '<nav class="fi-aud-switcher" aria-label="بخش‌های مخاطبان">';
+    echo '<nav class="fi-content-tabs" aria-label="بخش‌های مخاطبان">';
     foreach ($tabs as $t) {
       $isAct = ($t['id'] === $active);
-      $cls = 'fi-aud-tab' . ($isAct ? ' active' : '');
+      $cls = 'fi-content-tab' . ($isAct ? ' active' : '');
       $aria = $isAct ? ' aria-current="page"' : '';
-      echo '<a class="' . $cls . '" href="' . $e($t['href']) . '"' . $aria . '>';
-      if (function_exists('fi_icon')) {
-        echo fi_icon($t['icon'], 15);
-      }
-      echo '<span>' . $e($t['label']) . '</span>';
+      echo '<a class="' . $cls . '" href="' . $e($t['href']) . '"' . $aria . '>' . $e($t['label']);
       if ($t['badge'] !== '') {
-        echo '<span class="fi-badge ' . $e($t['badge_cls']) . '">' . $e($t['badge']) . '</span>';
+        echo ' <span class="fi-badge ' . $e($t['badge_cls']) . '">' . $e($t['badge']) . '</span>';
       }
       echo '</a>';
     }

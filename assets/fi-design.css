@@ -1687,8 +1687,8 @@ body.fi-admin-body, .fi-admin-body input, .fi-admin-body textarea, .fi-admin-bod
   font-weight: 700;
   cursor: pointer;
 }
-.fi-pill:hover {
-  background: var(--fi-surface); color: var(--fi-ink); transform: none; box-shadow: none;
+.fi-pill:hover:not(.active) {
+  background: rgba(15, 23, 42, 0.05); color: var(--fi-text); transform: none; box-shadow: none;
 }
 .fi-pill.active {
   background: var(--fi-surface); color: var(--fi-primary); box-shadow: var(--fi-shadow-sm);
@@ -4911,4 +4911,57 @@ body.fi-admin-body {
   background: var(--fi-surface);
   color: var(--fi-text);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+
+/* === Studio Polish v4.4: Collapsed Sidebar, Breadcrumb Chevron, Drawer .open & Single-Row Page Head === */
+[data-sidebar="collapsed"] .fi-sidebar-brand {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 8px 12px;
+}
+[data-sidebar="collapsed"] .fi-brand-link {
+  justify-content: center;
+}
+[data-sidebar="collapsed"] .fi-sidebar-collapse {
+  position: static;
+  margin: 0 auto;
+}
+.fi-bc-sep {
+  display: inline-flex;
+  align-items: center;
+  color: var(--fi-subtle);
+}
+.fi-bc-sep svg { display: block; }
+.fi-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.fi-page-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fi-drawer.open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.site-page .site-subbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.site-page .site-subbar-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }

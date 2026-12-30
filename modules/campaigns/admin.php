@@ -37,11 +37,11 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs('campaigns'); ?>
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
-  <div class="fi-tabs" id="cmTabBar" role="tablist">
-    <button type="button" class="fi-tab active" data-ctab="list">
+  <div class="fi-toolbar fi-mb-14" id="cmTabBar">
+    <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm active" data-ctab="list">
       کمپین‌ها و بنرها <span class="fi-badge fi-badge--neutral"><?= count($items) ?></span>
     </button>
-    <button type="button" class="fi-tab" data-ctab="form" id="cmFormTabBtn"><?= fi_icon('plus', 15) ?><span>ساخت کمپین جدید</span></button>
+    <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" data-ctab="form" id="cmFormTabBtn"><?= fi_icon('plus', 15) ?><span>ساخت کمپین جدید</span></button>
   </div>
 
   <!-- TAB 1: Campaigns Zebra Table -->

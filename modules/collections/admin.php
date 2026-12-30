@@ -296,8 +296,8 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
     if (!r.ok || !j.ok) throw new Error(j.message || j.error || 'خطا در ارتباط با سرور');
     return j;
   };
-  const openDrawer = (id) => document.getElementById(id)?.classList.add('open');
-  const closeDrawer = (id) => document.getElementById(id)?.classList.remove('open');
+  const openDrawer = (id) => document.getElementById(id)?.classList.add('is-open');
+  const closeDrawer = (id) => document.getElementById(id)?.classList.remove('is-open');
   document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', () => closeDrawer(b.dataset.closeDrawer)));
 
   document.querySelectorAll('.install-preset-btn').forEach((b) => b.addEventListener('click', async () => {

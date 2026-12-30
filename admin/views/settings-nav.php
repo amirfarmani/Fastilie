@@ -13,7 +13,6 @@ if (!function_exists('fi_settings_hub_tabs')) {
     $can = static fn(string $perm): bool => $isOwner || (function_exists('fi_rbac_role_has_perm') ? fi_rbac_role_has_perm($role, $perm) : (!function_exists('fi_admin_can') || fi_admin_can($perm)));
     $all = [
       ['id' => 'db', 'icon' => 'database', 'label' => 'دیتابیس و بکاپ', 'href' => '/admin/system.php?tab=db', 'in_sys' => true, 'visible' => $isOwner],
-      ['id' => 'rbac', 'icon' => 'users', 'label' => 'مدیران', 'href' => '/admin/system.php?tab=rbac', 'in_sys' => true, 'visible' => $isOwner],
       ['id' => 'security', 'icon' => 'lock', 'label' => 'امنیت و 2FA', 'href' => '/admin/system.php?tab=security', 'in_sys' => true, 'visible' => $isOwner],
       ['id' => 'ops', 'icon' => 'activity', 'label' => 'تعمیرات و لاگ', 'href' => '/admin/system.php?tab=ops', 'in_sys' => true, 'visible' => $isOwner || $can('audit_view')],
     ];

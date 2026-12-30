@@ -222,13 +222,13 @@ fi_admin_shell_start(
       </div>
     <?php endif; ?>
 
-    <?php if (!$isRecoveryMode): ?>
-    <div class="fi-tabs" data-fi-tabs="users" role="tablist">
-      <button type="button" class="fi-tab active" data-fi-tab-target="list">لیست کاربران و مشتریان</button>
-      <?php if ($canUserSiteCfg): ?>
-        <button type="button" class="fi-tab" data-fi-tab-target="recovery">تنظیمات ایمیل و پیامک</button>
-        <button type="button" class="fi-tab" data-fi-tab-target="guide">راهنمای اتصال قالب</button>
-      <?php endif; ?>
+    <?php if (!$isRecoveryMode && $canUserSiteCfg): ?>
+    <div class="fi-toolbar fi-mb-12" data-fi-tabs="users">
+      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-tab active" data-fi-tab-target="list">لیست کاربران و مشتریان</button>
+      <div class="fi-row-actions">
+        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/users/admin.php?tab=recovery"><?= fi_icon('settings', 14) ?><span>تنظیمات ایمیل و پیامک</span></a>
+        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm fi-tab" data-fi-tab-target="guide"><?= fi_icon('code', 14) ?><span>راهنمای اتصال قالب</span></button>
+      </div>
     </div>
     <?php endif; ?>
 

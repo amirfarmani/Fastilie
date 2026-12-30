@@ -45,15 +45,15 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
 ?>
 <div class="wrap site-page">
     <?php require_once __DIR__ . '/views/design-tabs.php'; fi_render_design_tabs('site'); ?>
-    <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
-      <div class="fi-subbar">
-        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
+    <div class="site-subbar-actions" id="siteTabBar">
+      <div class="site-subbar-group">
+        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm site-tab active" data-stab="upload"><?= fi_icon('upload-cloud', 14) ?><span>قالب سایت و نسخه‌ها</span></button>
+        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm site-tab" data-stab="integration"><?= fi_icon('code', 14) ?><span>مرکز طراح و پرامپت AI</span></button>
+        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm site-tab" data-stab="pages"><?= fi_icon('file-text', 14) ?><span>برگه‌های HTML</span></button>
       </div>
-    <?php endif; ?>
-    <div class="site-tabs" id="siteTabBar" role="tablist">
-      <button type="button" class="site-tab active" data-stab="pages"><?= fi_icon('file-text', 15) ?><span>صفحات سایت</span></button>
-      <button type="button" class="site-tab" data-stab="upload"><?= fi_icon('upload-cloud', 15) ?><span>قالب سایت و نسخه‌ها</span></button>
-      <button type="button" class="site-tab" data-stab="integration"><?= fi_icon('code', 15) ?><span>مرکز طراح و پرامپت AI</span></button>
+      <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
+        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
+      <?php endif; ?>
     </div>
 
     <!-- Tab 1: Pages -->
@@ -422,7 +422,7 @@ window.FASTILIE_PREVIEW_TOKEN = <?= json_encode(!empty($staging['id']) ? fi_site
       const el = document.getElementById(id);
       if (el) el.classList.toggle('site-tab-hidden', !activeIds.has(id));
     });
-    document.querySelectorAll('.site-tab').forEach((b) => b.classList.toggle('active', b.dataset.stab === safe));
+    document.querySelectorAll('.site-tab').forEach((b) => { const on = b.dataset.stab === safe; b.classList.toggle('active', on); b.classList.toggle('fi-btn--secondary', on); b.classList.toggle('fi-btn--ghost', !on); });
     if (name === 'partials') {
       const det = document.getElementById('globalPartialsDetails');
       if (det) det.open = true;
@@ -438,7 +438,7 @@ window.FASTILIE_PREVIEW_TOKEN = <?= json_encode(!empty($staging['id']) ? fi_site
   const qTab = qParams.get('tab');
   const qSlug = (qParams.get('slug') || '').trim();
   const hasStaging = <?= $staging ? 'true' : 'false' ?>;
-  showTab(qTab && (map[qTab] || aliases[qTab]) ? qTab : (qSlug ? 'pages' : (hasStaging ? 'upload' : 'pages')));
+  showTab(qTab && (map[qTab] || aliases[qTab]) ? qTab : (qSlug ? 'pages' : 'upload'));
   const slugInp = document.getElementById('pageSlug');
   if (qSlug && slugInp) {
     slugInp.value = qSlug;

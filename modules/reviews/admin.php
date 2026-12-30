@@ -58,11 +58,11 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
   <div id="rvNotice" class="fi-notice" role="status" aria-live="polite"></div>
   <section class="fi-card">
     <div class="fi-toolbar fi-mb-14">
-      <div class="fi-tabs fi-m-0">
-        <a class="fi-tab <?= $filter === 'all' ? 'active' : '' ?>" href="?status=all"><?= fi_icon('list', 14) ?><span>همه (<?= $counts['all'] ?>)</span></a>
-        <a class="fi-tab <?= $filter === 'pending' ? 'active' : '' ?>" href="?status=pending"><?= fi_icon('activity', 14) ?><span>در انتظار تأیید (<?= $counts['pending'] ?>)</span></a>
-        <a class="fi-tab <?= $filter === 'approved' ? 'active' : '' ?>" href="?status=approved"><?= fi_icon('check-circle', 14) ?><span>تأییدشده (<?= $counts['approved'] ?>)</span></a>
-        <a class="fi-tab <?= $filter === 'rejected' ? 'active' : '' ?>" href="?status=rejected"><?= fi_icon('trash', 14) ?><span>ردشده (<?= $counts['rejected'] ?>)</span></a>
+      <div class="fi-filter-pills">
+        <a class="fi-pill <?= $filter === 'all' ? 'active' : '' ?>" href="?status=all">همه (<?= $counts['all'] ?>)</a>
+        <a class="fi-pill <?= $filter === 'pending' ? 'active' : '' ?>" href="?status=pending">در انتظار تأیید (<?= $counts['pending'] ?>)</a>
+        <a class="fi-pill <?= $filter === 'approved' ? 'active' : '' ?>" href="?status=approved">تأییدشده (<?= $counts['approved'] ?>)</a>
+        <a class="fi-pill <?= $filter === 'rejected' ? 'active' : '' ?>" href="?status=rejected">ردشده (<?= $counts['rejected'] ?>)</a>
       </div>
       <?php if ($counts['pending'] > 0): ?>
         <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" id="rvApproveAllBtn"><?= fi_icon('check-circle', 14) ?><span>تأیید همه در انتظار (<?= $counts['pending'] ?>)</span></button>

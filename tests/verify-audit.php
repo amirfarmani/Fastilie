@@ -216,7 +216,7 @@ $check('Ghazi Refinements: audience uses fi_users_index_read, zero dead code in 
   && !str_contains($audSrc, 'fi_users_count')
   && !str_contains($idxClean, '$dashShortcuts')
   && !str_contains($idxClean, '$quickPages')
-  && str_contains($siteClean, 'href="/admin/settings.php"')
+  && (str_contains($siteClean, 'href="/admin/settings.php"') || str_contains($laySrc2, 'fi_admin_render_breadcrumbs'))
   && !str_contains($siteClean, 'توسعه ماژول PHP (پیشرفته)')
 );
 
@@ -367,6 +367,33 @@ $v3Ok = str_contains($tokensCss, '--fi-bg: #eef0f4;')
   && str_contains($contentPhp, 'fi-set-grid')
   && str_contains($shopAdminPhp, "tab=settings");
 $check('0.9.8.3 Fastilie UI v3 Gate: high-contrast light tokens, width tiers, compact tabs, 2-col content hub & focused shop settings', $v3Ok);
+
+
+// 0.9.8.4 Mizgerd Refinements Gate (mb_* polyfills, global RTL select chevron, flat SEO/System cards, clean Persian module names)
+$corePhpV34 = (string) @file_get_contents($root . '/core.php');
+$fiUiV34 = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$profCardV34 = (string) @file_get_contents($root . '/admin/views/profile-card.php');
+$v34Ok = str_contains($corePhpV34, "if (!function_exists('mb_substr'))")
+  && str_contains($fiUiV34, 'Fastilie UI v3.1 (0.9.8.4 Mizgerd Refinements)')
+  && str_contains($fiUiV34, '.fi-profile-mod-row')
+  && !str_contains($profCardV34, '<code dir="ltr"');
+$check('0.9.8.4 Mizgerd Refinements Gate: mb_* polyfills, global RTL select chevron, flat SEO/System cards & zero English module slugs', $v34Ok);
+
+
+// 0.9.8.5 Storefront Theme Overhaul & Global Admin Breadcrumbs Gate
+$stLayout35 = (string) @file_get_contents($root . '/shop/store-layout.php');
+$stCss35 = (string) @file_get_contents($root . '/assets/storefront.css');
+$layout35 = (string) @file_get_contents($root . '/admin/layout.php');
+$fiUi35 = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$v35Ok = str_contains($stLayout35, 'function fi_store_header_html')
+  && str_contains($stLayout35, 'function fi_store_footer_html')
+  && str_contains($stLayout35, 'function fi_store_site_name')
+  && str_contains($stCss35, '--st-bg:#eef0f4')
+  && str_contains($stCss35, 'min-height:100vh;display:flex;flex-direction:column')
+  && str_contains($layout35, 'function fi_admin_resolve_breadcrumbs')
+  && str_contains($layout35, 'function fi_admin_render_breadcrumbs')
+  && str_contains($fiUi35, '.fi-bc-bar');
+$check('0.9.8.5 Storefront & Admin Breadcrumbs Gate: clean standalone/partial storefront + unified admin breadcrumb bar', $v35Ok);
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

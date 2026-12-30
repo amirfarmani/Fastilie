@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.3 sync: core.php, VERSION & release-manifest.json match 0.9.8.3',
-  FASTILIE_VERSION === '0.9.8.3'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.3'
-  && ($manJson['version'] ?? '') === '0.9.8.3'
+$assert('Version 0.9.8.5 sync: core.php, VERSION & release-manifest.json match 0.9.8.5',
+  FASTILIE_VERSION === '0.9.8.5'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.5'
+  && ($manJson['version'] ?? '') === '0.9.8.5'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -586,6 +586,41 @@ $assert('Updater 12h cache: fresh hit, 12h expiry, same-version false, 1h error 
   && $wSame === true && $cNoUpd['has_update'] === false && $cNoUpd['stale'] === false
   && $wErr === true && $cErrFresh['stale'] === false && $cErrFresh['has_update'] === false && $cErrStale['stale'] === true
   && $cCleared['stale'] === true && !is_file(fi_updater_cache_path($root))
+);
+
+
+// --- 0.9.8.5: Default Storefront Overhaul & Admin Panel Breadcrumbs ---
+require_once $root . '/shop/store-layout.php';
+require_once $root . '/admin/layout.php';
+$stLayoutSrc = (string)file_get_contents($root . '/shop/store-layout.php');
+$stCssSrc = (string)file_get_contents($root . '/assets/storefront.css');
+$ssrSrc = (string)file_get_contents($root . '/modules/shop/ssr.php');
+$assert('0.9.8.5 Storefront: no undefined $root, real site_name helper, conditional partial header/footer & sticky-footer v3 CSS',
+  function_exists('fi_store_site_name')
+  && function_exists('fi_store_header_html')
+  && function_exists('fi_store_footer_html')
+  && str_contains($stLayoutSrc, "fi_route_path('shop', '', FASTILIE_ROOT)")
+  && str_contains($stCssSrc, 'min-height:100vh;display:flex;flex-direction:column')
+  && str_contains($stCssSrc, '--st-bg:#eef0f4')
+  && str_contains($stCssSrc, '.st-footer-grid')
+  && !str_contains($ssrSrc, '<header data-fi-partial="header"></header>')
+  && !str_contains($ssrSrc, '<footer data-fi-partial="footer"></footer>')
+);
+
+$_SERVER['SCRIPT_NAME'] = '/modules/shop/admin.php';
+$_GET['tab'] = 'payments';
+$shopPayCrumbs = fi_admin_resolve_breadcrumbs('فروشگاه و سفارش‌ها', 'shop', 'shop');
+$_SERVER['SCRIPT_NAME'] = '/admin/index.php';
+$_GET['tab'] = '';
+$dashCrumbs = fi_admin_resolve_breadcrumbs('داشبورد', 'dashboard', 'dashboard');
+$assert('0.9.8.5 Admin Breadcrumbs: deep 4-level shop settings trail & clean empty trail on dashboard',
+  count($shopPayCrumbs) === 4
+  && $shopPayCrumbs[0]['label'] === 'داشبورد'
+  && $shopPayCrumbs[1]['label'] === 'فروشگاه'
+  && $shopPayCrumbs[2]['label'] === 'تنظیمات فروشگاه'
+  && $shopPayCrumbs[3]['label'] === 'درگاه پرداخت و مالیات'
+  && count($dashCrumbs) === 0
+  && str_contains(fi_admin_render_breadcrumbs($shopPayCrumbs), 'class="fi-bc-bar"')
 );
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";

@@ -67,10 +67,6 @@ fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
     <?php $isSetupTab = in_array($activeTab, ['coupons', 'shipping', 'payments', 'storefront'], true); ?>
     <?php if ($activeTab === 'settings'): ?>
       <div class="fi-page--narrow fi-stack-md">
-        <div class="fi-subbar">
-          <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=products">→ بازگشت به محصولات و سفارش‌ها</a>
-          <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/settings.php">همه تنظیمات سایت</a>
-        </div>
         <section class="fi-set-group" aria-label="تنظیمات فروشگاه">
           <div class="fi-set-group-hd">
             <h2 class="fi-set-group-title">تنظیمات فروشگاه</h2>
@@ -104,10 +100,6 @@ fi_admin_shell_start('فروشگاه و سفارش‌ها', 'shop', [
       </div>
     <?php elseif ($isSetupTab): ?>
       <div class="fi-page--narrow">
-        <div class="fi-subbar">
-          <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=settings">→ بازگشت به تنظیمات فروشگاه</a>
-          <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/admin.php?tab=products">محصولات و سفارش‌ها</a>
-        </div>
     <?php else: ?>
       <div class="fi-subbar">
         <div class="sh-tabs fi-tabs" role="tablist">

@@ -1779,3 +1779,124 @@ body.fi-admin-body, .fi-admin-body input, .fi-admin-body textarea, .fi-admin-bod
 @media (max-width: 900px) {
   .fi-set-grid { grid-template-columns: 1fr; }
 }
+
+
+/* ==========================================================================
+   Fastilie UI v3.1 (0.9.8.4 Mizgerd Refinements)
+   - Guaranteed RTL chevron on ALL <select> (never erased by legacy background:)
+   - Zero nested card borders inside Favicon card & System modules list
+   - Aligned 860px wrapper on AI Sync & Settings sub-pages
+   ========================================================================== */
+.fi-ai-wrap {
+  max-width: 860px !important;
+  width: 100%;
+  margin-inline: auto;
+}
+.fi-content select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding-left: 34px !important;
+  padding-right: 12px !important;
+  background-color: var(--fi-input-bg) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b6474' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: left 10px center !important;
+  background-size: 14px 14px !important;
+}
+[data-theme="dark"] .fi-content select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa2bc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+/* Flatten inner Favicon box so it never draws a card-inside-card */
+.s-card .fi-fav-box,
+.fi-card .fi-fav-box {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Flatten System modules list inside card into hairline rows (zero card-inside-card) */
+.fi-profile-mod-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0 !important;
+  border-top: 1px solid var(--fi-border);
+  margin-top: 12px;
+}
+.fi-profile-mod-row {
+  border: 0 !important;
+  border-bottom: 1px solid var(--fi-border) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 12px 4px !important;
+  box-shadow: none !important;
+}
+.fi-profile-mod-row:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Unify legacy card classes to match .fi-card exactly */
+.s-card, .sys-card, .h-card, .upd-card, .sh-card {
+  background: var(--fi-surface);
+  border: 1px solid var(--fi-border);
+  border-radius: var(--fi-radius-md);
+  box-shadow: var(--fi-shadow-xs);
+}
+
+
+/* ==========================================================================
+   Admin Panel Breadcrumb Bar (0.9.8.5 — Unified Navigation Trail)
+   ========================================================================== */
+.fi-bc-bar {
+  background: var(--fi-surface);
+  border-bottom: 1px solid var(--fi-border);
+  padding: 8px 24px;
+}
+.fi-bc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fi-muted);
+}
+.fi-bc li {
+  display: inline-flex;
+  align-items: center;
+}
+.fi-bc a {
+  color: var(--fi-muted);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: color .15s, background-color .15s;
+}
+.fi-bc a:hover {
+  color: var(--fi-primary);
+  background: var(--fi-surface-alt);
+}
+.fi-bc a:focus-visible {
+  outline: 2px solid var(--fi-primary);
+  outline-offset: 2px;
+}
+.fi-bc-sep {
+  color: var(--fi-border-strong);
+  font-size: 14px;
+  font-weight: 700;
+  user-select: none;
+}
+.fi-bc span[aria-current="page"] {
+  color: var(--fi-text);
+  font-weight: 700;
+  padding: 2px 4px;
+}
+@media (max-width: 760px) {
+  .fi-bc-bar { padding: 7px 14px; }
+  .fi-bc { font-size: 12px; gap: 5px; }
+}

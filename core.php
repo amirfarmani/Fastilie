@@ -1,10 +1,33 @@
 <?php
 declare(strict_types=1);
 
+// Safe UTF-8 polyfills for shared hosts where php-mbstring is disabled
+if (!function_exists('mb_substr')) {
+  function mb_substr(string $s, int $start, ?int $len = null, ?string $enc = null): string {
+    $c = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
+    return is_array($c) ? implode('', array_slice($c, $start, $len)) : substr($s, $start, $len ?? strlen($s));
+  }
+}
+if (!function_exists('mb_strlen')) {
+  function mb_strlen(string $s, ?string $enc = null): int {
+    $c = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
+    return is_array($c) ? count($c) : strlen($s);
+  }
+}
+if (!function_exists('mb_strtoupper')) {
+  function mb_strtoupper(string $s, ?string $enc = null): string { return strtoupper($s); }
+}
+if (!function_exists('mb_strtolower')) {
+  function mb_strtolower(string $s, ?string $enc = null): string { return strtolower($s); }
+}
+if (!function_exists('mb_strpos')) {
+  function mb_strpos(string $h, string $n, int $o = 0, ?string $enc = null): int|false { return strpos($h, $n, $o); }
+}
+
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.8.3';
+const FASTILIE_VERSION = '0.9.8.5';
 
 function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;

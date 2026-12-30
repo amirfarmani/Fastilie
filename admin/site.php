@@ -44,12 +44,11 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => 'مدیریت برگه‌ها، قالب فعال، نسخه‌های قبلی و پرامپت‌های اتصال AI']);
 ?>
 <div class="wrap site-page">
-    <div class="fi-subbar">
-      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a>
-      <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
+    <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
+      <div class="fi-subbar">
         <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
-      <?php endif; ?>
-    </div>
+      </div>
+    <?php endif; ?>
     <div class="site-tabs" id="siteTabBar" role="tablist">
       <button type="button" class="site-tab active" data-stab="pages"><?= fi_icon('file-text', 15) ?><span>صفحات سایت</span></button>
       <button type="button" class="site-tab" data-stab="upload"><?= fi_icon('upload-cloud', 15) ?><span>قالب سایت و نسخه‌ها</span></button>

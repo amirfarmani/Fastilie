@@ -3,7 +3,7 @@ declare(strict_types=1);
 /**
  * Shared Storefront Layout for Default Fastilie Shop Pages (/shop, /cart, /checkout, /account, /track)
  * and compiled SSR product pages (modules/shop/ssr.php).
- * لایوت یکپارچه ویترین فروشگاه، سیستم توکن برند واحد و کنترل نمایش نشان فستی‌لای (Opt-Out).
+ * لایوت یکپارچه ویترین فروشگاه (نسخه 0.9.8.5): سازگار با صفحه اصلی سفارشی بدون هدر/فوتر دوبل، و کامل در حالت مستقل.
  */
 
 function fi_store_esc(mixed $v): string {
@@ -16,6 +16,38 @@ function fi_store_fa_num(int|float|string $val): string {
 
 function fi_store_fmt_price(int $amount): string {
   return fi_store_fa_num(str_replace(',', '٬', number_format($amount))) . ' تومان';
+}
+
+/** Resolve real site brand name (Theme Bridge -> fi_config -> content.json -> Persian fallback). */
+function fi_store_site_name(string $root = FASTILIE_ROOT): string {
+  $bridge = function_exists('fi_theme_bridge_read') ? fi_theme_bridge_read($root) : ['enabled' => false];
+  if (!empty($bridge['enabled']) && trim((string)($bridge['site_name'] ?? '')) !== '') {
+    return trim((string)$bridge['site_name']);
+  }
+  if (function_exists('fi_config')) {
+    $cfg = fi_config(false, $root);
+    $cfgName = trim((string)($cfg['site_name'] ?? ''));
+    if ($cfgName !== '' && strcasecmp($cfgName, 'Fastilie') !== 0) {
+      return $cfgName;
+    }
+  }
+  $d = function_exists('fi_read') ? fi_read() : [];
+  $cName = trim((string)($d['content']['site_name'] ?? ''));
+  if ($cName !== '' && strcasecmp($cName, 'Fastilie') !== 0) {
+    return $cName;
+  }
+  if (function_exists('fi_config')) {
+    $cfgName = trim((string)(fi_config(false, $root)['site_name'] ?? ''));
+    if ($cfgName !== '') return $cfgName;
+  }
+  return 'فروشگاه آنلاین';
+}
+
+/** Check whether user has defined global header/footer partials (e.g. from custom homepage). */
+function fi_store_has_partial(string $slot, string $root = FASTILIE_ROOT): bool {
+  if (!function_exists('fi_partials_public_map')) return false;
+  $map = fi_partials_public_map($root);
+  return trim((string)($map[$slot] ?? '')) !== '';
 }
 
 /** Read unified brand theme tokens (default Fastilie signature #5b3fd9 + opt-out powered-by). | خواندن توکن‌های برند واحد */
@@ -57,15 +89,17 @@ function fi_store_theme_css(string $root = FASTILIE_ROOT): string {
   $priH = sprintf('#%02x%02x%02x', $hr, $hg, $hb);
   $lum = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
   $priFg = $lum > 0.62 ? '#111827' : '#ffffff';
-  $priBd = $lum > 0.88 ? '#d1d5db' : $pri;
-  $soft = $lum > 0.88 ? '#f3f4f6' : "rgba({$r},{$g},{$b},0.09)";
-  return ":root{--st-pri:{$pri};--st-pri-h:{$priH};--st-pri-fg:{$priFg};--st-pri-bd:{$priBd};--st-pri-soft:{$soft};}";
+  $priBd = $lum > 0.88 ? '#b4bcc8' : $pri;
+  $soft = $lum > 0.88 ? '#eef0f4' : "rgba({$r},{$g},{$b},0.10)";
+  $badgeBg = $lum > 0.62 ? '#111827' : '#ffffff';
+  $badgeFg = $lum > 0.62 ? '#ffffff' : $pri;
+  return ":root{--st-pri:{$pri};--st-pri-h:{$priH};--st-pri-fg:{$priFg};--st-pri-bd:{$priBd};--st-pri-soft:{$soft};--st-badge-bg:{$badgeBg};--st-badge-fg:{$badgeFg};}";
 }
 
 /** Tasteful optional Fastilie credit badge (opt-out via show_powered_by). | نشان ظریف و قابل مخفی‌سازی فستی‌لای */
 function fi_store_powered_by_html(string $root = FASTILIE_ROOT): string {
   if (empty(fi_store_theme_read($root)['show_powered_by'])) return '';
-  return '<span class="st-powered"><img src="/assets/logo.svg" alt="" width="15" height="15"><span>قدرت‌گرفته از <b>Fastilie</b></span></span>';
+  return '<span class="st-powered"><img src="/assets/fastilie-logo.webp" alt="" width="16" height="16" style="border-radius:4px"><span>قدرت‌گرفته از <b>فستیلی</b></span></span>';
 }
 
 /** Generate server-side @font-face CSS from Fastilie Font Manager using REAL bundled font files. */
@@ -137,90 +171,151 @@ function fi_store_initial_cart(string $root = FASTILIE_ROOT): array {
 }
 
 /**
- * Smart storefront utility bar with safe Theme Bridge sync (logo + site menu) & Focused Checkout UX.
- * نوار هوشمند ویترین با پشتیبانی از همگام‌سازی امن لوگو و منو از index.html (در تسویه‌حساب منوی شلوغ نمایش داده نمی‌شود)
+ * Smart storefront header/utility bar:
+ * - When user has a global header partial: renders a slim, non-duplicate store quick-bar only.
+ * - When standalone (no header partial): renders a complete, clean storefront header with brand,
+ *   site navigation (synced from Theme Bridge or Home/Blog defaults), and store controls.
+ * - On /checkout: focused, distraction-free checkout header with trust indicator and back-to-cart link.
  */
 function fi_store_utility_bar(string $active = 'shop', string $siteName = '', string $root = FASTILIE_ROOT): string {
   $e = 'fi_store_esc';
-  $hasHeaderPartial = function_exists('fi_partials_public_map') && trim((string)(fi_partials_public_map($root)['header'] ?? '')) !== '';
+  $hasHeaderPartial = fi_store_has_partial('header', $root);
   $bridge = function_exists('fi_theme_bridge_read') ? fi_theme_bridge_read($root) : ['enabled' => false];
   $synced = !$hasHeaderPartial && !empty($bridge['enabled']);
-  $d = fi_read();
-  if ($synced && !empty($bridge['site_name'])) $siteName = (string)$bridge['site_name'];
-  if (!$hasHeaderPartial && $siteName === '') {
-    $siteName = trim((string)($d['content']['site_name'] ?? '')) ?: 'Fastilie';
+  $d = function_exists('fi_read') ? fi_read() : [];
+  if ($siteName === '') {
+    $siteName = fi_store_site_name($root);
   }
   $customLogo = trim((string)($d['images']['logo'] ?? ''));
-  $logoSrc = ($synced && !empty($bridge['logo_src'])) ? (string)$bridge['logo_src'] : ($customLogo !== '' ? $customLogo : '/assets/logo.svg');
-  $logoMark = '<img src="' . $e($logoSrc) . '" alt="' . $e($siteName) . '" class="st-brand-logo">';
-  $brandHref = $synced ? '/' : '/';
-  $brandHtml = $hasHeaderPartial ? '' : ('<a class="st-brand" href="' . $brandHref . '">' . $logoMark . '<span>' . $e($siteName) . '</span></a>');
+  $logoSrc = ($synced && !empty($bridge['logo_src'])) ? (string)$bridge['logo_src'] : $customLogo;
+  $logoMark = $logoSrc !== ''
+    ? '<img src="' . $e($logoSrc) . '" alt="' . $e($siteName) . '" class="st-brand-logo">'
+    : '<span class="st-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>';
+  $brandHtml = $hasHeaderPartial ? '' : ('<a class="st-brand" href="/">' . $logoMark . '<span>' . $e($siteName) . '</span></a>');
 
-  // Focused Checkout UX: never distract buyer with full site nav on /checkout | هدر خلوت و متمرکز در صفحه تسویه‌حساب
+  $shopHref = function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop';
+  $blogOn = !function_exists('fi_module_enabled') || fi_module_enabled('blog', $root);
+  $blogHref = function_exists('fi_route_path') ? fi_route_path('blog', '', $root) : '/blog';
+
+  // Focused Checkout UX: brand + secure checkout trust pill + back to cart
   if ($active === 'checkout') {
-    return '<div class="st-bar"><div class="st-bar-in">' . $brandHtml
-      . '<nav class="st-nav" aria-label="بازگشت به سبد"><a href="/cart">→ بازگشت به سبد خرید</a></nav></div></div>';
+    $barCls = $hasHeaderPartial ? 'st-bar st-bar--slim st-bar--checkout' : 'st-bar st-bar--checkout';
+    $trustPill = '<span class="st-checkout-trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>پرداخت امن آنلاین</span></span>';
+    return '<header class="' . $barCls . '"><div class="st-bar-in">' . $brandHtml . $trustPill
+      . '<nav class="st-nav" aria-label="بازگشت به سبد"><a class="st-back-cart" href="/cart">→ بازگشت به سبد خرید</a></nav></div></header>';
   }
 
   $siteNavHtml = '';
-  if ($synced && !empty($bridge['nav_links'])) {
+  if (!$hasHeaderPartial) {
     $links = '';
-    foreach (array_slice($bridge['nav_links'], 0, 5) as $nl) {
-      $links .= '<a href="' . $e($nl['href'] ?? '/') . '">' . $e($nl['label'] ?? '') . '</a>';
+    if ($synced && !empty($bridge['nav_links'])) {
+      foreach (array_slice($bridge['nav_links'], 0, 5) as $nl) {
+        $links .= '<a href="' . $e($nl['href'] ?? '/') . '">' . $e($nl['label'] ?? '') . '</a>';
+      }
+    } else {
+      $links .= '<a href="/">صفحه اصلی</a>';
+      if ($blogOn) {
+        $links .= '<a href="' . $e($blogHref) . '">وبلاگ</a>';
+      }
     }
-    $siteNavHtml = '<nav class="st-site-nav" aria-label="منوی اصلی سایت">' . $links . '</nav>';
+    if ($links !== '') {
+      $siteNavHtml = '<nav class="st-site-nav" aria-label="منوی اصلی سایت">' . $links . '</nav>';
+    }
   }
 
   $aShop = $active === 'shop' ? ' class="active"' : '';
   $aTrack = $active === 'track' ? ' class="active"' : '';
   $aAcc = $active === 'account' ? ' class="active"' : '';
   $barCls = $hasHeaderPartial ? 'st-bar st-bar--slim' : 'st-bar';
-  return '<div class="' . $barCls . '"><div class="st-bar-in">'
+  $tag = $hasHeaderPartial ? 'div' : 'header';
+  return '<' . $tag . ' class="' . $barCls . '"><div class="st-bar-in">'
     . $brandHtml . $siteNavHtml
     . '<nav class="st-nav" aria-label="منوی فروشگاه">'
-    . '<a href="' . htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop', ENT_QUOTES, 'UTF-8') . '"' . $aShop . '>فروشگاه</a>'
+    . '<a href="' . $e($shopHref) . '"' . $aShop . '>فروشگاه</a>'
     . '<a href="/track"' . $aTrack . '>پیگیری سفارش</a>'
     . '<a href="/account"' . $aAcc . '>حساب کاربری</a>'
     . '<a href="/cart" class="st-cart-link" data-st-open-cart>'
     . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>'
     . '<span>سبد خرید</span>'
     . '<span id="stCartBadge" class="st-cart-badge" data-fi-shop="cart-count">۰</span>'
-    . '</a></nav></div></div>';
+    . '</a></nav></div></' . $tag . '>';
 }
 
-/** Render clean responsive footer (synced from index.html or minimal default + opt-out Fastilie badge). | فوتر یکپارچه ویترین */
+/** Unified header slot: emits custom partial ONLY if defined, followed by smart store bar (zero double headers). */
+function fi_store_header_html(string $active = 'shop', string $siteName = '', string $root = FASTILIE_ROOT): string {
+  $partialSlot = fi_store_has_partial('header', $root) ? "<header data-fi-partial=\"header\"></header>\n  " : '';
+  return $partialSlot . fi_store_utility_bar($active, $siteName, $root);
+}
+
+/**
+ * Clean 3-column responsive standalone footer (suppressed completely when user defines a custom footer partial).
+ */
 function fi_store_synced_footer_html(string $root = FASTILIE_ROOT): string {
-  $hasFooterPartial = function_exists('fi_partials_public_map') && trim((string)(fi_partials_public_map($root)['footer'] ?? '')) !== '';
-  if ($hasFooterPartial) return '';
+  if (fi_store_has_partial('footer', $root)) return '';
   $bridge = function_exists('fi_theme_bridge_read') ? fi_theme_bridge_read($root) : ['enabled' => false];
   $e = 'fi_store_esc';
-  $links = '';
-  $copy = '';
-  if (!empty($bridge['enabled'])) {
-    foreach (array_slice($bridge['footer_links'] ?? [], 0, 6) as $fl) {
-      $links .= '<a href="' . $e($fl['href'] ?? '/') . '">' . $e($fl['label'] ?? '') . '</a>';
-    }
-    $copy = trim((string)($bridge['footer_text'] ?? ''));
-    if ($copy === '' && !empty($bridge['site_name'])) $copy = '© ' . (string)$bridge['site_name'];
-  } else {
-    $d = fi_read();
-    $siteName = trim((string)($d['content']['site_name'] ?? '')) ?: 'Fastilie';
-    $shopHref = htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop', ENT_QUOTES, 'UTF-8');
-  $links = '<a href="/">صفحه اصلی</a><a href="' . $shopHref . '">فروشگاه</a><a href="/track">پیگیری سفارش</a><a href="/account">حساب کاربری</a>';
-    $copy = '© تمامی حقوق برای ' . $siteName . ' محفوظ است.';
+  $d = function_exists('fi_read') ? fi_read() : [];
+  $siteName = fi_store_site_name($root);
+  $tagline = trim((string)($d['content']['site_tagline'] ?? $d['content']['hero_sub'] ?? ''));
+  if ($tagline === '' || mb_strlen($tagline) > 120) {
+    $tagline = 'خرید آنلاین سریع، امن و مطمئن با امکان پیگیری لحظه‌ای سفارش.';
   }
+  $customLogo = trim((string)($d['images']['logo'] ?? ''));
+  $logoSrc = (!empty($bridge['enabled']) && !empty($bridge['logo_src'])) ? (string)$bridge['logo_src'] : $customLogo;
+  $ftLogoMark = $logoSrc !== ''
+    ? '<img src="' . $e($logoSrc) . '" alt="' . $e($siteName) . '" class="st-brand-logo">'
+    : '<span class="st-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>';
+  $shopHref = function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop';
+  $blogOn = !function_exists('fi_module_enabled') || fi_module_enabled('blog', $root);
+  $blogHref = function_exists('fi_route_path') ? fi_route_path('blog', '', $root) : '/blog';
+
+  $quickLinks = '';
+  if (!empty($bridge['enabled']) && !empty($bridge['footer_links'])) {
+    foreach (array_slice($bridge['footer_links'], 0, 5) as $fl) {
+      $quickLinks .= '<a href="' . $e($fl['href'] ?? '/') . '">' . $e($fl['label'] ?? '') . '</a>';
+    }
+  } else {
+    $quickLinks .= '<a href="/">صفحه اصلی</a>';
+    $quickLinks .= '<a href="' . $e($shopHref) . '">فروشگاه</a>';
+    if ($blogOn) $quickLinks .= '<a href="' . $e($blogHref) . '">وبلاگ</a>';
+    $quickLinks .= '<a href="/cart">سبد خرید</a>';
+  }
+
+  $serviceLinks = '<a href="/track">پیگیری سفارش</a>'
+    . '<a href="/account">حساب کاربری</a>'
+    . '<a href="/checkout">تسویه‌حساب</a>';
+
+  $copy = (!empty($bridge['enabled']) && trim((string)($bridge['footer_text'] ?? '')) !== '')
+    ? trim((string)$bridge['footer_text'])
+    : ('© تمامی حقوق برای ' . $siteName . ' محفوظ است.');
   $powered = fi_store_powered_by_html($root);
+
   return '<footer class="st-footer"><div class="st-footer-in">'
-    . ($links !== '' ? '<nav class="st-footer-nav" aria-label="لینک‌های فوتر">' . $links . '</nav>' : '')
-    . '<div class="st-footer-meta">'
-    . ($copy !== '' ? '<p class="st-footer-copy">' . $e($copy) . '</p>' : '')
+    . '<div class="st-footer-grid">'
+    . '<div class="st-footer-brand">'
+    . '<a class="st-brand" href="/">' . $ftLogoMark . '<span>' . $e($siteName) . '</span></a>'
+    . '<p class="st-footer-desc">' . $e($tagline) . '</p>'
+    . '</div>'
+    . '<div class="st-footer-col"><h3>دسترسی سریع</h3><nav class="st-footer-links" aria-label="دسترسی سریع">' . $quickLinks . '</nav></div>'
+    . '<div class="st-footer-col"><h3>خدمات مشتریان</h3><nav class="st-footer-links" aria-label="خدمات مشتریان">' . $serviceLinks . '</nav></div>'
+    . '</div>'
+    . '<div class="st-footer-bottom">'
+    . '<p class="st-footer-copy">' . $e($copy) . '</p>'
     . $powered
     . '</div></div></footer>';
 }
 
+/** Unified footer slot: emits custom partial ONLY if defined, otherwise clean standalone footer (zero double footers). */
+function fi_store_footer_html(string $root = FASTILIE_ROOT): string {
+  if (fi_store_has_partial('footer', $root)) {
+    return '<footer data-fi-partial="footer"></footer>';
+  }
+  return fi_store_synced_footer_html($root);
+}
+
 function fi_store_head(string $title, string $desc = '', string $active = 'shop', string $extraCss = ''): void {
-  $d = fi_read();
-  $siteName = trim((string)($d['content']['site_name'] ?? '')) ?: 'Fastilie';
+  $d = function_exists('fi_read') ? fi_read() : [];
+  $siteName = fi_store_site_name(FASTILIE_ROOT);
   $favicon = trim((string)($d['images']['favicon'] ?? '')) ?: '/assets/favicon.svg';
   $ver = rawurlencode(FASTILIE_VERSION);
   $fontCss = fi_store_font_css(FASTILIE_ROOT);
@@ -240,8 +335,7 @@ function fi_store_head(string $title, string $desc = '', string $active = 'shop'
   <?php if ($extraCss !== ''): ?><style><?= $extraCss ?></style><?php endif; ?>
 </head>
 <body>
-  <header data-fi-partial="header"></header>
-  <?= fi_store_utility_bar($active, $siteName, FASTILIE_ROOT) ?>
+  <?= fi_store_header_html($active, $siteName, FASTILIE_ROOT) ?>
   <main class="st-wrap">
 <?php
 }
@@ -250,7 +344,7 @@ function fi_store_breadcrumb(array $crumbs): void {
   echo '<nav class="st-bc" aria-label="مسیر صفحه">';
   $last = count($crumbs) - 1;
   foreach ($crumbs as $i => $c) {
-    if ($i > 0) echo '<span aria-hidden="true">/</span>';
+    if ($i > 0) echo '<span class="st-bc-sep" aria-hidden="true">‹</span>';
     $label = fi_store_esc($c['label'] ?? '');
     $url = (string)($c['url'] ?? '');
     if ($i < $last && $url !== '') {
@@ -276,14 +370,15 @@ function fi_store_stepper(int $step = 1): void {
 
 function fi_store_foot(array $extraScripts = []): void {
   $ver = rawurlencode(FASTILIE_VERSION);
+  $shopBase = function_exists('fi_route_path') ? fi_route_path('shop', '', FASTILIE_ROOT) : '/shop';
+  $prodBase = function_exists('fi_route_base') ? fi_route_base('product', FASTILIE_ROOT) : 'product';
   ?>
   </main>
-  <?= fi_store_synced_footer_html(FASTILIE_ROOT) ?>
-  <footer data-fi-partial="footer"></footer>
+  <?= fi_store_footer_html(FASTILIE_ROOT) ?>
   <script src="/assets/client.js?v=<?= $ver ?>" defer></script>
   <script src="/assets/shop.js?v=<?= $ver ?>" defer></script>
   <script src="/assets/shop-checkout.js?v=<?= $ver ?>" defer></script>
-  <script src="/assets/storefront.js?v=<?= $ver ?>" data-shop-base="<?= htmlspecialchars(function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop', ENT_QUOTES, 'UTF-8') ?>" data-product-base="/<?= htmlspecialchars(function_exists('fi_route_base') ? fi_route_base('product', $root) : 'product', ENT_QUOTES, 'UTF-8') ?>/" defer></script>
+  <script src="/assets/storefront.js?v=<?= $ver ?>" data-shop-base="<?= fi_store_esc($shopBase) ?>" data-product-base="/<?= fi_store_esc($prodBase) ?>/" defer></script>
   <script src="/assets/router.js?v=<?= $ver ?>" defer></script>
   <?php foreach ($extraScripts as $src): ?>
     <script src="<?= fi_store_esc($src) ?>?v=<?= $ver ?>" defer></script>

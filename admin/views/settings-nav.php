@@ -24,21 +24,19 @@ if (!function_exists('fi_settings_hub_tabs')) {
 if (!function_exists('fi_settings_hub_nav')) {
   function fi_settings_hub_nav(string $activeTab, bool $inSystemPage = false): void {
     $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    echo '<div class="fi-subbar">' . "\n";
-    echo '  <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a>' . "\n";
+    // Breadcrumb bar in admin/layout.php replaces the legacy back-only subbar.
     if ($inSystemPage) {
       $tabs = fi_settings_hub_tabs();
       if ($tabs) {
-        echo '  <nav class="fi-tabs fi-m-0" data-fi-tabs="system" role="tablist" aria-label="بخش‌های سیستم">' . "\n";
+        echo '<nav class="fi-tabs" data-fi-tabs="system" role="tablist" aria-label="بخش‌های سیستم">' . "\n";
         foreach ($tabs as $t) {
           $isActive = ($t['id'] === $activeTab);
           $cls = 'fi-tab' . ($isActive ? ' active' : '');
           $ico = function_exists('fi_icon') ? fi_icon((string)$t['icon'], 15) : '';
-          echo '    <button type="button" class="' . $cls . '" data-fi-tab-target="' . $e($t['id']) . '" aria-selected="' . ($isActive ? 'true' : 'false') . '">' . $ico . '<span>' . $e($t['label']) . "</span></button>\n";
+          echo '  <button type="button" class="' . $cls . '" data-fi-tab-target="' . $e($t['id']) . '" aria-selected="' . ($isActive ? 'true' : 'false') . '">' . $ico . '<span>' . $e($t['label']) . "</span></button>\n";
         }
-        echo "  </nav>\n";
+        echo "</nav>\n";
       }
     }
-    echo "</div>\n";
   }
 }

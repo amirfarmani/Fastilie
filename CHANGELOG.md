@@ -223,6 +223,10 @@
 
 # Changelog
 
+## 0.9.8.4 (2026-12-29)
+- **Host Compatibility (`mb_*` Polyfills):** Added safe UTF-8 polyfills for `mb_substr`, `mb_strlen`, `mb_strtoupper`, `mb_strtolower`, and `mb_strpos` in `core.php` so shared hosts without `php-mbstring` never crash with a Fatal Error.
+- **Unified `<select>` Chevrons & Zero Nested Cards:** Enforced global RTL `<select>` chevron across all pages (fixing missing arrows in `admin/seo.php` and `admin/system.php`), flattened nested Favicon & System module cards into hairline dividers, stripped English module slugs and jargon from `admin/views/profile-card.php`, aligned `admin/views/settings-nav.php` and `admin/ai-sync.php` back-bars, and visually verified all 6 Shop internal views (`settings`, `products`, `payments`, `shipping`, `coupons`, `storefront`) in headless Chromium.
+
 ## 0.9.8.3 (2026-12-29)
 - **Fastilie UI v3 (High-Contrast Light/Dark Tokens & Hard Width Tiers):** Upgraded Light-mode canvas (`#eef0f4`), crisp hairline borders (`#d0d5dd`), strong interactive control borders (`#b4bcc8`), and unified Light+Dark styling with RTL chevron across all `<input>`, `<select>`, and `<textarea>` elements.
 - **Eliminated Stretch Syndrome & Nested Cards:** Introduced `.fi-page--narrow` (`840px`), `.fi-page--hub` (`1120px`), and `.fi-page--wide` (`1180px`); converted `admin/content.php` to a balanced 2-column `.fi-set-grid` matching `admin/settings.php`; converted `.fi-tabs` to a compact segmented control (`width: fit-content`); removed outer card nesting in `modules/collections/admin.php` and nested dashed empty-state borders inside cards; fixed mobile topbar wrapping (`<= 640px`).
@@ -308,3 +312,12 @@ This is the current development build on the `main` branch. It is not yet a publ
   - Upgraded `assets/admin-ux.js` (`FastilieUX`) with non-blocking RTL Toasts, custom RTL Confirm Modal (replacing native `window.confirm`), and slide-over Drawers.
   - Split `modules/shop/admin.php` (~1,020 lines) into a lean ~121-line controller, 6 modular views (`modules/shop/views/*.php`) with a slide-over Product Editor Drawer, and external `assets/shop-admin.js` with URL `?tab=` state persistence and instant DOM row updates.
   - Protected `assets/shop-admin.js` and `assets/fonts/fastilie-fa-*.woff2` in `site-manager.php`.
+
+## 0.9.8.5 (2026-12-29)
+- **Default Storefront Theme Overhaul (`shop/store-layout.php`, `assets/storefront.css`, `modules/shop/ssr.php`)**:
+  - Eliminated duplicate header/footer collisions when users build a custom homepage with global partials (`fi_store_header_html()` / `fi_store_footer_html()`).
+  - Fixed undefined `$root` variable bug in `fi_store_foot()` (`FASTILIE_ROOT`) and resolved real site brand name via `fi_store_site_name()` (`fi_config()` -> Theme Bridge -> Persian fallback instead of raw `"Fastilie"`).
+  - Upgraded `assets/storefront.css` to Fastilie UI v3 high-contrast Light tokens (`#eef0f4` / `#ffffff` / `#d0d5dd` / `#b4bcc8`), sticky-footer flex layout (eliminating floating mid-page footers), readable cart counter badge, focused Checkout header with trust indicator, and a clean 3-column responsive standalone footer.
+- **Global Admin Panel Breadcrumbs (`admin/layout.php`, `assets/fi-ui.css`)**:
+  - Added automatic hierarchical breadcrumb navigation (`fi_admin_resolve_breadcrumbs()` / `fi_admin_render_breadcrumbs()`) across all admin hubs, modules, and deep settings/shop tabs in Light & Dark modes and mobile.
+  - Cleaned up redundant back-only `.fi-subbar` bars across settings and shop setup views.

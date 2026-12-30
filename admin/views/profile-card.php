@@ -46,7 +46,7 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
     <?php foreach ($fiModCatalog as $mInfo):
       $mSlug = (string)($mInfo['slug'] ?? '');
       if ($mSlug === '') continue;
-      $mName = (string)($mInfo['name'] ?? $mSlug);
+      $mName = trim((string)preg_replace('/\s*\([A-Za-z0-9_\s-]+\)/', '', (string)($mInfo['name'] ?? $mSlug)));
       $isChecked = !empty($mInfo['enabled']);
       $isLockedCorp = !empty($mInfo['locked_off_in_corporate']);
       $isLockedShop = ($fiProfKey === 'ecommerce' && $mSlug === 'shop');
@@ -58,7 +58,7 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
           <span class="fi-profile-mod-title">
             <b><?= $e($mName) ?></b>
             <span class="fi-badge fi-badge--neutral"><?= $isDefault ? 'پیش‌فرض' : 'اختیاری' ?></span>
-            <code dir="ltr" style="font-size:11.5px;color:var(--fi-muted)"><?= $e($mSlug) ?></code>
+            
           </span>
           <?php if ($fiProfKey === 'corporate' && $isLockedCorp): ?>
             <span class="fi-profile-mod-desc">در حالت شرکتی به‌صورت خودکار خاموش است (برای فعال‌سازی، پروفایل را به فروشگاهی تغییر دهید).</span>

@@ -270,10 +270,9 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
     $fontCssSsr = fi_store_font_css($root);
     $themeCssSsr = fi_store_theme_css($root);
     $verSsr = rawurlencode(FASTILIE_VERSION);
-    $siteD = fi_read();
-    $siteNameSsr = trim((string)($siteD['content']['site_name'] ?? '')) ?: 'فروشگاه آنلاین';
-    $utilBarHtml = fi_store_utility_bar('shop', $siteNameSsr, $root);
-    $syncedFooterSsr = function_exists('fi_store_synced_footer_html') ? fi_store_synced_footer_html($root) : '';
+    $siteNameSsr = function_exists('fi_store_site_name') ? fi_store_site_name($root) : 'فروشگاه آنلاین';
+    $headerHtmlSsr = function_exists('fi_store_header_html') ? fi_store_header_html('shop', $siteNameSsr, $root) : fi_store_utility_bar('shop', $siteNameSsr, $root);
+    $footerHtmlSsr = function_exists('fi_store_footer_html') ? fi_store_footer_html($root) : (function_exists('fi_store_synced_footer_html') ? fi_store_synced_footer_html($root) : '');
     $offPctSsr = ($effPrice > 0 && $price > $effPrice) ? (int)round((1 - $effPrice / $price) * 100) : 0;
     $savingsHtml = $offPctSsr > 0 ? '<span class="st-badge sale">' . fi_store_fa_num($offPctSsr) . '٪ تخفیف</span>' : '';
     $effPriceFa = fi_store_fmt_price($effPrice);
@@ -303,8 +302,7 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
   <style id="fi-store-theme-ssr">{$themeCssSsr}</style>
 </head>
 <body>
-  <header data-fi-partial="header"></header>
-  {$utilBarHtml}
+  {$headerHtmlSsr}
   <main class="st-wrap">
     {$bcHtml}
     <div data-fi-banner="shop_product" style="margin-bottom:16px"></div>
@@ -360,8 +358,7 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
     <button type="button" class="st-btn pri" id="fiStickyBuyBtn">افزودن به سبد خرید</button>
   </div>
 
-  {$syncedFooterSsr}
-  <footer data-fi-partial="footer"></footer>
+  {$footerHtmlSsr}
   <script src="/assets/client.js?v={$verSsr}" defer="defer"></script>
   <script src="/assets/shop.js?v={$verSsr}" defer="defer"></script>
   <script src="/assets/shop-checkout.js?v={$verSsr}" defer="defer"></script>

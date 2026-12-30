@@ -44,7 +44,6 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 'seo', ['subtitle' => 'تنظیم عنوان و توضیحات متا برای صفحات HTML، نقشه سایت sitemap.xml و ریدایرکت ۳۰۱']);
 ?>
 <div class="s-wrap">
-  <div class="fi-subbar"><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/settings.php">→ بازگشت به تنظیمات</a></div>
     <div id="seoNotice" class="s-notice" role="status" aria-live="polite"></div>
 
     <div class="fi-tabs" data-fi-tabs="seo" role="tablist">

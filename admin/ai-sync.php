@@ -27,10 +27,6 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
 ]);
 ?>
 <div class="fi-ai-wrap">
-  <div class="fi-subbar">
-    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/content.php">→ بازگشت به محتوا</a>
-    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/settings.php">تنظیمات</a>
-  </div>
 
   <div id="aiSyncNotice" class="fi-notice" role="status" aria-live="polite"></div>
 

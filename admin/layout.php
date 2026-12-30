@@ -164,8 +164,140 @@ if (!function_exists('fi_admin_send_security_headers')) {
   }
 }
 
+
+if (!function_exists('fi_admin_resolve_breadcrumbs')) {
+  function fi_admin_resolve_breadcrumbs(string $pageTitle, string $rawActiveNav, string $normalizedNav, array $opts = []): array {
+    if (array_key_exists('breadcrumbs', $opts)) {
+      return is_array($opts['breadcrumbs']) ? $opts['breadcrumbs'] : [];
+    }
+    $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($normalizedNav === 'dashboard' || str_ends_with($script, '/admin/index.php')) {
+      return [];
+    }
+    $tab = trim((string)($_GET['tab'] ?? ''));
+    $crumbs = [['label' => 'داشبورد', 'href' => '/admin/index.php']];
+
+    // Top-level hub pages
+    if (str_ends_with($script, '/admin/content.php')) {
+      $crumbs[] = ['label' => 'محتوا و صفحات', 'href' => ''];
+      return $crumbs;
+    }
+    if (str_ends_with($script, '/admin/audience.php')) {
+      $crumbs[] = ['label' => 'مخاطبان و پیام‌ها', 'href' => ''];
+      return $crumbs;
+    }
+    if (str_ends_with($script, '/admin/settings.php')) {
+      $crumbs[] = ['label' => 'تنظیمات', 'href' => ''];
+      return $crumbs;
+    }
+
+    // Shop & its sub-tabs
+    if ($normalizedNav === 'shop' || str_ends_with($script, '/modules/shop/admin.php')) {
+      $crumbs[] = ['label' => 'فروشگاه', 'href' => '/modules/shop/admin.php?tab=products'];
+      $setupTabs = [
+        'payments' => 'درگاه پرداخت و مالیات',
+        'shipping' => 'روش‌های ارسال',
+        'coupons' => 'کدهای تخفیف',
+        'storefront' => 'ویترین و قالب فروشگاه',
+      ];
+      $mainTabs = [
+        'products' => 'محصولات',
+        'orders' => 'سفارش‌ها',
+        'categories' => 'دسته‌بندی‌ها',
+      ];
+      if ($tab === 'settings') {
+        $crumbs[] = ['label' => 'تنظیمات فروشگاه', 'href' => ''];
+      } elseif (isset($setupTabs[$tab])) {
+        $crumbs[] = ['label' => 'تنظیمات فروشگاه', 'href' => '/modules/shop/admin.php?tab=settings'];
+        $crumbs[] = ['label' => $setupTabs[$tab], 'href' => ''];
+      } elseif (isset($mainTabs[$tab])) {
+        $crumbs[] = ['label' => $mainTabs[$tab], 'href' => ''];
+      } else {
+        $crumbs[] = ['label' => 'محصولات', 'href' => ''];
+      }
+      return $crumbs;
+    }
+
+    // Content sub-modules
+    if ($normalizedNav === 'content') {
+      $crumbs[] = ['label' => 'محتوا', 'href' => '/admin/content.php'];
+      $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+      return $crumbs;
+    }
+
+    // Audience sub-modules
+    if ($normalizedNav === 'audience') {
+      $crumbs[] = ['label' => 'مخاطبان', 'href' => '/admin/audience.php'];
+      $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+      return $crumbs;
+    }
+
+    // Settings sub-pages (with optional tab trail)
+    if ($normalizedNav === 'settings') {
+      $crumbs[] = ['label' => 'تنظیمات', 'href' => '/admin/settings.php'];
+      if (str_ends_with($script, '/admin/system.php')) {
+        $sysTabs = [
+          'db' => 'دیتابیس و بکاپ',
+          'database' => 'دیتابیس و بکاپ',
+          'rbac' => 'مدیران و دسترسی‌ها',
+          'admins' => 'مدیران و دسترسی‌ها',
+          'security' => 'امنیت و ورود دومرحله‌ای',
+          'ops' => 'حالت تعمیر و گزارش خطا',
+          'maintenance' => 'حالت تعمیر و گزارش خطا',
+        ];
+        if ($tab !== '' && isset($sysTabs[$tab])) {
+          $crumbs[] = ['label' => 'سیستم و نگهداری', 'href' => '/admin/system.php'];
+          $crumbs[] = ['label' => $sysTabs[$tab], 'href' => ''];
+          return $crumbs;
+        }
+      } elseif (str_ends_with($script, '/admin/site.php')) {
+        $siteTabs = [
+          'pages' => 'صفحات سایت',
+          'upload' => 'قالب سایت و نسخه‌ها',
+          'partials' => 'اجزای مشترک هدر و فوتر',
+          'integration' => 'مرکز طراح و پرامپت AI',
+          'module-dev' => 'مستندات توسعه‌دهندگان',
+        ];
+        if ($tab !== '' && isset($siteTabs[$tab])) {
+          $crumbs[] = ['label' => 'قالب و صفحات سایت', 'href' => '/admin/site.php'];
+          $crumbs[] = ['label' => $siteTabs[$tab], 'href' => ''];
+          return $crumbs;
+        }
+      }
+      $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+      return $crumbs;
+    }
+
+    $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+    return $crumbs;
+  }
+}
+
+if (!function_exists('fi_admin_render_breadcrumbs')) {
+  function fi_admin_render_breadcrumbs(array $crumbs): string {
+    if (count($crumbs) < 2) return '';
+    $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $last = count($crumbs) - 1;
+    $items = '';
+    foreach ($crumbs as $i => $c) {
+      if ($i > 0) {
+        $items .= '<li class="fi-bc-sep" aria-hidden="true">‹</li>';
+      }
+      $lbl = $e($c['label'] ?? '');
+      $href = trim((string)($c['href'] ?? ''));
+      if ($i < $last && $href !== '') {
+        $items .= '<li><a href="' . $e($href) . '">' . $lbl . '</a></li>';
+      } else {
+        $items .= '<li><span aria-current="page">' . $lbl . '</span></li>';
+      }
+    }
+    return '    <nav class="fi-bc-bar" aria-label="مسیر صفحه"><ol class="fi-bc">' . $items . "</ol></nav>\n";
+  }
+}
+
 if (!function_exists('fi_admin_shell_start')) {
   function fi_admin_shell_start(string $pageTitle, string $activeNav = '', array $opts = []): void {
+    $rawActiveNav = $activeNav;
     $navMap = [
       'visual' => 'content', 'blog' => 'content', 'collections' => 'content', 'media' => 'content', 'campaigns' => 'content',
       'forms' => 'audience', 'reviews' => 'audience', 'users' => 'audience',
@@ -287,6 +419,10 @@ if (!function_exists('fi_admin_shell_start')) {
     $siteIconBtn = '<a href="/" target="_blank" rel="noopener" class="fi-theme-btn" title="مشاهده سایت" aria-label="مشاهده سایت">' . $extIco . '</a>';
     echo "      <div class=\"fi-topbar-actions\">{$cmdkBtn}{$topbarActions}{$siteIconBtn}{$themeBtn}</div>\n";
     echo "    </header>\n";
+    $fiCrumbs = fi_admin_resolve_breadcrumbs($pageTitle, $rawActiveNav, $activeNav, $opts);
+    if ($fiCrumbs) {
+      echo fi_admin_render_breadcrumbs($fiCrumbs);
+    }
     echo "    <main class=\"fi-content\">\n";
     if ($csrf !== '') {
       echo "<script nonce=\"" . fi_csp_nonce() . "\">window.FASTILIE_CSRF=" . json_encode($csrf, JSON_UNESCAPED_UNICODE) . ";</script>\n";

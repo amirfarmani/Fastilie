@@ -39,7 +39,8 @@ if ($canSeo && function_exists('fi_seo_read')) {
   $seoPagesCount = is_array($seoData['pages'] ?? null) ? count($seoData['pages']) : 0;
 }
 
-$dbDriver = strtoupper((string)(function_exists('fi_db_config_public') ? (fi_db_config_public(FASTILIE_ROOT)['driver'] ?? 'json') : 'json'));
+$dbDriverRaw = strtolower((string)(function_exists('fi_db_config_public') ? (fi_db_config_public(FASTILIE_ROOT)['driver'] ?? 'json') : 'json'));
+$dbDriver = ['json'=>'حالت سبک','sqlite'=>'پایگاه داده','mysql'=>'پایگاه داده'][$dbDriverRaw] ?? 'پایگاه داده';
 $totpOn = function_exists('fi_admin_totp_any_enabled') && fi_admin_totp_any_enabled(FASTILIE_ROOT);
 $maintOn = function_exists('fi_maintenance_read') && !empty(fi_maintenance_read(FASTILIE_ROOT)['enabled']);
 

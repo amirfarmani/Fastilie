@@ -207,7 +207,7 @@ $dashSecondaryDesc = $canShop
 $dashSecondaryHref = $canShop ? '/modules/shop/admin.php?tab=settings' : '/admin/site.php';
 $donutVal = ($canShop && $kpi['has_shop']) ? (number_format($kpi['revenue']) . ' ت') : (number_format($kpi['blog_posts'] + $kpi['campaigns']) . ' مورد');
 $donutLbl = ($canShop && $kpi['has_shop']) ? 'فروش پرداخت‌شده' : 'محتوای منتشرشده';
-$donutSub = ($canShop && $kpi['has_shop']) ? (number_format($kpi['products']) . ' محصول فعال') : ('پروفایل: ' . $profShort);
+$donutSub = ($canShop && $kpi['has_shop']) ? (number_format($kpi['products']) . ' محصول فعال') : (number_format($kpi['blog_posts']) . ' مقاله · ' . number_format($kpi['campaigns']) . ' کمپین');
 $peachNum = ($canShop && $kpi['has_shop']) ? number_format($kpi['pending_orders']) . ' سفارش' : number_format($kpi['unread_forms']) . ' پیام';
 $peachSub = ($canShop && $kpi['has_shop']) ? 'در انتظار تایید و ارسال' : 'پیام جدید از فرم‌های سایت';
 $peachHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=orders' : '/modules/forms/admin.php';
@@ -242,7 +242,7 @@ $mintHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=produc
       <div class="fi-donut-wrap">
         <svg viewBox="0 0 180 180" aria-hidden="true">
           <circle cx="90" cy="90" r="74" fill="none" stroke="#eceef2" stroke-width="12"/>
-          <circle cx="90" cy="90" r="74" fill="none" stroke="var(--fi-primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="110"/>
+          <circle cx="90" cy="90" r="74" fill="none" stroke="var(--fi-primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="<?= (($canShop && $kpi['has_shop']) ? (($kpi['revenue'] ?? 0) > 0) : (($kpi['blog_posts'] + $kpi['campaigns']) > 0)) ? 110 : 465 ?>"/>
         </svg>
         <div class="fi-donut-center">
           <span class="fi-donut-lbl"><?= $e($donutLbl) ?></span>
@@ -260,7 +260,7 @@ $mintHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=produc
       <span class="fi-tile-link">مشاهده بیشتر ←</span>
     </a>
     <a class="fi-soft-tile fi-soft-tile--mint" href="<?= $e($mintHref) ?>">
-      <span class="fi-tile-ico"><?= fi_icon('shopping-bag', 19) ?></span>
+      <span class="fi-tile-ico"><?= fi_icon(($canShop && $kpi['has_shop']) ? 'shopping-bag' : 'file-text', 19) ?></span>
       <div>
         <div class="fi-tile-num"><?= $e($mintNum) ?></div>
         <div class="fi-tile-sub"><?= $e($mintSub) ?></div>

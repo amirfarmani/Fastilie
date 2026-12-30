@@ -4069,3 +4069,59 @@ body.fi-admin-body {
     column-count: 1;
   }
 }
+
+/* ==========================================================================
+   9. UI polish pass (0.9.8.10) — fixes found by reviewing real screenshots
+   ========================================================================== */
+
+/* 9.1 Focus ring: ONE thin ring only. The border stays neutral so it never
+   stacks with the outline into a "double line". */
+.fi-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.fi-content select:focus,
+.fi-content textarea:focus,
+.fi-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.fi-drawer select:focus,
+.fi-drawer textarea:focus,
+.fi-auth input:focus {
+  border-color: var(--fi-border-strong, #d4d8e8) !important;
+}
+
+/* 9.2 Setup checklist rows (had no base layout, so number/text/button stacked) */
+.fi-check-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: 14px;
+  background: var(--fi-surface-alt); border: 1px solid var(--fi-border-soft, var(--fi-border));
+}
+.fi-check-row .fi-btn, .fi-check-row .fi-badge { flex-shrink: 0; margin-inline-start: auto; }
+.fi-check-row.is-done { opacity: .75; }
+.fi-check-row.is-done .fi-check-info strong { text-decoration: line-through; text-decoration-color: var(--fi-muted); }
+.fi-check-info strong { font-size: 13.5px; line-height: 1.7; }
+.fi-check-info small { line-height: 1.8; }
+.fi-checklist-body { gap: 10px; }
+
+/* 9.3 Tables: header and body cells share one alignment */
+.fi-table thead th { text-align: right; }
+.fi-table thead th.fi-col-actions,
+.fi-table tbody td.fi-col-actions { text-align: left; width: 1%; white-space: nowrap; }
+
+/* 9.4 Group headers: title + action sit on one baseline */
+.fi-set-group-hd { align-items: center; }
+.fi-set-group-sub .fi-btn { margin: 0; }
+
+/* 9.5 Hero cards: equal height, no dead space in the secondary card */
+.fi-hero-pair { align-items: stretch; }
+.fi-hero-secondary, .fi-hero-primary { justify-content: flex-start; gap: 14px; }
+.fi-hero-secondary p, .fi-hero-primary p { line-height: 1.9; }
+
+/* 9.6 Notice / upgrade cards: sane title size */
+.fi-notice-block h2, .fi-notice-block h3 { font-size: 16px; }
+
+@media (max-width: 760px) {
+  .fi-check-row { flex-wrap: wrap; }
+  .fi-check-row .fi-btn, .fi-check-row .fi-badge { margin-inline-start: 0; }
+}
+
+/* 9.7 Dashboard welcome bar: title block grows, profile badge stays beside it */
+.fi-dash-bar { flex-wrap: nowrap; align-items: center; }
+.fi-dash-bar > div { flex: 1 1 auto; min-width: 0; }
+.fi-dash-bar > .fi-badge { flex-shrink: 0; }

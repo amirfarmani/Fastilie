@@ -92,7 +92,7 @@ $pageTitle = $ok ? 'پرداخت موفق' : ($pending ? 'در انتظار تأ
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title><?= $e($pageTitle) ?> | <?= $e($siteName) ?></title>
   <link rel="icon" href="<?= $e($favicon) ?>">
-  <link rel="stylesheet" href="/assets/fi-tokens.css?v=<?= rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.7.3') ?>">
+  <link rel="stylesheet" href="/assets/fi-design.css?v=<?= rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.7.3') ?>">
   <style>
     <?= $themeCss ?>
     *{box-sizing:border-box}

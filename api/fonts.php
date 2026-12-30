@@ -31,6 +31,15 @@ if ($action === 'upload_font') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'save_accent') {
+  $acc = (string)($in['admin_accent'] ?? 'charcoal');
+  if (!in_array($acc, ['charcoal', 'violet'], true)) {
+    fi_json(['ok' => false, 'error' => 'invalid_accent', 'message' => 'پالت رنگی نامعتبر است.'], 422);
+  }
+  $cfg = fi_fonts_save(['admin_accent' => $acc], FASTILIE_ROOT);
+  fi_json(['ok' => true, 'admin_accent' => $cfg['admin_accent'], 'message' => 'پالت رنگی پنل ذخیره شد.']);
+}
+
 if ($action === 'save') {
   $cfg = fi_fonts_save($in, FASTILIE_ROOT);
   $ssrPath = dirname(__DIR__) . '/modules/shop/ssr.php';

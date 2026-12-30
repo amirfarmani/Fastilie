@@ -150,9 +150,7 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>راه‌اندازی سریع | Fastilie</title>
 <link rel="icon" href="/assets/favicon.svg">
-<link rel="stylesheet" href="/assets/fi-tokens.css?v=<?= $ver ?>">
-<link rel="stylesheet" href="/assets/admin.css?v=<?= $ver ?>">
-<link rel="stylesheet" href="/assets/fi-ui.css?v=<?= $ver ?>">
+<link rel="stylesheet" href="/assets/fi-design.css?v=<?= $ver ?>">
 <script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
 <style>
   body.ob-body{margin:0;min-height:100vh;background:var(--fi-bg,#f6f6fb);color:var(--fi-text,#181826)} .ob-topbar{position:sticky;top:0;z-index:20;background:var(--fi-surface,#fff);border-bottom:1px solid var(--fi-border)}
@@ -218,7 +216,7 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
 <body class="ob-body">
 <header class="ob-topbar">
   <div class="ob-topbar-in">
-    <a class="ob-brand" href="/admin/"><img src="/assets/fastilie-logo.webp" alt="Fastilie"><strong>راه‌اندازی سریع Fastilie</strong></a>
+    <a class="ob-brand" href="/admin/"><span class="fi-brand-mark" aria-hidden="true">ف</span><strong>راه‌اندازی سریع Fastilie</strong></a>
     <nav class="ob-stepper" aria-label="مراحل راه‌اندازی">
       <?php for ($i = 1; $i <= 2; $i++): $cls = ($i < $step) ? 'done' : ($i === $step ? 'active' : ''); ?>
         <a class="ob-st <?= $cls ?>" href="/admin/onboarding.php?step=<?= $i ?>"><i><?= ($i < $step) ? '✓' : $i ?></i><span><?= $e($stepTitles[$i]) ?></span></a>

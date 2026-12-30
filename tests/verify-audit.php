@@ -239,8 +239,8 @@ $check('0.9.8.0 Unified Checklist: zero #dashQuickStart/$qsSteps in index.php & 
 
 
 // 0.9.8.0 UI/UX Polish (Phases 1-3): sidebar label, unclipped collapsed popover, zero inline styles in settings/content & 2-col product modal
-$admCss = (string)@file_get_contents($root . '/assets/admin.css');
-$fiUiCss = (string)@file_get_contents($root . '/assets/fi-ui.css');
+$admCss = (string)@file_get_contents($root . '/assets/fi-design.css');
+$fiUiCss = (string)@file_get_contents($root . '/assets/fi-design.css');
 $setPg = (string)@file_get_contents($root . '/admin/settings.php');
 $cntPg = (string)@file_get_contents($root . '/admin/content.php');
 $prdPg = (string)@file_get_contents($root . '/modules/shop/views/products.php');
@@ -343,7 +343,7 @@ $check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero n
   && !str_contains($rbacSrc, '(Admin)')
   && !str_contains($laySrc2, 'fiProfileMenu')
   && str_contains($laySrc2, 'fi-logout-btn')
-  && str_contains($admCss, 'max-width: 1180px')
+  && str_contains($admCss, 'max-width: 1120px')
   && str_contains($fiUiCss, '.fi-toggle-row')
   && str_contains($widJs, 'fmtAccept')
   && str_contains($cntPg, '/admin/ai-sync.php')
@@ -355,12 +355,12 @@ $check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero n
 
 
 // 0.9.8.3 Fastilie UI v3 Gate (High-Contrast Light Tokens, Width Tiers, Compact Tabs, Focused Shop Settings)
-$tokensCss = (string) @file_get_contents($root . '/assets/fi-tokens.css');
-$fiUiCss = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$tokensCss = (string) @file_get_contents($root . '/assets/fi-design.css');
+$fiUiCss = (string) @file_get_contents($root . '/assets/fi-design.css');
 $contentPhp = (string) @file_get_contents($root . '/admin/content.php');
 $shopAdminPhp = (string) @file_get_contents($root . '/modules/shop/admin.php');
-$v3Ok = str_contains($tokensCss, '--fi-bg: #eef0f4;')
-  && str_contains($tokensCss, '--fi-border: #d0d5dd;')
+$v3Ok = str_contains($tokensCss, '--fi-bg: #f3f4f6;')
+  && str_contains($tokensCss, '--fi-border: #e5e7eb;')
   && str_contains($fiUiCss, '.fi-page--narrow')
   && str_contains($fiUiCss, 'width: fit-content;')
   && str_contains($fiUiCss, '.fi-set-grid {')
@@ -371,10 +371,10 @@ $check('0.9.8.3 Fastilie UI v3 Gate: high-contrast light tokens, width tiers, co
 
 // 0.9.8.4 Mizgerd Refinements Gate (mb_* polyfills, global RTL select chevron, flat SEO/System cards, clean Persian module names)
 $corePhpV34 = (string) @file_get_contents($root . '/core.php');
-$fiUiV34 = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$fiUiV34 = (string) @file_get_contents($root . '/assets/fi-design.css');
 $profCardV34 = (string) @file_get_contents($root . '/admin/views/profile-card.php');
 $v34Ok = str_contains($corePhpV34, "if (!function_exists('mb_substr'))")
-  && str_contains($fiUiV34, 'Fastilie UI v3.1 (0.9.8.4 Mizgerd Refinements)')
+  && str_contains($fiUiV34, 'Fastilie Unified Design System v4')
   && str_contains($fiUiV34, '.fi-profile-mod-row')
   && !str_contains($profCardV34, '<code dir="ltr"');
 $check('0.9.8.4 Mizgerd Refinements Gate: mb_* polyfills, global RTL select chevron, flat SEO/System cards & zero English module slugs', $v34Ok);
@@ -384,7 +384,7 @@ $check('0.9.8.4 Mizgerd Refinements Gate: mb_* polyfills, global RTL select chev
 $stLayout35 = (string) @file_get_contents($root . '/shop/store-layout.php');
 $stCss35 = (string) @file_get_contents($root . '/assets/storefront.css');
 $layout35 = (string) @file_get_contents($root . '/admin/layout.php');
-$fiUi35 = (string) @file_get_contents($root . '/assets/fi-ui.css');
+$fiUi35 = (string) @file_get_contents($root . '/assets/fi-design.css');
 $v35Ok = str_contains($stLayout35, 'function fi_store_header_html')
   && str_contains($stLayout35, 'function fi_store_footer_html')
   && str_contains($stLayout35, 'function fi_store_site_name')
@@ -394,6 +394,79 @@ $v35Ok = str_contains($stLayout35, 'function fi_store_header_html')
   && str_contains($layout35, 'function fi_admin_render_breadcrumbs')
   && str_contains($fiUi35, '.fi-bc-bar');
 $check('0.9.8.5 Storefront & Admin Breadcrumbs Gate: clean standalone/partial storefront + unified admin breadcrumb bar', $v35Ok);
+
+
+// 0.9.8.6 Unified Designer Edition CSS & UX Gate
+$designCss36 = (string) @file_get_contents($root . '/assets/fi-design.css');
+$legacyGone36 = !is_file($root . '/assets/fi-tokens.css')
+  && !is_file($root . '/assets/admin.css')
+  && !is_file($root . '/assets/admin-widgets.css')
+  && !is_file($root . '/assets/fi-ui.css')
+  && !is_file($root . '/assets/admin-pages.css');
+$fontsMgr36 = (string) @file_get_contents($root . '/fonts-manager.php');
+$fontsPg36 = (string) @file_get_contents($root . '/admin/fonts.php');
+$ordPg36 = (string) @file_get_contents($root . '/modules/shop/views/orders.php');
+$aiPg36 = (string) @file_get_contents($root . '/admin/ai-sync.php');
+$v36Ok = $legacyGone36
+  && str_contains($designCss36, '[data-accent="violet"]')
+  && str_contains($designCss36, '.fi-stepper')
+  && str_contains($fontsMgr36, 'function fi_admin_accent_read')
+  && !str_contains($fontsPg36, 'آپلود فونت جدید')
+  && str_contains($ordPg36, 'id="ordBulkBar"')
+  && str_contains($aiPg36, 'data-ai-pane="import"')
+  && !str_contains($aiPg36, 'قدم ۱:');
+$check('0.9.8.6 Designer Edition Gate: zero legacy admin CSS, single fi-design.css, charcoal/violet accent, auto-upload fonts, contextual bulk bar & independent AI Sync tabs', $v36Ok);
+
+
+// 0.9.8.7 Designer Edition Parity, Zero-Dropped-CSS, RTL Actions & Crisp Focus Gate
+$designCss37 = (string) @file_get_contents($root . '/assets/fi-design.css');
+$layoutPg37  = (string) @file_get_contents($root . '/admin/layout.php');
+$aiPg37      = (string) @file_get_contents($root . '/admin/ai-sync.php');
+$v37Ok = str_contains($designCss37, '.fi-drawer.fi-product-modal')
+  && str_contains($designCss37, '.fi-rt-bar')
+  && str_contains($designCss37, '.fi-topbar-user-pop')
+  && str_contains($designCss37, 'outline-offset: 2px')
+  && str_contains($designCss37, 'justify-content: flex-end')
+  && str_contains($layoutPg37, 'fi-topbar-user')
+  && str_contains($layoutPg37, 'fi-brand-mark')
+  && !str_contains($layoutPg37, 'fi-sidebar-foot')
+  && str_contains($layoutPg37, 'fi-page-head')
+  && str_contains($aiPg37, 'fi-ai-master')
+  && str_contains($aiPg37, 'fi-tabs--in-card')
+  && str_contains($aiPg37, 'fi-form-actions');
+$check('0.9.8.7 Designer Edition Parity Gate: zero dropped drawer/module CSS, topbar user menu, adaptive brand, in-card AI tabs, RTL left actions & 1px offset focus', $v37Ok);
+
+
+// 0.9.8.8 Mizgerd & Ghazi Zero-Undefined-CSS-Vars, Toast Contrast & Zero Legacy Logo Gate
+$css38 = (string) @file_get_contents($root . '/assets/fi-design.css');
+preg_match_all('/(--fi-[a-zA-Z0-9_-]+)\s*:/', $css38, $defV38);
+preg_match_all('/var\(\s*(--fi-[a-zA-Z0-9_-]+)\s*\)/', $css38, $useV38);
+$undefV38 = array_values(array_diff(array_unique($useV38[1] ?? []), array_unique($defV38[1] ?? [])));
+$legacyLogoFiles38 = [];
+foreach (['admin/index.php', 'admin/layout.php', 'admin/onboarding.php', 'admin/setup.php', 'admin/visual-editor.php'] as $lp38) {
+  if (str_contains((string)@file_get_contents($root . '/' . $lp38), 'fastilie-logo.webp')) $legacyLogoFiles38[] = $lp38;
+}
+$v38Ok = empty($undefV38)
+  && empty($legacyLogoFiles38)
+  && !str_contains((string)@file_get_contents($root . '/admin/layout.php'), 'toggle_theme')
+  && str_contains($css38, '.fi-toast.err')
+  && str_contains($css38, '#991b1b');
+$check('0.9.8.8 Mizgerd & Ghazi Gate: zero undefined CSS vars, zero legacy purple logos, zero dead toggle_theme & high-contrast toasts', $v38Ok, 'undefVars=[' . implode(',', $undefV38) . '] legacyLogos=[' . implode(',', $legacyLogoFiles38) . ']');
+
+
+// 0.9.8.9 Zero-FOUT Font Preload, Hairline Shop Tabs & Single-Line Table Actions Gate
+$css39 = (string) @file_get_contents($root . '/assets/fi-design.css');
+$lay39 = (string) @file_get_contents($root . '/admin/layout.php');
+$ht39  = (string) @file_get_contents($root . '/.htaccess');
+$v39Ok = !str_contains($css39, 'Vazirmatn-Variable.woff2')
+  && str_contains($css39, 'fastilie-fa-regular.woff2')
+  && str_contains($css39, 'font-display: block')
+  && (str_contains($lay39, 'rel="preload" as="font"') || str_contains($lay39, 'rel=\"preload\" as=\"font\"'))
+  && str_contains($ht39, 'max-age=31536000, immutable')
+  && str_contains($css39, '.sh-tab.active::after')
+  && str_contains($css39, 'flex-wrap: nowrap !important')
+  && str_contains($css39, 'column-count: 2');
+$check('0.9.8.9 Zero-FOUT & Clean-Tabs Gate: real woff2 preload, 1y font cache, zero 404 font, hairline shop tabs, nowrap table actions & balanced settings', $v39Ok);
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

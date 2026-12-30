@@ -1,3 +1,11 @@
+## [0.9.8.6] - 2026-12-29
+### Unified Designer Edition Admin UI (Single CSS Architecture)
+- **Zero Legacy CSS Sprawl**: Deleted all 5 overlapping legacy admin stylesheets (`fi-tokens.css`, `admin.css`, `admin-widgets.css`, `fi-ui.css`, `admin-pages.css`) and consolidated the entire admin panel into a single clean semantic stylesheet (`assets/fi-design.css`).
+- **Designer Edition Shell & Visual Language**: Floating full-pill topbar with Jalali date badge, airy full-height white sidebar with 4px right-edge active indicator bar, 24px master cards, full-pill inputs and buttons, hairline underline tabs, and Light-first high-contrast surfaces.
+- **Switchable Panel Accent (Charcoal Default / Brand Violet)**: Added persisted `admin_accent` setting (`charcoal` default, `violet` optional) via `fonts-manager.php` + `/api/fonts.php` with a live 1-click switcher in Settings Hub (`admin/settings.php`).
+- **Dashboard Overhaul (`admin/index.php`)**: Added 2-column Hero Showcase + Master Performance Card with SVG Donut Ring and Soft Peach/Mint borderless stat tiles driven by live RBAC-filtered metrics.
+- **Targeted UX Bug Fixes**: Auto-upload on font drop/selection in `admin/fonts.php` (eliminating redundant bottom upload button); contextual dark-capsule bulk bar in `modules/shop/views/orders.php` (hidden at 0 orders and until 1+ row checked); symmetric 2-column form grid in `modules/shop/views/shipping.php`; independent hairline underline tabs + real 3-step horizontal Stepper inside Import in `admin/ai-sync.php`.
+
 ## 0.9.8.2 (2026-12-29)
 - **Unified Design System v2 (Benchmarked on Settings Page)**:
   - Centered symmetric `.fi-content` (`max-width: 1400px; margin-inline: auto`), eliminated stray sidebar scrollbar (`.fi-sidebar { overflow: hidden }`), replaced the legacy 3-section profile popover with a clean single-row sidebar footer (avatar + name + Persian role without `(Owner)/(Admin)` + direct CSRF logout icon button).
@@ -222,6 +230,23 @@
 - **Automated Verification**: Expanded test suite to **54 passing tests**.
 
 # Changelog
+
+## 0.9.8.9 — Zero-FOUT Font Preload, Unified Hairline Shop Tabs & Single-Line Table Actions
+- Eliminated FOUT font flash & 404 font delay: replaced nonexistent `Vazirmatn-Variable.woff2` in `assets/fi-design.css` with bundled `fastilie-fa-regular.woff2` / `fastilie-fa-bold.woff2` (`font-display: block`), added `<link rel="preload" as="font">` in `admin/layout.php`, and added 1-year immutable `.woff2` cache headers in `.htaccess`.
+- Unified `.sh-tabs`/`.sh-tab` (Shop) and `.site-tabs`/`.site-tab` (Site) to pure hairline underline tabs (eliminating the legacy rounded-box + bottom-border collision).
+- Fixed table row action buttons (e.g. Blog `مشاهده` / `ویرایش` / `حذف`) to stay compact on a single horizontal row (`flex-wrap: nowrap`).
+- Switched Settings hub `.fi-set-grid` to balanced 2-column masonry flow (`column-count: 2`) to eliminate empty vertical gaps between cards.
+
+## 0.9.8.8 — Mizgerd & Ghazi Audit Fixes (Zero Undefined CSS Vars, Toast Contrast & Full-Width Parity)
+- Defined all 31 previously undefined CSS variables in `:root` of `assets/fi-design.css` (fixes invisible white-on-white error toasts, pitch-black page subtitles, and modal z-index) and enforced an automated zero-undefined-CSS-vars gate in `tests/verify-audit.php`.
+- Aligned `fonts`, `seo`, `forms`, `blog`, and module pages to full container width matching the `1120px` floating pill topbar; fixed Blog filter toolbar to sit on a single row and raised tab count badge contrast.
+- Replaced hardcoded purple `fastilie-logo.webp` in login, setup, onboarding, and visual-editor pages with the adaptive `.fi-brand-mark` and removed the dead `toggle_theme` item from the `Ctrl+K` command palette.
+
+## 0.9.8.7 — Unified Designer Edition Parity & Zero-Dropped-CSS Fix
+- Restored and modernized all 350 legacy PHP/JS component classes into `assets/fi-design.css` (zero dropped CSS classes across Shop, Media, Blog, Forms, Campaigns, Collections, SEO, System, Health, and Reviews; fixes `.fi-drawer` product modal bleeding into shop settings).
+- Aligned `admin/layout.php` 1-to-1 with the approved Designer Edition shell: adaptive `.fi-brand-mark` (Charcoal/Violet), moved user profile dropdown into the floating pill topbar, removed duplicate sidebar user footer and redundant topbar site link, and placed page title/subtitle below the floating topbar.
+- Rebuilt `admin/ai-sync.php` with hairline underline tabs inside the full-width master card, visible pill borders on preset and secondary buttons, dashed dropzone in Import, and RTL left-aligned (`justify-content: flex-end`) form action bars.
+- Upgraded input/select/textarea `:focus` to a crisp `1px` offset accent ring (`outline: 1px solid var(--fi-primary); outline-offset: 2px`) with zero muddy neutral browser outline; preserved centered alignment on confirmation modals.
 
 ## 0.9.8.4 (2026-12-29)
 - **Host Compatibility (`mb_*` Polyfills):** Added safe UTF-8 polyfills for `mb_substr`, `mb_strlen`, `mb_strtoupper`, `mb_strtolower`, and `mb_strpos` in `core.php` so shared hosts without `php-mbstring` never crash with a Fatal Error.

@@ -12,7 +12,7 @@ declare(strict_types=1);
     </div>
     <form id="shippingForm" class="fi-stack-sm">
       <input type="hidden" name="id" id="spId" value="0">
-      <div class="fi-grid-3">
+      <div class="fi-grid-2">
         <label class="fi-field"><span>کد انگلیسی روش ارسال *</span>
           <input type="text" name="code" id="spCode" class="fi-input" required dir="ltr" placeholder="tipax">
         </label>
@@ -23,7 +23,7 @@ declare(strict_types=1);
           <input type="number" name="cost" id="spPrice" class="fi-input" min="0" value="65000" dir="ltr">
         </label>
       </div>
-      <div class="fi-grid-3">
+      <div class="fi-grid-2">
         <label class="fi-field"><span>وزن پایه شامل هزینه ثابت (گرم)</span>
           <input type="number" name="base_weight_grams" id="spBaseWeight" class="fi-input" min="0" value="1000" dir="ltr">
         </label>
@@ -53,7 +53,7 @@ declare(strict_types=1);
           <textarea name="province_rates_text" id="spProvRates" class="fi-textarea" placeholder="تهران: 55000&#10;اصفهان: 75000"></textarea>
         </label>
       </div>
-      <div class="fi-form-actions fi-form-actions--start">
+      <div class="fi-form-actions">
         <button type="submit" class="fi-btn fi-btn--primary">ذخیره روش ارسال</button>
         <button type="button" class="fi-btn fi-btn--secondary" id="resetShipBtn">جدید</button>
       </div>

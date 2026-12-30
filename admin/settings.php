@@ -62,6 +62,25 @@ fi_admin_shell_start('تنظیمات', 'settings', [
 ]);
 ?>
 <div class="fi-page-wrap">
+  <?php $curAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal'; ?>
+  <?php if ($canSettings): ?>
+    <div class="fi-accent-bar" id="fiAccentBar">
+      <div>
+        <strong class="fi-set-group-title">پالت رنگی پنل مدیریت</strong>
+        <div class="fi-set-group-sub">رنگ تاکیدی دکمه‌ها، نشانگر منو و نمودارها را انتخاب کنید</div>
+      </div>
+      <div class="fi-accent-pills" role="group" aria-label="انتخاب پالت رنگی پنل">
+        <button type="button" class="fi-accent-pill<?= $curAccent === 'charcoal' ? ' is-active' : '' ?>" data-set-accent="charcoal">
+          <span class="fi-accent-dot fi-dot-charcoal"></span>
+          <span>خنثی ذغالی (پیش‌فرض)</span>
+        </button>
+        <button type="button" class="fi-accent-pill<?= $curAccent === 'violet' ? ' is-active' : '' ?>" data-set-accent="violet">
+          <span class="fi-accent-dot fi-dot-violet"></span>
+          <span>تاکید بنفش برند</span>
+        </button>
+      </div>
+    </div>
+  <?php endif; ?>
   <div class="fi-settings-grid">
     <?php if ($canSite || $canSeo || $canSettings): ?>
       <section class="fi-set-group" aria-label="برند، ظاهر و سئو">
@@ -159,4 +178,24 @@ fi_admin_shell_start('تنظیمات', 'settings', [
     <?php endif; ?>
   </div>
 </div>
+<?php if ($canSettings): ?>
+<script nonce="<?= fi_csp_nonce() ?>">
+document.querySelectorAll('[data-set-accent]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const acc = btn.getAttribute('data-set-accent') || 'charcoal';
+    document.body.dataset.accent = acc;
+    document.querySelectorAll('[data-set-accent]').forEach((b) => b.classList.toggle('is-active', b === btn));
+    try {
+      const r = await fetch('/api/fonts.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.FASTILIE_CSRF || '' },
+        body: JSON.stringify({ action: 'save_accent', admin_accent: acc })
+      });
+      const j = await r.json();
+      if (j.ok && window.FastilieUX?.toast) window.FastilieUX.toast(j.message || 'پالت رنگی پنل ذخیره شد', 'ok');
+    } catch (_) {}
+  });
+});
+</script>
+<?php endif; ?>
 <?php fi_admin_shell_end(); ?>

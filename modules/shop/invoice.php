@@ -51,7 +51,7 @@ $payStatusLabels = [
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>فاکتور سفارش <?= $e($order['order_number']) ?></title>
-  <link rel="stylesheet" href="/assets/fi-tokens.css?v=<?= rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.7.3') ?>">
+  <link rel="stylesheet" href="/assets/fi-design.css?v=<?= rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.7.3') ?>">
   <style>
     *{box-sizing:border-box}
     body{font-family:var(--fi-font);background:var(--fi-bg);color:var(--fi-text);margin:0;padding:var(--fi-space-6)}

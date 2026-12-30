@@ -32,17 +32,21 @@ declare(strict_types=1);
       </div>
     </form>
 
-    <div class="fi-ord-bulk">
-      <label class="fi-toggle-row"><input type="checkbox" id="ordCheckAll"><span>انتخاب همه</span></label>
-      <select id="ordBulkStatus" class="fi-input fi-prod-filter-sel" aria-label="تغییر وضعیت گروهی">
-        <option value="">تغییر وضعیت گروهی…</option>
-        <option value="processing">در حال پردازش</option>
-        <option value="shipped">ارسال شده</option>
-        <option value="completed">تکمیل شده</option>
-        <option value="cancelled">لغو شده</option>
-      </select>
-      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="ordBulkApply">اعمال گروهی</button>
+    <?php if ($orders): ?>
+    <div class="fi-ord-bulk" id="ordBulkBar">
+      <label class="fi-toggle-row"><input type="checkbox" id="ordCheckAll"><span>انتخاب همه (<strong id="ordSelCount">0</strong>)</span></label>
+      <div class="fi-row-gap">
+        <select id="ordBulkStatus" class="fi-input fi-prod-filter-sel" aria-label="تغییر وضعیت گروهی">
+          <option value="">تغییر وضعیت گروهی…</option>
+          <option value="processing">در حال پردازش</option>
+          <option value="shipped">ارسال شده</option>
+          <option value="completed">تکمیل شده</option>
+          <option value="cancelled">لغو شده</option>
+        </select>
+        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="ordBulkApply">اعمال گروهی</button>
+      </div>
     </div>
+    <?php endif; ?>
 
     <?php if (!$orders): ?>
       <div class="fi-empty">
@@ -130,4 +134,24 @@ declare(strict_types=1);
       <?php endif; ?>
     <?php endif; ?>
   </div>
+<?php if ($orders): ?>
+<script nonce="<?= fi_csp_nonce() ?>">
+(() => {
+  const bar = document.getElementById('ordBulkBar');
+  const cnt = document.getElementById('ordSelCount');
+  if (!bar) return;
+  const syncOrdBulk = () => {
+    const n = document.querySelectorAll('.ord-chk:checked').length;
+    if (cnt) cnt.textContent = String(n);
+    bar.classList.toggle('is-active', n > 0);
+  };
+  document.addEventListener('change', (ev) => {
+    if (ev.target && (ev.target.classList?.contains('ord-chk') || ev.target.id === 'ordCheckAll')) {
+      setTimeout(syncOrdBulk, 0);
+    }
+  });
+  syncOrdBulk();
+})();
+</script>
+<?php endif; ?>
 </section>

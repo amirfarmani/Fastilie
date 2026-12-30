@@ -78,10 +78,10 @@ if (!fi_logged_in()):
   fi_admin_send_security_headers();
   $loginAction = $secGate !== '' ? ('/' . rawurlencode($secGate) . '/') : '';
 ?>
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به پنل | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/fi-tokens.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>"><link rel="stylesheet" href="../assets/admin.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>"><link rel="stylesheet" href="../assets/fi-ui.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>"><link rel="stylesheet" href="../assets/admin-pages.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>"><script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به پنل | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/fi-design.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>">
 </head>
 <body class="fi-admin-body"><main class="fi-auth"><form method="post" action="<?= $e($loginAction) ?>" class="fi-auth-card"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
-<div class="fi-auth-head"><div class="fi-auth-mark"><img src="../assets/fastilie-logo.webp" alt="Fastilie"></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
+<div class="fi-auth-head"><div class="fi-auth-mark"><span class="fi-brand-mark" aria-hidden="true">ف</span></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
 <?php if($error):?><div class="fi-notice err fi-notice-block"><?=$e($error)?></div><?php endif;?>
 <label class="fi-field"><span>نام کاربری</span><input type="text" name="username" class="fi-input" dir="ltr" required autofocus autocomplete="username" placeholder="username"></label>
 <label class="fi-field"><span>رمز عبور</span><div class="fi-pw-row"><input type="password" id="fiLoginPw" name="password" class="fi-input" dir="ltr" required autocomplete="current-password" placeholder="••••••••" style="padding-left:40px"><button type="button" class="fi-pw-toggle" id="fiPwBtn" aria-label="نمایش رمز"><?= function_exists('fi_icon') ? fi_icon('eye', 16) : '👁' ?></button></div></label>
@@ -171,6 +171,7 @@ $maintOn = function_exists('fi_maintenance_read') && !empty(fi_maintenance_read(
 
 
 fi_admin_shell_start('داشبورد', 'dashboard', [
+  'hide_page_head' => true,
   'topbar_actions' => $canContent ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : '',
 ]);
 ?>
@@ -192,6 +193,82 @@ fi_admin_shell_start('داشبورد', 'dashboard', [
 <div class="fi-notice warn fi-notice-block">دیتابیس SQL برای فروشگاه فعال نیست (موتور فعلی: <strong><?= $e($dbDriverLbl) ?></strong>). برای ثبت و مشاهده سفارش‌ها، مالک سایت باید موتور دیتابیس را روی SQLite یا MySQL تنظیم کند.</div>
 <?php endif; ?>
 
+
+<?php
+$dashPrimaryTitle = $canContent ? 'همگام‌سازی محتوا با هوش مصنوعی' : ($canShop ? 'مدیریت سفارش‌های فروشگاه' : 'مدیریت سریع پنل');
+$dashPrimaryDesc = $canContent
+  ? 'کل برگه‌ها، محصولات و سئوی سایت را یکجا خروجی بگیرید یا محتوای ویرایش‌شده را با پیش‌نمایش و پشتیبان خودکار اعمال کنید.'
+  : 'وضعیت سفارش‌ها، پرداخت‌ها و ارسال‌های در انتظار را در یک نگاه مدیریت کنید.';
+$dashPrimaryHref = $canContent ? '/admin/ai-sync.php' : ($canShop ? '/modules/shop/admin.php?tab=orders' : '/admin/settings.php');
+$dashSecondaryTitle = $canShop ? 'ویترین و تنظیمات فروشگاه' : 'قالب، فونت و هویت سایت';
+$dashSecondaryDesc = $canShop
+  ? 'درگاه پرداخت، روش‌های ارسال و چیدمان ویترین آنلاین فروشگاه خود را شخصی‌سازی کنید.'
+  : 'نام برند، فونت فارسی دلخواه و ظاهر هدر و فوتر سایت را بدون کدنویسی تنظیم کنید.';
+$dashSecondaryHref = $canShop ? '/modules/shop/admin.php?tab=settings' : '/admin/site.php';
+$donutVal = ($canShop && $kpi['has_shop']) ? (number_format($kpi['revenue']) . ' ت') : (number_format($kpi['blog_posts'] + $kpi['campaigns']) . ' مورد');
+$donutLbl = ($canShop && $kpi['has_shop']) ? 'فروش پرداخت‌شده' : 'محتوای منتشرشده';
+$donutSub = ($canShop && $kpi['has_shop']) ? (number_format($kpi['products']) . ' محصول فعال') : ('پروفایل: ' . $profShort);
+$peachNum = ($canShop && $kpi['has_shop']) ? number_format($kpi['pending_orders']) . ' سفارش' : number_format($kpi['unread_forms']) . ' پیام';
+$peachSub = ($canShop && $kpi['has_shop']) ? 'در انتظار تایید و ارسال' : 'پیام جدید از فرم‌های سایت';
+$peachHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=orders' : '/modules/forms/admin.php';
+$mintNum = ($canShop && $kpi['has_shop']) ? number_format($kpi['products']) . ' محصول' : number_format($kpi['blog_posts']) . ' مقاله';
+$mintSub = ($canShop && $kpi['has_shop']) ? 'منتشرشده در ویترین فروشگاه' : 'مقاله منتشرشده در وبلاگ';
+$mintHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=products' : '/modules/blog/admin.php';
+?>
+<div class="fi-hero-pair">
+  <a class="fi-hero-primary" href="<?= $e($dashPrimaryHref) ?>">
+    <div class="fi-hero-top">
+      <strong><?= $e($dashPrimaryTitle) ?></strong>
+      <span class="fi-hero-arrow"><?= fi_icon('arrow-up-left', 16) ?></span>
+    </div>
+    <p class="fi-m-0"><?= $e($dashPrimaryDesc) ?></p>
+  </a>
+  <a class="fi-hero-secondary" href="<?= $e($dashSecondaryHref) ?>">
+    <div class="fi-hero-top">
+      <strong><?= $e($dashSecondaryTitle) ?></strong>
+      <span class="fi-badge fi-badge--neutral">دسترسی سریع</span>
+    </div>
+    <p class="fi-card-sub fi-m-0"><?= $e($dashSecondaryDesc) ?></p>
+  </a>
+</div>
+
+<section class="fi-card" aria-label="جزئیات عملکرد">
+  <div class="fi-card-hd">
+    <h2 class="fi-card-title">جزئیات عملکرد سایت و فروشگاه</h2>
+    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($peachHref) ?>">مشاهده جزئیات</a>
+  </div>
+  <div class="fi-metrics-trio">
+    <div class="fi-donut-box">
+      <div class="fi-donut-wrap">
+        <svg viewBox="0 0 180 180" aria-hidden="true">
+          <circle cx="90" cy="90" r="74" fill="none" stroke="#eceef2" stroke-width="12"/>
+          <circle cx="90" cy="90" r="74" fill="none" stroke="var(--fi-primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="110"/>
+        </svg>
+        <div class="fi-donut-center">
+          <span class="fi-donut-lbl"><?= $e($donutLbl) ?></span>
+          <span class="fi-donut-val"><?= $e($donutVal) ?></span>
+          <span class="fi-donut-pill"><?= $e($donutSub) ?></span>
+        </div>
+      </div>
+    </div>
+    <a class="fi-soft-tile fi-soft-tile--peach" href="<?= $e($peachHref) ?>">
+      <span class="fi-tile-ico"><?= fi_icon('activity', 19) ?></span>
+      <div>
+        <div class="fi-tile-num"><?= $e($peachNum) ?></div>
+        <div class="fi-tile-sub"><?= $e($peachSub) ?></div>
+      </div>
+      <span class="fi-tile-link">مشاهده بیشتر ←</span>
+    </a>
+    <a class="fi-soft-tile fi-soft-tile--mint" href="<?= $e($mintHref) ?>">
+      <span class="fi-tile-ico"><?= fi_icon('shopping-bag', 19) ?></span>
+      <div>
+        <div class="fi-tile-num"><?= $e($mintNum) ?></div>
+        <div class="fi-tile-sub"><?= $e($mintSub) ?></div>
+      </div>
+      <span class="fi-tile-link">مشاهده بیشتر ←</span>
+    </a>
+  </div>
+</section>
 
 <section class="kpi-grid" aria-label="آمار کلیدی">
   <?php if ($canShop && $kpi['has_shop']): ?>

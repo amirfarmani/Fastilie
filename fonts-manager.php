@@ -18,7 +18,8 @@ function fi_fonts_upload_dir(string $root = FASTILIE_ROOT): string {
 
 function fi_fonts_defaults(): array {
   return [
-    'admin_mode' => 'vazir',       // vazir | system | custom
+    'admin_mode' => 'vazir',
+    'admin_accent' => 'charcoal',  // charcoal | violet       // vazir | system | custom
     'admin_custom_file' => '',
     'site_mode' => 'theme',        // theme | vazir | system | custom
     'site_custom_body' => '',
@@ -39,6 +40,8 @@ function fi_fonts_read(string $root = FASTILIE_ROOT): array {
 
 function fi_fonts_save(array $input, string $root = FASTILIE_ROOT): array {
   $cur = fi_fonts_read($root);
+  $adminAccent = in_array((string)($input['admin_accent'] ?? $cur['admin_accent'] ?? 'charcoal'), ['charcoal', 'violet'], true)
+    ? (string)($input['admin_accent'] ?? $cur['admin_accent'] ?? 'charcoal') : 'charcoal';
   $adminMode = in_array((string)($input['admin_mode'] ?? $cur['admin_mode']), ['vazir', 'system', 'custom'], true)
     ? (string)($input['admin_mode'] ?? $cur['admin_mode']) : 'vazir';
   $siteMode = in_array((string)($input['site_mode'] ?? $cur['site_mode']), ['theme', 'vazir', 'system', 'custom'], true)
@@ -54,6 +57,7 @@ function fi_fonts_save(array $input, string $root = FASTILIE_ROOT): array {
 
   $next = [
     'admin_mode' => $adminMode,
+    'admin_accent' => $adminAccent,
     'admin_custom_file' => $cleanFile((string)($input['admin_custom_file'] ?? $cur['admin_custom_file'])),
     'site_mode' => $siteMode,
     'site_custom_body' => $cleanFile((string)($input['site_custom_body'] ?? $cur['site_custom_body'])),
@@ -179,7 +183,7 @@ function fi_fonts_admin_css(string $root = FASTILIE_ROOT): string {
     $fn = $cfg['admin_custom_file'];
     $fmt = fi_fonts_format_css(pathinfo($fn, PATHINFO_EXTENSION));
     $url = '/uploads/fonts/' . rawurlencode($fn);
-    return "@font-face{font-family:'FastilieAdminCustom';src:url('{$url}') format('{$fmt}');font-weight:100 900;font-display:swap;}"
+    return "@font-face{font-family:'FastilieAdminCustom';src:url('{$url}') format('{$fmt}');font-weight:100 900;font-display:block;}"
       . ":root{--fi-font-admin:'FastilieAdminCustom','FastilieFA',Tahoma,sans-serif;--fi-font:'FastilieAdminCustom','FastilieFA',Tahoma,sans-serif;}";
   }
   return '';
@@ -211,4 +215,12 @@ function fi_fonts_public_payload(string $root = FASTILIE_ROOT): array {
     $out['heading_format'] = fi_fonts_format_css(pathinfo($cfg['site_custom_heading'], PATHINFO_EXTENSION));
   }
   return $out;
+}
+
+if (!function_exists('fi_admin_accent_read')) {
+  function fi_admin_accent_read(string $root = FASTILIE_ROOT): string {
+    $cfg = fi_fonts_read($root);
+    $acc = (string)($cfg['admin_accent'] ?? 'charcoal');
+    return in_array($acc, ['charcoal', 'violet'], true) ? $acc : 'charcoal';
+  }
 }

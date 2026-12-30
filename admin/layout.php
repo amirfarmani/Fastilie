@@ -111,7 +111,6 @@ if (!function_exists('fi_admin_cmdk_items')) {
       ['title' => 'سلامت و امنیت هاست', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/health.php', 'perm' => 'settings', 'keywords' => 'health php error log سلامت هاست'],
       ['title' => 'بروزرسانی هسته فستیلی', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/updater.php', 'perm' => 'settings', 'keywords' => 'updater update github zip بروزرسانی'],
       ['title' => 'مهاجرت از وردپرس، ووکامرس و المنتور', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/modules/wp-migrator/admin.php', 'perm' => 'settings', 'mod' => 'wp-migrator', 'keywords' => 'wordpress woocommerce elementor migration مهاجرت وردپرس المنتور'],
-      ['title' => 'تغییر تم شب و روز پنل', 'group' => 'عملیات سریع', 'action' => 'toggle_theme', 'perm' => null, 'keywords' => 'dark light theme شب روز تم'],
       ['title' => 'مشاهده سایت در تب جدید', 'group' => 'عملیات سریع', 'href' => '/', 'external' => true, 'perm' => null, 'keywords' => 'view site مشاهده سایت'],
     ];
     if (function_exists('fi_modules_admin_menus')) {
@@ -330,18 +329,17 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n";
     echo "  <title>{$e($pageTitle)} | Fastilie</title>\n";
     echo "  <link rel=\"icon\" href=\"{$e($assetBase)}/favicon.svg\">\n";
-    echo "  <script nonce=\"" . fi_csp_nonce() . "\">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';if(localStorage.getItem('fi_sidebar_collapsed')==='1')document.documentElement.dataset.sidebar='collapsed';}catch(_){}</script>\n";
+    echo "  <script nonce=\"" . fi_csp_nonce() . "\">try{if(localStorage.getItem('fi_sidebar_collapsed')==='1')document.documentElement.dataset.sidebar='collapsed';}catch(_){}</script>\n";
     $ver = rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.2.02');
-    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/fi-tokens.css?v={$ver}\">\n";
-    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/admin.css?v={$ver}\">\n";
-    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/admin-widgets.css?v={$ver}\">\n";
-    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/fi-ui.css?v={$ver}\">\n";
-    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/admin-pages.css?v={$ver}\">\n";
+    echo "  <link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"{$e($assetBase)}/fonts/fastilie-fa-regular.woff2\" crossorigin>\n";
+    echo "  <link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"{$e($assetBase)}/fonts/fastilie-fa-bold.woff2\" crossorigin>\n";
+    echo "  <link rel=\"stylesheet\" href=\"{$e($assetBase)}/fi-design.css?v={$ver}\">\n";
     if (!function_exists('fi_fonts_admin_css') && is_file(dirname(__DIR__) . '/fonts-manager.php')) { require_once dirname(__DIR__) . '/fonts-manager.php'; } if (function_exists('fi_fonts_admin_css')) { $dynFontCss = fi_fonts_admin_css(FASTILIE_ROOT); if ($dynFontCss !== '') echo "  <style>{$dynFontCss}</style>\n"; }
     if ($extraHead !== '') {
       echo $extraHead . "\n";
     }
-    echo "</head>\n<body class=\"fi-admin-body\">\n";
+    $fiAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal';
+    echo "</head>\n<body class=\"fi-admin-body\" data-accent=\"{$e($fiAccent)}\">\n";
     echo "<div class=\"fi-shell\">\n";
     echo "  <div class=\"fi-sidebar-backdrop\" data-fi-sidebar-close></div>\n";
     $needUpdCheck = false;
@@ -357,7 +355,7 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "  <aside class=\"fi-sidebar\" id=\"fiSidebar\" aria-label=\"منوی مدیریت\"{$updAttr}>\n";
     echo "    <div class=\"fi-sidebar-brand\">\n";
     echo "      <a href=\"/admin/index.php\" class=\"fi-brand-link\">\n";
-    echo "        <img src=\"{$e($assetBase)}/fastilie-logo.webp\" alt=\"Fastilie\" width=\"32\" height=\"32\">\n";
+    echo "        <span class=\"fi-brand-mark\" aria-hidden=\"true\">ف</span>\n";
     echo "        <strong>فستیلی</strong>\n";
     echo "      </a>\n";
     $colIco = function_exists('fi_icon') ? fi_icon('chevron-right', 15) : '›';
@@ -395,35 +393,53 @@ if (!function_exists('fi_admin_shell_start')) {
     $roleKey = function_exists('fi_admin_role') ? fi_admin_role() : 'owner';
     $roleText = (defined('FASTILIE_ROLE_LABELS') && isset(FASTILIE_ROLE_LABELS[$roleKey])) ? (string)FASTILIE_ROLE_LABELS[$roleKey] : 'مدیر سایت';
     $avatarChar = mb_strtoupper(mb_substr(trim($adminName) !== '' ? trim($adminName) : 'A', 0, 1));
-    echo "    <div class=\"fi-sidebar-foot\">\n";
-    echo "      <div class=\"fi-sidebar-user\">\n";
-    echo "        <div class=\"fi-sidebar-user-main\" title=\"{$e($adminName)} — {$e($roleText)}\">\n";
-    echo "          <span class=\"fi-profile-ico fi-profile-avatar\" aria-hidden=\"true\">{$e($avatarChar)}</span>\n";
-    echo "          <span class=\"fi-profile-info\"><span class=\"fi-profile-name\">{$e($adminName)}</span><span class=\"fi-profile-role\">{$e($roleText)}</span></span>\n";
-    echo "        </div>\n";
-    echo '        <form method="post" action="/admin/logout.php" class="fi-profile-logout"><input type="hidden" name="csrf" value="' . $e(fi_csrf()) . '"><button type="submit" class="fi-logout-btn" title="خروج از حساب" aria-label="خروج از حساب">' . $outIco . '</button></form>' . "\n";
-    echo "      </div>\n";
+    echo "    <div class=\"fi-sidebar-store\">\n";
+    echo "      <div class=\"fi-sidebar-store-title\">ویترین آنلاین سایت</div>\n";
+    echo "      <div class=\"fi-sidebar-store-sub\">مشاهده نسخه زنده برای کاربران</div>\n";
+    echo "      <a href=\"/\" target=\"_blank\" rel=\"noopener\" class=\"fi-btn fi-btn--primary fi-btn--sm fi-w-full\">مشاهده سایت</a>\n";
     echo "    </div>\n";
     echo "  </aside>\n";
     echo "  <div class=\"fi-main\">\n";
+    $searchIco = function_exists('fi_icon') ? fi_icon('search', 15) : '';
+    $cmdkBtn = '<button type="button" class="fi-cmdk-trigger" id="fiCmdkBtn" title="جستجوی سریع (Ctrl+K)" aria-label="جستجوی سریع (Ctrl+K)">' . $searchIco . '<span class="fi-cmdk-trigger-lbl">جستجوی سریع...</span><kbd class="fi-cmdk-kbd">Ctrl+K</kbd></button>';
+    $rawToday = function_exists('fi_jalali_date') ? fi_jalali_date(date('Y-m-d')) : date('Y/m/d');
+    $todayStr = trim(explode('—', $rawToday)[0]);
+    $calIco = function_exists('fi_icon') ? fi_icon('calendar', 14) : '';
+    $chevDown = function_exists('fi_icon') ? fi_icon('chevron-down', 14) : '▾';
+    $setIco = function_exists('fi_icon') ? fi_icon('settings', 15) : '';
+    $datePill = '<span class="fi-date-pill">' . $calIco . '<span>' . $e($todayStr) . '</span></span>';
+    $userDropdown = '<details class="fi-topbar-user">'
+      . '<summary class="fi-topbar-user-btn" title="' . $e($adminName) . ' — ' . $e($roleText) . '">'
+      . '<span class="fi-profile-avatar" aria-hidden="true">' . $e($avatarChar) . '</span>'
+      . '<span class="fi-topbar-user-meta"><span class="fi-topbar-user-name">' . $e($adminName) . '</span><span class="fi-topbar-user-role">' . $e($roleText) . '</span></span>'
+      . '<span class="fi-topbar-user-chev" aria-hidden="true">' . $chevDown . '</span>'
+      . '</summary>'
+      . '<div class="fi-topbar-user-pop">'
+      . '<a href="/admin/settings.php" class="fi-topbar-user-link">' . $setIco . '<span>تنظیمات پنل</span></a>'
+      . '<form method="post" action="/admin/logout.php" class="fi-profile-logout"><input type="hidden" name="csrf" value="' . $e(fi_csrf()) . '"><button type="submit" class="fi-topbar-user-link fi-topbar-user-link--danger fi-logout-btn">' . $outIco . '<span>خروج از حساب</span></button></form>'
+      . '</div>'
+      . '</details>';
     echo "    <header class=\"fi-topbar\">\n";
     echo "      <div class=\"fi-topbar-right\">\n";
     echo "        <button type=\"button\" class=\"fi-menu-btn\" data-fi-sidebar-toggle aria-label=\"باز کردن منو\">☰</button>\n";
-    echo "        <h1 class=\"fi-page-title\">{$e($pageTitle)}</h1>\n";
+    echo "        {$datePill}\n";
+    echo "        {$cmdkBtn}\n";
     echo "      </div>\n";
-    $sunIco = function_exists('fi_icon') ? fi_icon('sun', 16) : '';
-    $moonIco = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
-    $searchIco = function_exists('fi_icon') ? fi_icon('search', 15) : '';
-    $cmdkBtn = '<button type="button" class="fi-cmdk-trigger" id="fiCmdkBtn" title="جستجوی سریع (Ctrl+K)" aria-label="جستجوی سریع (Ctrl+K)">' . $searchIco . '<span class="fi-cmdk-trigger-lbl">جستجوی سریع...</span><kbd class="fi-cmdk-kbd">Ctrl+K</kbd></button>';
-    $themeBtn = '<button type="button" class="fi-theme-btn" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز"><span class="fi-ico-moon">' . $moonIco . '</span><span class="fi-ico-sun">' . $sunIco . '</span></button>';
-    $siteIconBtn = '<a href="/" target="_blank" rel="noopener" class="fi-theme-btn" title="مشاهده سایت" aria-label="مشاهده سایت">' . $extIco . '</a>';
-    echo "      <div class=\"fi-topbar-actions\">{$cmdkBtn}{$topbarActions}{$siteIconBtn}{$themeBtn}</div>\n";
+    $tbDiv = trim($topbarActions) !== '' ? '<span class="fi-topbar-div" aria-hidden="true"></span>' : ''; echo "      <div class=\"fi-topbar-actions\">{$topbarActions}{$tbDiv}{$userDropdown}</div>\n";
     echo "    </header>\n";
+    echo "    <main class=\"fi-content\">\n";
     $fiCrumbs = fi_admin_resolve_breadcrumbs($pageTitle, $rawActiveNav, $activeNav, $opts);
     if ($fiCrumbs) {
       echo fi_admin_render_breadcrumbs($fiCrumbs);
     }
-    echo "    <main class=\"fi-content\">\n";
+    if (empty($opts['hide_page_head'])) {
+      echo "      <div class=\"fi-page-head\">\n";
+      echo "        <h1 class=\"fi-page-title\">{$e($pageTitle)}</h1>\n";
+      if ($subtitle !== '') {
+        echo "        <p class=\"fi-page-sub\">{$e($subtitle)}</p>\n";
+      }
+      echo "      </div>\n";
+    }
     if ($csrf !== '') {
       echo "<script nonce=\"" . fi_csp_nonce() . "\">window.FASTILIE_CSRF=" . json_encode($csrf, JSON_UNESCAPED_UNICODE) . ";</script>\n";
     }

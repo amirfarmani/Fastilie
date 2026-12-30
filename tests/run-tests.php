@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.5 sync: core.php, VERSION & release-manifest.json match 0.9.8.5',
-  FASTILIE_VERSION === '0.9.8.5'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.5'
-  && ($manJson['version'] ?? '') === '0.9.8.5'
+$assert('Version 0.9.8.9 sync: core.php, VERSION & release-manifest.json match 0.9.8.9',
+  FASTILIE_VERSION === '0.9.8.9'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.9'
+  && ($manJson['version'] ?? '') === '0.9.8.9'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -622,6 +622,24 @@ $assert('0.9.8.5 Admin Breadcrumbs: deep 4-level shop settings trail & clean emp
   && count($dashCrumbs) === 0
   && str_contains(fi_admin_render_breadcrumbs($shopPayCrumbs), 'class="fi-bc-bar"')
 );
+
+
+// 0.9.8.6 Behavioral test: admin_accent persistence (happy path + invalid fallback)
+if (is_file($root . '/fonts-manager.php')) {
+  require_once $root . '/fonts-manager.php';
+  $tmpAccDir = sys_get_temp_dir() . '/fi_acc_test_' . bin2hex(random_bytes(4));
+  @mkdir($tmpAccDir . '/storage', 0755, true);
+  $defAcc = fi_admin_accent_read($tmpAccDir);
+  fi_fonts_save(['admin_accent' => 'violet'], $tmpAccDir);
+  $savedViolet = fi_admin_accent_read($tmpAccDir);
+  fi_fonts_save(['admin_accent' => 'hacked_color'], $tmpAccDir);
+  $fallbackCharcoal = fi_admin_accent_read($tmpAccDir);
+  $assert('0.9.8.6 admin_accent persistence: defaults to charcoal, saves violet, rejects invalid values',
+    $defAcc === 'charcoal' && $savedViolet === 'violet' && $fallbackCharcoal === 'charcoal');
+  @unlink($tmpAccDir . '/storage/fonts.json');
+  @rmdir($tmpAccDir . '/storage');
+  @rmdir($tmpAccDir);
+}
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

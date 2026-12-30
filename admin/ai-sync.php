@@ -30,11 +30,18 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
 
   <div id="aiSyncNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
-  <!-- قدم ۱: دریافت فایل آماده برای هوش مصنوعی -->
-  <section class="fi-card">
+  <div class="fi-card fi-ai-master">
+    <div class="fi-tabs fi-tabs--in-card" role="tablist" aria-label="عملیات همگام‌سازی هوش مصنوعی">
+      <button type="button" class="fi-tab is-active" data-ai-pane="export">خروجی برای هوش مصنوعی</button>
+      <button type="button" class="fi-tab" data-ai-pane="import">درون‌ریزی فایل به سایت</button>
+      <button type="button" class="fi-tab" data-ai-pane="snapshots">نسخه‌های پشتیبان و بازگردانی</button>
+    </div>
+
+  <!-- دریافت فایل آماده برای هوش مصنوعی -->
+  <section class="fi-ai-pane sh-pane active" id="aiPane-export">
     <div class="fi-card-hd">
       <div>
-        <h2 class="fi-card-title">قدم ۱: دریافت فایل آماده برای هوش مصنوعی</h2>
+        <h2 class="fi-card-title">دریافت فایل آماده برای هوش مصنوعی</h2>
         <p class="fi-card-sub">بخش موردنظرتان را انتخاب کنید، فایل را دانلود کنید و همراه با پرامپت راهنما به هوش مصنوعی بدهید.</p>
       </div>
       <?php if ($shopOk): ?>
@@ -110,9 +117,9 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
         </div>
       </details>
 
-      <div class="fi-flex fi-flex-wrap fi-mt-sm">
-        <button type="button" class="fi-btn fi-btn--primary" id="btnExportPack"><?= fi_icon('download', 15) ?><span>دانلود فایل آماده برای هوش مصنوعی</span></button>
+      <div class="fi-form-actions">
         <button type="button" class="fi-btn fi-btn--secondary" id="btnCopyAiPrompt"><?= fi_icon('copy', 15) ?><span>کپی پرامپت راهنما</span></button>
+        <button type="button" class="fi-btn fi-btn--primary" id="btnExportPack"><?= fi_icon('download', 15) ?><span>دانلود فایل آماده برای هوش مصنوعی</span></button>
       </div>
 
       <details class="fi-details-box fi-m-0">
@@ -122,19 +129,26 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
     </div>
   </section>
 
-  <!-- قدم ۲: بارگذاری خروجی هوش مصنوعی و پیش‌نمایش امن -->
-  <section class="fi-card">
+  <!-- درون‌ریزی فایل هوش مصنوعی -->
+  <section class="fi-ai-pane sh-pane" id="aiPane-import">
     <div class="fi-card-hd">
       <div>
-        <h2 class="fi-card-title">قدم ۲: بارگذاری خروجی هوش مصنوعی و پیش‌نمایش تغییرات</h2>
+        <h2 class="fi-card-title">درون‌ریزی فایل هوش مصنوعی و پیش‌نمایش امن</h2>
         <p class="fi-card-sub">حالت امن: بخش‌هایی که در خروجی هوش مصنوعی نباشند دست‌نخورده می‌مانند و پیش از اعمال نهایی، نسخه پشتیبان خودکار ذخیره می‌شود.</p>
       </div>
       <span class="fi-badge fi-badge--ok">پشتیبان خودکار</span>
     </div>
 
+    <div class="fi-stepper" aria-label="مراحل درون‌ریزی">
+      <div class="fi-step-node is-active"><span class="fi-step-circle">۱</span><span class="fi-step-lbl">آپلود فایل</span></div>
+      <div class="fi-step-node"><span class="fi-step-circle">۲</span><span class="fi-step-lbl">بررسی تغییرات</span></div>
+      <div class="fi-step-node"><span class="fi-step-circle">۳</span><span class="fi-step-lbl">اعمال نهایی</span></div>
+    </div>
     <div class="fi-stack-sm">
-      <label class="fi-field fi-m-0">
-        <span>آپلود فایل خروجی هوش مصنوعی (فایل <code>.json</code> یا بسته <code>.zip</code>)</span>
+      <label class="fi-dropzone fi-ai-dropzone" for="impPackFile">
+        <span class="fi-dropzone-ico" aria-hidden="true"><?= fi_icon('upload-cloud', 26) ?></span>
+        <span class="fi-dropzone-title">فایل خروجی هوش مصنوعی را اینجا بکشید یا کلیک کنید</span>
+        <span class="fi-dropzone-sub">پشتیبانی از فایل <code>.json</code> و بسته <code>.zip</code> (بلافاصله آماده بررسی تغییرات می‌شود)</span>
         <input type="file" id="impPackFile" accept=".json,.zip,application/json,application/zip">
       </label>
 
@@ -145,7 +159,7 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
         </label>
       </details>
 
-      <div class="fi-flex fi-flex-wrap">
+      <div class="fi-form-actions">
         <button type="button" class="fi-btn fi-btn--secondary" id="btnAnalyzePack"><?= fi_icon('search', 15) ?><span>بررسی و پیش‌نمایش تغییرات</span></button>
         <button type="button" class="fi-btn fi-btn--primary" id="btnApplyPack" disabled><?= fi_icon('check-circle', 15) ?><span>تایید و اعمال نهایی روی سایت</span></button>
       </div>
@@ -172,8 +186,8 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
     </div>
   </section>
 
-  <!-- بخش مستقل: نسخه‌های پشتیبان خودکار و بازگشت یک‌کلیکی -->
-  <section class="fi-card">
+  <!-- نسخه‌های پشتیبان خودکار -->
+  <section class="fi-ai-pane sh-pane" id="aiPane-snapshots">
     <div class="fi-card-hd">
       <div>
         <h2 class="fi-card-title">نسخه‌های پشتیبان خودکار (بازگشت یک‌کلیکی)</h2>
@@ -211,6 +225,19 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
       </table>
     </div>
   </section>
+  </div>
 </div>
+<script nonce="<?= fi_csp_nonce() ?>">
+document.querySelectorAll('[data-ai-pane]').forEach((t) => {
+  t.addEventListener('click', () => {
+    const key = t.getAttribute('data-ai-pane');
+    document.querySelectorAll('[data-ai-pane]').forEach((x) => x.classList.toggle('is-active', x === t));
+    ['export', 'import', 'snapshots'].forEach((k) => {
+      const el = document.getElementById('aiPane-' + k);
+      if (el) el.classList.toggle('active', k === key);
+    });
+  });
+});
+</script>
 <script src="/assets/ai-sync.js?v=<?= urlencode(FASTILIE_VERSION) ?>"></script>
 <?php fi_admin_shell_end(); ?>

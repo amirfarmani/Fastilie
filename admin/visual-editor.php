@@ -57,10 +57,7 @@ $boot = [
   <title>ویرایشگر بصری روی صفحه | Fastilie</title>
   <link rel="icon" href="../assets/favicon.svg">
   <script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
-  <link rel="stylesheet" href="../assets/fi-tokens.css?v=<?= $ver ?>">
-  <link rel="stylesheet" href="../assets/admin.css?v=<?= $ver ?>">
-  <link rel="stylesheet" href="../assets/admin-widgets.css?v=<?= $ver ?>">
-  <link rel="stylesheet" href="../assets/fi-ui.css?v=<?= $ver ?>">
+  <link rel="stylesheet" href="../assets/fi-design.css?v=<?= $ver ?>">
   <script src="../assets/admin-widgets.js?v=<?= $ver ?>" defer></script>
   <script src="../assets/admin-api.js?v=<?= $ver ?>" defer></script>
   <style>
@@ -171,7 +168,7 @@ $boot = [
   <div class="ve-shell">
     <header class="ve-bar">
       <div class="ve-group">
-        <a class="brandmark" href="/admin/"><img src="../assets/fastilie-logo.webp" alt="Fastilie" style="height:26px;border-radius:6px"><span><b>ویرایشگر بصری</b></span></a>
+        <a class="brandmark" href="/admin/"><span class="fi-brand-mark" aria-hidden="true">ف</span><span><b>ویرایشگر بصری</b></span></a>
         <select id="pageSelect" aria-label="انتخاب صفحه" hidden data-fi-native data-fi-native-select style="display:none">
           <?php foreach ($pagesList as $pg): ?>
             <option value="<?= $e($pg['url']) ?>" data-file="<?= $e($pg['file']) ?>" data-sub="<?= $e($pg['url']) ?>" <?= $pg['file'] === $initialPage['file'] ? 'selected' : '' ?>>

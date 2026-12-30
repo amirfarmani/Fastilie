@@ -115,11 +115,9 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
       <span class="fi-badge fi-badge--neutral"><?= count($uploaded) ?> فایل</span>
     </div>
 
-    <form id="fontUploadForm" class="fi-toolbar fi-mb-12">
-      <div class="fi-toolbar-group">
-        <input type="file" name="font_file" id="fontFileInput" accept=".woff2,.woff,.ttf" required class="fi-input fi-input-max-340">
-        <button type="submit" class="fi-btn fi-btn--secondary">آپلود فونت جدید</button>
-      </div>
+    <form id="fontUploadForm" class="fi-mb-12">
+      <input type="file" name="font_file" id="fontFileInput" accept=".woff2,.woff,.ttf" required class="fi-input">
+      <p class="fi-card-sub fi-mt-sm">بلافاصله پس از انتخاب یا رها کردن فایل فونت، آپلود به‌صورت خودکار انجام می‌شود.</p>
     </form>
     <div id="fontUploadProgress" class="fi-up-slot fi-mb-14"></div>
 
@@ -197,8 +195,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
     } catch (e) { showMsg(e.message, true); }
   });
 
-  document.getElementById('fontUploadForm').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
+  const doUploadFont = async () => {
     const inp = document.getElementById('fontFileInput');
     if (!inp.files || !inp.files[0]) return;
     const fd = new FormData();
@@ -213,7 +210,9 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
       showMsg(j.message || 'فونت آپلود شد.');
       setTimeout(() => location.reload(), 600);
     } catch (e) { showMsg(e.message, true); }
-  });
+  };
+  document.getElementById('fontFileInput').addEventListener('change', doUploadFont);
+  document.getElementById('fontUploadForm').addEventListener('submit', (ev) => { ev.preventDefault(); doUploadFont(); });
 
   document.querySelectorAll('.del-font-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {

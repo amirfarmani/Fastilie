@@ -4137,3 +4137,30 @@ body.fi-admin-body {
 .site-page > .fi-subbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
 .site-page .site-tabs { width: 100%; }
 .site-page > .fi-subbar { margin: -34px 0 0; position: relative; }
+
+/* 9.10 Mobile pass */
+@media (max-width: 640px) {
+  /* checklist: text full width, action under it */
+  .fi-check-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .fi-check-row .fi-check-mark { align-self: flex-start; }
+  .fi-check-row .fi-btn, .fi-check-row .fi-badge { align-self: flex-start; }
+  /* tables: scroll inside the card instead of clipping the last column */
+  .fi-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .fi-table { min-width: 520px; }
+  /* site page */
+  .site-page > .fi-subbar { margin: 0 0 10px; }
+  .site-page .page-form-row { grid-template-columns: 1fr !important; }
+  .site-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .site-tab { white-space: nowrap; flex-shrink: 0; }
+  .fi-dash-bar { flex-wrap: wrap; }
+}
+
+/* 9.11 One placeholder colour everywhere (LTR fields looked like filled values) */
+.fi-content input::placeholder, .fi-content textarea::placeholder,
+.fi-drawer input::placeholder, .fi-drawer textarea::placeholder,
+.fi-modal input::placeholder, .fi-modal textarea::placeholder,
+.fi-auth input::placeholder,
+.sh-modal input::placeholder, .sh-modal textarea::placeholder,
+[class*="modal"] input::placeholder, [class*="modal"] textarea::placeholder {
+  color: var(--fi-muted, #8a8fa3) !important; opacity: .75 !important;
+}

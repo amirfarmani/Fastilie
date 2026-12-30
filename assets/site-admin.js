@@ -65,7 +65,7 @@
     const txt = (rawHtml || '').trim();
     if (!txt) {
       pagePreviewFrame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><body style="font-family:sans-serif;color:#64748b;display:grid;place-items:center;min-height:220px;margin:0;text-align:center;padding:24px"><p>کد HTML برگه را بالا پیست کنید یا یک فایل .html انتخاب نمایید تا پیش‌نمایش امن اینجا نمایش داده شود.</p></body></html>';
-      if (pagePreviewMeta) pagePreviewMeta.textContent = 'بدون اجرای اسکریپت (XSS-Safe) — آماده دریافت کد HTML';
+      if (pagePreviewMeta) pagePreviewMeta.textContent = 'بدون اجرای اسکریپت — آماده دریافت کد HTML';
       return;
     }
     pagePreviewFrame.srcdoc = txt;

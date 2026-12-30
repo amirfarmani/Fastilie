@@ -260,7 +260,8 @@ function fi_logged_in(): bool {
     return false;
   }
   $u = (string)($_SESSION['fi_admin_username'] ?? 'owner');
-  if ($u !== '' && $u !== 'owner' && function_exists('fi_rbac_find_by_username')) {
+  $isOwnerSession = (string)($_SESSION['fi_admin_id'] ?? '') === 'owner';
+  if (!$isOwnerSession && $u !== '' && $u !== 'owner' && function_exists('fi_rbac_find_by_username')) {
     $rec = fi_rbac_find_by_username($u, FASTILIE_ROOT);
     if ($rec === null || ($rec['status'] ?? 'active') !== 'active') {
       $_SESSION = [];

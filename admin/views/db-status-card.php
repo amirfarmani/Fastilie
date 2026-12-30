@@ -25,7 +25,8 @@ if (is_array($dbStats)):
   </div>
 
   <?php if (!empty($dbStats['tables'])): ?>
-    <div class="fi-table-wrap fi-mb-14">
+    <details class="fi-details-box fi-mb-14"><summary>مشاهده جدول‌های داخلی دیتابیس (فقط برای کارشناس فنی)</summary>
+    <div class="fi-table-wrap">
       <table class="sys-table">
         <thead>
           <tr><th>نام جدول</th><th class="fi-col-140">تعداد رکورد</th></tr>
@@ -39,7 +40,7 @@ if (is_array($dbStats)):
           <?php endforeach; ?>
         </tbody>
       </table>
-    </div>
+    </div></details>
   <?php endif; ?>
 
   <div class="sys-actions">

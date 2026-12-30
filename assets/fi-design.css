@@ -4164,3 +4164,7 @@ body.fi-admin-body {
 [class*="modal"] input::placeholder, [class*="modal"] textarea::placeholder {
   color: var(--fi-muted, #8a8fa3) !important; opacity: .75 !important;
 }
+
+/* 9.12 System page: same 1120px column as the rest of the panel */
+.sys-wrap { max-width: none; }
+.sys-card h1 { font-size: 18px; line-height: 1.6; margin: 0 0 8px; }

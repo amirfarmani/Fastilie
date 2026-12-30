@@ -43,7 +43,7 @@ $fmtDate = static function (?string $iso): string {
 require_once __DIR__ . '/layout.php';
 require_once __DIR__ . '/views/settings-nav.php';
 
-fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['subtitle' => 'مدیریت موتور دیتابیس (JSON / SQLite / MySQL)، نقش‌های مدیران، پشتیبان‌گیری کامل و لاگ امنیت']);
+fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['subtitle' => 'مدیریت نوع ذخیره‌سازی اطلاعات، نقش‌های مدیران، پشتیبان‌گیری کامل و لاگ امنیت']);
 ?>
 <div class="sys-wrap">
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
@@ -51,7 +51,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     <?php if ($isOwner): ?>
     <div data-fi-tabs="system"><?php fi_settings_hub_nav($activeSysTab, true); ?></div>
     <section class="sys-card<?= $tabHidden('ops') ?>" data-fi-tab-group="system" data-fi-tab-panel="ops" id="maintenance-section">
-      <h2>حالت تعمیر و نگهداری (Maintenance Mode)</h2>
+      <h2>حالت تعمیر و نگهداری</h2>
       <p class="sys-muted">در زمان آپلود نسخه جدید، انتقال دیتابیس یا بازیابی بکاپ، این گزینه را فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود (دسترسی پنل مدیریت همچنان باز می‌ماند).</p>
       <form id="maintForm" class="sys-form">
         <label class="fi-toggle-row"><input type="checkbox" name="enabled" <?= !empty($maint['enabled']) ? 'checked' : '' ?>><span>فعال‌سازی حالت تعمیر و نگهداری</span></label>
@@ -60,7 +60,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       </form>
     </section>
     <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="totp-section">
-      <h2>ورود دومرحله‌ای مالک (2FA / TOTP)</h2>
+      <h2>ورود دومرحله‌ای مالک (۲FA)</h2>
       <p class="sys-muted">با فعال‌سازی TOTP استاندارد RFC 6238، برای ورود مالک علاوه بر رمز عبور، کد ۶ رقمی اپلیکیشن‌های Authenticator (مثل Google Authenticator یا Authy) الزامی می‌شود.</p>
       <div class="sys-actions fi-mb-12">
         <span class="sys-pill <?= !empty($ownerTotp['enabled']) ? 'ok' : '' ?>">وضعیت 2FA مالک: <b><?= !empty($ownerTotp['enabled']) ? 'فعال ✓' : 'غیرفعال' ?></b></span><?php if (!empty($ownerTotp['enabled'])): ?><span class="sys-pill">کدهای بازیابی باقی‌مانده: <b><?= (int)($ownerTotp['recovery_remaining'] ?? 0) ?></b></span><?php endif; ?>
@@ -110,7 +110,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
   <?php include __DIR__ . '/views/profile-card.php'; ?>
   <?php include __DIR__ . '/views/db-status-card.php'; ?>
   <section class="sys-card<?= $tabHidden('db') ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-section">
-        <h1>موتور دیتابیس (JSON / SQLite / MySQL)</h1>
+        <h1>نوع ذخیره‌سازی اطلاعات</h1>
         <p class="sys-muted">برای سایت‌های ساده حالت <b>JSON</b> کافی است. برای فعال‌سازی ماژول فروشگاه (موجودی انبار و پرداخت با تراکنش امن)، حالت <b>SQLite</b> (تک‌فایلی و بدون نیاز به ساخت دیتابیس در cPanel) یا <b>MySQL / MariaDB</b> را انتخاب کنید.</p>
         <div class="sys-actions fi-mb-14">
           <span class="sys-pill ok">درایور فعال: <b><?= $e(strtoupper($dbCfg['driver'])) ?></b></span>
@@ -120,14 +120,14 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
 
         <form id="dbForm" class="sys-form">
           <div class="sys-grid">
-            <label>نوع ذخیره‌سازی (Driver)
+            <label>نوع ذخیره‌سازی
               <select name="driver" id="dbDriverSelect">
                 <option value="json" <?= $dbCfg['driver'] === 'json' ? 'selected' : '' ?>>JSON (بدون دیتابیس — سایت‌های سبک)</option>
                 <option value="sqlite" <?= $dbCfg['driver'] === 'sqlite' ? 'selected' : '' ?> <?= empty($drivers['sqlite']) ? 'disabled' : '' ?>>SQLite (تک‌فایلی و سریع — پیشنهادی برای فروشگاه)</option>
                 <option value="mysql" <?= $dbCfg['driver'] === 'mysql' ? 'selected' : '' ?> <?= empty($drivers['mysql']) ? 'disabled' : '' ?>>MySQL / MariaDB (فروشگاه‌های پرترافیک)</option>
               </select>
             </label>
-            <label id="sqlPrefixWrap" class="<?= $dbCfg['driver'] === 'json' ? 'fi-hidden' : '' ?>">پیشوند جداول (Table Prefix)
+            <label id="sqlPrefixWrap" class="<?= $dbCfg['driver'] === 'json' ? 'fi-hidden' : '' ?>">پیشوند جداول
               <input type="text" name="prefix" dir="ltr" value="<?= $e($dbCfg['prefix']) ?>" placeholder="fi_">
             </label>
           </div>
@@ -161,7 +161,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
 
       <!-- 2. Multi-Admin RBAC -->
       <section class="sys-card<?= $tabHidden('rbac') ?>" data-fi-tab-group="system" data-fi-tab-panel="rbac" id="rbac-section">
-        <h2>مدیران و سطوح دسترسی (RBAC)</h2>
+        <h2>مدیران و سطوح دسترسی</h2>
         <p class="sys-muted">برای اعضای تیم خود حساب کاربری با سطح دسترسی مشخص تعریف کنید تا بدون دسترسی به تنظیمات هسته و دیتابیس، سفارش‌ها یا محتوا را مدیریت کنند.</p>
 
         <h3 class="fi-sys-subhead fi-mt-sm">افزودن مدیر جدید</h3>
@@ -254,7 +254,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
 
     <!-- 3. Security Audit Log -->
     <section class="sys-card<?= $tabHidden('ops') ?>" data-fi-tab-group="system" data-fi-tab-panel="ops" id="audit-section">
-      <h2>لاگ فعالیت‌های امنیتی (Audit Log)</h2>
+      <h2>لاگ فعالیت‌های امنیتی</h2>
       <p class="sys-muted">ثبت خودکار ورود مدیران، تغییر تنظیمات دیتابیس و تغییرات حساب‌های مدیریتی.</p>
       <?php if (!$logs): ?>
         <p class="sys-muted">هنوز رویدادی ثبت نشده است.</p>

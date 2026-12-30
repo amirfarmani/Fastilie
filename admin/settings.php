@@ -70,15 +70,25 @@ fi_admin_shell_start('تنظیمات', 'settings', [
         <strong class="fi-set-group-title">پالت رنگی پنل مدیریت</strong>
         <div class="fi-set-group-sub">رنگ تاکیدی دکمه‌ها، نشانگر منو و نمودارها را انتخاب کنید</div>
       </div>
-      <div class="fi-accent-pills" role="group" aria-label="انتخاب پالت رنگی پنل">
-        <button type="button" class="fi-accent-pill<?= $curAccent === 'charcoal' ? ' is-active' : '' ?>" data-set-accent="charcoal">
-          <span class="fi-accent-dot fi-dot-charcoal"></span>
-          <span>خنثی ذغالی (پیش‌فرض)</span>
-        </button>
-        <button type="button" class="fi-accent-pill<?= $curAccent === 'violet' ? ' is-active' : '' ?>" data-set-accent="violet">
-          <span class="fi-accent-dot fi-dot-violet"></span>
-          <span>تاکید بنفش برند</span>
-        </button>
+      <div class="fi-accent-bar-controls">
+        <div class="fi-accent-pills" role="group" aria-label="انتخاب حالت روشن یا تاریک">
+          <button type="button" class="fi-accent-pill" data-set-theme="light">
+            <span>حالت روشن</span>
+          </button>
+          <button type="button" class="fi-accent-pill" data-set-theme="dark">
+            <span>حالت تاریک</span>
+          </button>
+        </div>
+        <div class="fi-accent-pills" role="group" aria-label="انتخاب پالت رنگی پنل">
+          <button type="button" class="fi-accent-pill<?= $curAccent === 'charcoal' ? ' is-active' : '' ?>" data-set-accent="charcoal">
+            <span class="fi-accent-dot fi-dot-charcoal"></span>
+            <span>خنثی ذغالی (پیش‌فرض)</span>
+          </button>
+          <button type="button" class="fi-accent-pill<?= $curAccent === 'violet' ? ' is-active' : '' ?>" data-set-accent="violet">
+            <span class="fi-accent-dot fi-dot-violet"></span>
+            <span>تاکید بنفش برند</span>
+          </button>
+        </div>
       </div>
     </div>
   <?php endif; ?>
@@ -197,6 +207,26 @@ document.querySelectorAll('[data-set-accent]').forEach((btn) => {
     } catch (_) {}
   });
 });
+const syncThemePills = () => {
+  const cur = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  document.querySelectorAll('[data-set-theme]').forEach((b) => {
+    const active = b.getAttribute('data-set-theme') === cur;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+};
+syncThemePills();
+document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.getAttribute('data-set-theme') === 'dark' ? 'dark' : 'light';
+    if (mode === 'dark') document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('fi_admin_theme', mode); } catch (_) {}
+    syncThemePills();
+    if (window.FastilieUX?.toast) window.FastilieUX.toast(mode === 'dark' ? 'حالت تاریک فعال شد' : 'حالت روشن فعال شد', 'ok');
+  });
+});
+document.getElementById('fiThemeToggle')?.addEventListener('click', () => setTimeout(syncThemePills, 0));
 </script>
 <?php endif; ?>
 <?php fi_admin_shell_end(); ?>

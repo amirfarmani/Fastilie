@@ -17,14 +17,14 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
 ?>
 <section class="sys-card<?= (isset($activeSysTab) && $activeSysTab !== 'db') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="profile-section">
   <h2>۱. پروفایل سایت</h2>
-  <p class="sys-muted">در پروفایل <b>شرکتی / شخصی</b> ذخیره‌سازی فقط JSON است و ماژول اختیاری فروشگاه بارگذاری نمی‌شود. با تغییر پروفایل، <b>هیچ داده‌ای حذف نمی‌شود</b>.</p>
+  <p class="sys-muted">در پروفایل <b>شرکتی / شخصی</b> ذخیره‌سازی سبک (بدون نیاز به پایگاه داده) فعال است و ماژول فروشگاه بارگذاری نمی‌شود. با تغییر پروفایل، <b>هیچ داده‌ای حذف نمی‌شود</b>.</p>
 
   <form id="profileForm" class="sys-form">
     <div class="sys-actions" style="justify-content:space-between;align-items:flex-end;flex-wrap:wrap">
       <label style="flex:1;min-width:260px">نوع پروفایل سایت
         <select name="profile" id="siteProfileSelect">
-          <option value="corporate" <?= $fiProfKey === 'corporate' ? 'selected' : '' ?>>شرکتی / شخصی (فقط JSON — بدون فروشگاه)</option>
-          <option value="ecommerce" <?= $fiProfKey === 'ecommerce' ? 'selected' : '' ?>>فروشگاهی (SQLite / MySQL — فروشگاه فعال)</option>
+          <option value="corporate" <?= $fiProfKey === 'corporate' ? 'selected' : '' ?>>شرکتی / شخصی (حالت سبک — بدون فروشگاه)</option>
+          <option value="ecommerce" <?= $fiProfKey === 'ecommerce' ? 'selected' : '' ?>>فروشگاهی (پایگاه داده فعال — همراه با فروشگاه)</option>
         </select>
       </label>
       <span class="sys-pill ok" id="activeProfileBadge">پروفایل فعال: <b><?= $e($fiProfLabel) ?></b></span>
@@ -63,7 +63,7 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
           <?php if ($fiProfKey === 'corporate' && $isLockedCorp): ?>
             <span class="fi-profile-mod-desc">در حالت شرکتی به‌صورت خودکار خاموش است (برای فعال‌سازی، پروفایل را به فروشگاهی تغییر دهید).</span>
           <?php elseif ($fiProfKey === 'ecommerce' && $mSlug === 'shop'): ?>
-            <span class="fi-profile-mod-desc">در حالت فروشگاهی فعال است (روی موتور <?= $e(strtoupper($fiProfDriver)) ?>).</span>
+            <span class="fi-profile-mod-desc">در حالت فروشگاهی فعال است.</span>
           <?php elseif (!empty($mInfo['description'])): ?>
             <span class="fi-profile-mod-desc"><?= $e($mInfo['description']) ?></span>
           <?php endif; ?>
@@ -96,13 +96,13 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
       <div class="fi-flex-between fi-mb-sm">
         <div>
           <h2 class="fi-m-0">۳. نصب ماژول جدید (فایل ZIP — ویژه مالک کل)</h2>
-          <p class="sys-muted fi-m-0">فقط بسته‌های منطبق با <code>Fastilie Module Contract v1</code> پس از عبور از اسکن امنیتی و تأیید هویت مجدد (Re-Auth) نصب می‌شوند.</p>
+          <p class="sys-muted fi-m-0">فقط بسته‌های رسمی و استاندارد فستی‌لای پس از بررسی امنیتی و تأیید هویت مجدد نصب می‌شوند.</p>
         </div>
         <a href="/admin/site.php?tab=module-dev" class="fi-btn fi-btn--secondary fi-btn--sm">قرارداد و پرامپت ساخت ماژول</a>
       </div>
 
       <div class="fi-warn-note">
-        <b>هشدار امنیتی:</b> ماژول‌ها شامل کد PHP هستند و روی سرور اجرا می‌شوند. فقط بسته‌هایی را نصب کنید که منبع آن‌ها معتبر است یا کدشان را بررسی کرده‌اید. اسکنر داخلی فستی‌لای، فایل‌های مخفی، Zip Slip، Symlink و توابع پرخطر (مثل <code>eval</code> و <code>shell_exec</code>) را خودکار مسدود می‌کند.
+        <b>هشدار امنیتی:</b> افزونه‌ها کد اجرایی دارند. فقط بسته‌هایی را نصب کنید که از منبع معتبر تهیه کرده‌اید؛ اسکنر داخلی فستی‌لای فایل‌های مشکوک و کدهای پرخطر را به‌صورت خودکار مسدود می‌کند.
       </div>
 
       <?php if (!$fiHasZip): ?>
@@ -111,15 +111,15 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
         </div>
       <?php else: ?>
         <form id="moduleInstallForm" class="sys-form" enctype="multipart/form-data">
-          <div class="sys-actions" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-            <label style="flex:1;min-width:240px">انتخاب بسته ماژول (حداکثر ۵ مگابایت، فرمت .zip)
-              <input type="file" name="module_zip" id="moduleZipInput" accept=".zip,application/zip" required>
-            </label>
+          <label>انتخاب بسته ماژول (حداکثر ۵ مگابایت، فرمت zip)
+            <input type="file" name="module_zip" id="moduleZipInput" accept=".zip,application/zip" required>
+          </label>
+          <div class="fi-mod-install-foot">
             <label class="fi-toggle-row fi-m-0">
               <input type="checkbox" name="overwrite" id="moduleOverwriteCb" value="1">
               <span>جایگزینی در صورت وجود نسخه قبلی</span>
             </label>
-            <button type="submit" class="fi-btn fi-btn--primary" id="moduleInstallBtn" style="margin-top:14px">بررسی امنیتی و نصب ماژول</button>
+            <button type="submit" class="fi-btn fi-btn--primary" id="moduleInstallBtn">بررسی امنیتی و نصب ماژول</button>
           </div>
           <div id="moduleInstallResult" style="margin-top:10px;display:none" aria-live="polite"></div>
         </form>

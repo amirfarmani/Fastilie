@@ -26,9 +26,9 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
       <span class="upd-pill">نسخه فعلی: <?= $e(FASTILIE_VERSION) ?></span>
     </div>
     <p class="upd-muted">آخرین نسخه منتشرشده در مخزن رسمی <code><?= $e(FASTILIE_GITHUB_REPO) ?></code> را بررسی می‌کند، پیش از تغییر بکاپ خودکار می‌گیرد و بدون دست زدن به دیتابیس، تنظیمات و صفحات سایت شما هسته را آپدیت می‌کند.</p>
-    <div class="fi-row-gap">
-      <button type="button" id="checkGhBtn" class="fi-btn fi-btn--primary">بررسی نسخه جدید از GitHub</button>
+    <div class="fi-form-actions">
       <button type="button" id="installGhBtn" class="fi-btn fi-btn--secondary" style="display:none">دانلود و نصب خودکار نسخه جدید</button>
+      <button type="button" id="checkGhBtn" class="fi-btn fi-btn--primary">بررسی نسخه جدید از GitHub</button>
     </div>
     <div id="ghResult" class="fi-mt-sm"></div>
   </section>
@@ -46,7 +46,7 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
         </label>
       </details>
       <div id="updProgressSlot" class="fi-up-slot"></div>
-      <div>
+      <div class="fi-form-actions">
         <button type="submit" id="manualUpdBtn" class="fi-btn fi-btn--primary" disabled>نصب بروزرسانی (ابتدا فایل را آپلود کنید)</button>
       </div>
     </form>
@@ -55,7 +55,7 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
 </div>
 
 <section class="upd-card">
-  <h2>بکاپ‌های خودکار قبل از بروزرسانی (storage/core-backups)</h2>
+  <h2>نسخه‌های پشتیبان خودکار قبل از بروزرسانی</h2>
   <?php if (!$backups): ?>
     <p class="upd-muted fi-m0">هنوز بروزرسانی‌ای از این بخش انجام نشده است. پیش از اولین بروزرسانی، یک بکاپ خودکار اینجا ثبت می‌شود.</p>
   <?php else: ?>

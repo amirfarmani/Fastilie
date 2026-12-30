@@ -69,9 +69,9 @@ $boot = [
     .ve-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--fi-border-strong);background:var(--fi-surface-alt);color:var(--fi-text);border-radius:8px;padding:6px 11px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
     .ve-btn:hover:not(:disabled){background:var(--fi-hover);border-color:var(--fi-primary);transform:none;box-shadow:none}
     .ve-btn:disabled{opacity:.48;cursor:not-allowed;background:var(--fi-surface-alt);border-color:var(--fi-border);color:var(--fi-muted)}
-    .ve-btn.active{background:var(--fi-primary-soft);border-color:rgba(101,72,220,.35);color:var(--fi-primary)}
-    .ve-btn.primary{background:var(--fi-primary);border-color:var(--fi-primary);color:#fff}
-    .ve-btn.primary:hover:not(:disabled){background:#5438c7;border-color:#5438c7;color:#fff}
+    .ve-btn.active{background:var(--fi-primary-soft);border-color:var(--fi-primary-border);color:var(--fi-primary)}
+    .ve-btn.primary{background:var(--fi-primary);border-color:var(--fi-primary);color:var(--fi-on-primary)}
+    .ve-btn.primary:hover:not(:disabled){background:var(--fi-primary-hover);border-color:var(--fi-primary-hover);color:var(--fi-on-primary)}
     .ve-btn.primary:disabled{background:var(--fi-surface-alt);border-color:var(--fi-border);color:var(--fi-muted);opacity:.78}
     .ve-btn.sm{padding:4px 9px;font-size:11px}
     .ve-vp{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:10px;background:var(--fi-surface-alt);border:1px solid var(--fi-border)}
@@ -82,15 +82,15 @@ $boot = [
     .ve-region-tabs{display:grid;grid-template-columns:1.35fr 1fr 1fr .85fr;gap:4px;padding:10px 12px;border-bottom:1px solid var(--fi-border);background:var(--fi-surface-alt)}
     .ve-rtab{border:1px solid transparent;background:transparent;color:var(--fi-muted);border-radius:8px;padding:7px 6px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
     .ve-rtab:hover{background:var(--fi-hover);color:var(--fi-text)}
-    .ve-rtab.active{background:var(--fi-primary-soft);border-color:rgba(101,72,220,.32);color:var(--fi-primary)}
+    .ve-rtab.active{background:var(--fi-primary-soft);border-color:var(--fi-primary-border);color:var(--fi-primary)}
     .ve-rtab em{font-style:normal;font-size:10px;opacity:.9;background:rgba(128,128,160,.16);padding:1px 6px;border-radius:6px}
-    .ve-rtab.active em{background:rgba(101,72,220,.14);color:var(--fi-primary)}
+    .ve-rtab.active em{background:var(--fi-primary-soft);color:var(--fi-primary)}
     .ve-tools-bar{padding:9px 12px;border-bottom:1px solid var(--fi-border);display:flex;flex-direction:column;gap:7px;background:var(--fi-surface)}
     .ve-tools-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
     .ve-fchips{display:flex;gap:4px;flex-wrap:wrap}
     .ve-fchip{border:1px solid var(--fi-border);background:var(--fi-surface-alt);color:var(--fi-muted);border-radius:7px;padding:4px 8px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
     .ve-fchip:hover{color:var(--fi-text);border-color:var(--fi-border-strong)}
-    .ve-fchip.active{background:var(--fi-primary-soft);border-color:rgba(101,72,220,.32);color:var(--fi-primary)}
+    .ve-fchip.active{background:var(--fi-primary-soft);border-color:var(--fi-primary-border);color:var(--fi-primary)}
     .ve-search-inp{width:100%;box-sizing:border-box;border:1px solid var(--fi-border-strong);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;background:var(--fi-input-bg);color:var(--fi-text)}
     .ve-search-inp:focus{outline:none;border-color:var(--fi-primary)}
     .ve-inspector{padding:12px 14px;border-bottom:1px solid var(--fi-border);background:var(--fi-surface-alt);max-height:46%;overflow-y:auto}
@@ -153,7 +153,7 @@ $boot = [
     .ve-pp-search:focus{border-color:var(--fi-primary)}
     .ve-pp-cats{display:flex;gap:5px;flex-wrap:wrap}
     .ve-pp-cat{border:1px solid var(--fi-border);background:var(--fi-surface-alt);color:var(--fi-muted);border-radius:6px;padding:4px 9px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
-    .ve-pp-cat.active{background:var(--fi-primary-soft);border-color:rgba(101,72,220,.32);color:var(--fi-primary)}
+    .ve-pp-cat.active{background:var(--fi-primary-soft);border-color:var(--fi-primary-border);color:var(--fi-primary)}
     .ve-pp-list{max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
     .ve-pp-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:right;border:0;background:transparent;color:var(--fi-text);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
     .ve-pp-item:hover,.ve-pp-item.kbd{background:var(--fi-hover)}
@@ -164,7 +164,7 @@ $boot = [
     @media(max-width:900px){.ve-main{flex-direction:column}.ve-sidebar{width:100%;height:50%;border-left:0;border-bottom:1px solid var(--fi-border)}}
   </style>
 </head>
-<body class="fi-admin-body">
+<body class="fi-admin-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
   <div class="ve-shell">
     <header class="ve-bar">
       <div class="ve-group">

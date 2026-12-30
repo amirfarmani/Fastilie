@@ -11,16 +11,17 @@ $fmtBytes = static function (int $bytes): string {
   return $bytes . ' B';
 };
 if (is_array($dbStats)):
-  $drvUpper = strtoupper((string)($dbStats['driver'] ?? 'json'));
+  $drvRaw = strtolower((string)($dbStats['driver'] ?? 'json'));
+  $drvLabel = ['json' => 'حالت سبک', 'sqlite' => 'پایگاه داده داخلی', 'mysql' => 'پایگاه داده سرور'][$drvRaw] ?? 'پایگاه داده';
   $isSqlDrv = in_array($dbStats['driver'] ?? 'json', ['sqlite', 'mysql'], true);
 ?>
 <section class="sys-card<?= (isset($activeSysTab) && $activeSysTab !== 'db') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-status-card">
-  <h2>وضعیت دیتابیس و دانلود بکاپ اتمیک</h2>
-  <p class="sys-muted">آمار خلاصه دیتابیس (بدون نمایش محتوای خام جداول) و دانلود مستقیم نسخه سالم و یک‌پارچه برای مالک.</p>
+  <h2>وضعیت پایگاه داده و پشتیبان‌گیری</h2>
+  <p class="sys-muted">آمار خلاصه ذخیره‌سازی سایت و دریافت نسخه پشتیبان کامل برای مالک سایت.</p>
   <div class="sys-actions fi-mb-14">
-    <span class="sys-pill ok">موتور: <b><?= $e($drvUpper) ?></b></span>
-    <span class="sys-pill">حجم فایل/دیتابیس: <b dir="ltr"><?= $e($fmtBytes((int)($dbStats['size_bytes'] ?? 0))) ?></b></span>
-    <span class="sys-pill">تعداد جداول: <b><?= (int)($dbStats['table_count'] ?? 0) ?></b></span>
+    <span class="sys-pill ok">حالت ذخیره‌سازی: <b><?= $e($drvLabel) ?></b></span>
+    <span class="sys-pill">حجم فایل: <b dir="ltr"><?= $e($fmtBytes((int)($dbStats['size_bytes'] ?? 0))) ?></b></span>
+    <span class="sys-pill">تعداد جدول‌ها: <b><?= (int)($dbStats['table_count'] ?? 0) ?></b></span>
     <span class="sys-pill">مجموع رکوردها: <b><?= number_format((int)($dbStats['total_rows'] ?? 0)) ?></b></span>
   </div>
 
@@ -47,13 +48,13 @@ if (is_array($dbStats)):
     <form method="POST" action="/api/system.php" class="fi-inline-form">
       <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
       <input type="hidden" name="action" value="download_full_backup">
-      <button type="submit" class="sys-btn">دانلود بکاپ کامل سالم و اتمیک (.zip)</button>
+      <button type="submit" class="sys-btn">دریافت نسخه پشتیبان کامل (.zip)</button>
     </form>
     <?php if ($isSqlDrv): ?>
       <form method="POST" action="/api/system.php" class="fi-inline-form">
         <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
         <input type="hidden" name="action" value="download_db">
-        <button type="submit" class="sys-btn sec">دانلود اتمیک فایل دیتابیس (<?= $dbStats['driver'] === 'sqlite' ? '.sqlite' : '.sql' ?>)</button>
+        <button type="submit" class="sys-btn sec">دریافت فایل پایگاه داده</button>
       </form>
     <?php endif; ?>
   </div>

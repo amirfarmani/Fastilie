@@ -73,6 +73,7 @@
   /* Default Accent: Neutral Charcoal */
   --fi-primary: #18181b;
   --fi-primary-hover: #27272a;
+  --fi-on-primary: #ffffff;
   --fi-primary-soft: #f1f2f5;
   --fi-primary-border: #d4d4d8;
   --fi-primary-ring: rgba(24, 24, 27, 0.14);
@@ -112,9 +113,92 @@
 [data-accent="violet"] {
   --fi-primary: #6d28d9;
   --fi-primary-hover: #5b21b6;
+  --fi-on-primary: #ffffff;
   --fi-primary-soft: #f5f3ff;
   --fi-primary-border: #ddd6fe;
   --fi-primary-ring: rgba(109, 40, 217, 0.18);
+  --fi-primary-grad: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+}
+
+/* Complete Dark Mode (Designer Edition — Neutral Charcoal default) */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fi-bg: #0f1115;
+  --fi-surface: #171920;
+  --fi-surface-alt: #1f222b;
+  --fi-surface-soft: #222631;
+  --fi-surface-hover: #282c38;
+  --fi-hover: #262a36;
+  --fi-input-bg: #13151b;
+  --fi-zebra: #1c1f28;
+
+  --fi-text: #f4f4f5;
+  --fi-ink: #f4f4f5;
+  --fi-text-secondary: #d4d4d8;
+  --fi-muted: #9ca3af;
+  --fi-ink-muted: #9ca3af;
+  --fi-subtle: #71717a;
+
+  --fi-border: #2a2e39;
+  --fi-border-soft: #232732;
+  --fi-border-strong: #3a3f4d;
+
+  /* Default Charcoal Accent in Dark Mode (crisp light-on-dark monochrome) */
+  --fi-primary: #f4f4f5;
+  --fi-primary-hover: #e4e4e7;
+  --fi-on-primary: #111113;
+  --fi-primary-soft: rgba(255, 255, 255, 0.08);
+  --fi-primary-border: rgba(255, 255, 255, 0.16);
+  --fi-primary-ring: rgba(255, 255, 255, 0.22);
+  --fi-primary-grad: linear-gradient(135deg, #27272a 0%, #18181b 100%);
+
+  /* Semantic Accents (Dark translucent surfaces + readable bright ink) */
+  --fi-ok: #10b981;
+  --fi-ok-bg: rgba(16, 185, 129, 0.15);
+  --fi-ok-text: #6ee7b7;
+  --fi-ok-fg: #6ee7b7;
+  --fi-ok-bd: rgba(16, 185, 129, 0.34);
+
+  --fi-warn: #f59e0b;
+  --fi-warn-bg: rgba(245, 158, 11, 0.15);
+  --fi-warn-text: #fcd34d;
+  --fi-warn-fg: #fcd34d;
+  --fi-warn-bd: rgba(245, 158, 11, 0.34);
+
+  --fi-err: #ef4444;
+  --fi-err-bg: rgba(239, 68, 68, 0.16);
+  --fi-err-text: #fca5a5;
+  --fi-err-fg: #fca5a5;
+  --fi-err-bd: rgba(239, 68, 68, 0.35);
+  --fi-err-hover: rgba(239, 68, 68, 0.24);
+  --fi-danger: #f87171;
+  --fi-danger-soft: rgba(239, 68, 68, 0.15);
+
+  --fi-info: #3b82f6;
+  --fi-info-bg: rgba(59, 130, 246, 0.16);
+  --fi-info-text: #93c5fd;
+
+  --fi-toast-err-bg: #2c1518;
+  --fi-toast-err-bd: rgba(239, 68, 68, 0.45);
+  --fi-toast-info-bg: #232732;
+  --fi-toast-info-bd: #3a3f4d;
+
+  --fi-shadow-card: 0 2px 14px rgba(0, 0, 0, 0.32);
+  --fi-shadow-pop: 0 18px 42px rgba(0, 0, 0, 0.52);
+  --fi-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --fi-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.26);
+}
+
+/* Dark Mode + Brand Violet Accent (body carries data-accent, html carries data-theme) */
+[data-theme="dark"] [data-accent="violet"],
+[data-theme="dark"][data-accent="violet"] {
+  --fi-primary: #7c3aed;
+  --fi-primary-hover: #6d28d9;
+  --fi-on-primary: #ffffff;
+  --fi-primary-soft: rgba(139, 92, 246, 0.18);
+  --fi-primary-border: rgba(139, 92, 246, 0.38);
+  --fi-primary-ring: rgba(139, 92, 246, 0.32);
   --fi-primary-grad: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
 }
 
@@ -292,7 +376,7 @@ code {
   border-radius: var(--fi-radius-pill);
   line-height: 1.5;
 }
-.fi-nav-badge--primary { background: var(--fi-primary); color: #fff; }
+.fi-nav-badge--primary { background: var(--fi-primary); color: var(--fi-on-primary); }
 .fi-nav-badge--warn { background: var(--fi-warn-bg); color: var(--fi-warn-text); }
 
 /* Sidebar Store Card + Single-Row User Footer */
@@ -332,7 +416,7 @@ code {
   height: 32px;
   border-radius: 50%;
   background: var(--fi-primary);
-  color: #fff;
+  color: var(--fi-on-primary);
   display: grid;
   place-items: center;
   font-size: 12.5px;
@@ -592,7 +676,7 @@ code {
 .fi-btn--sm { height: 34px; padding: 0 14px; font-size: 12px; }
 .fi-btn--primary {
   background: var(--fi-primary);
-  color: #ffffff;
+  color: var(--fi-on-primary);
   border-color: var(--fi-primary);
 }
 .fi-btn--primary:hover {
@@ -622,10 +706,10 @@ code {
 }
 .fi-btn--danger:hover { background: var(--fi-err); color: #fff; border-color: var(--fi-err); }
 .fi-btn--soft {
-  background: #e5e7eb;
+  background: var(--fi-surface-hover);
   color: #374151;
 }
-.fi-btn--soft:hover { background: #d1d5db; }
+.fi-btn--soft:hover { background: var(--fi-border-strong); }
 
 /* ==========================================================================
    FORMS & FULL-PILL INPUTS (Unified Light Mode Controls)
@@ -1323,9 +1407,9 @@ input[type="checkbox"] {
   place-items: center;
   flex-shrink: 0;
 }
-.fi-dz-text { flex: 1; min-width: 0; }
-.fi-dz-title { font-size: 13.5px; font-weight: 700; color: var(--fi-text); }
-.fi-dz-sub { font-size: 12px; color: var(--fi-muted); }
+.fi-dz-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: right; }
+.fi-dz-title { display: block; font-size: 13.5px; font-weight: 700; color: var(--fi-text); line-height: 1.5; }
+.fi-dz-sub { display: block; font-size: 12px; color: var(--fi-muted); line-height: 1.5; }
 .fi-dz-btn {
   padding: 7px 16px;
   border-radius: var(--fi-radius-pill);
@@ -1377,7 +1461,7 @@ input[type="checkbox"] {
 .fi-jdp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .fi-jdp-day { padding: 6px 0; border-radius: 999px; border: none; background: transparent; cursor: pointer; font-size: 12.5px; }
 .fi-jdp-day:hover { background: var(--fi-surface-alt); }
-.fi-jdp-day.selected, .fi-jdp-day.today { background: var(--fi-primary); color: #fff; font-weight: 700; }
+.fi-jdp-day.selected, .fi-jdp-day.today { background: var(--fi-primary); color: var(--fi-on-primary); font-weight: 700; }
 
 /* ==========================================================================
    MODALS, PRODUCT MODAL, TOASTS & CMD+K PALETTE
@@ -1525,14 +1609,14 @@ input[type="checkbox"] {
   font: inherit; font-size: 12px; background: var(--fi-surface-alt, #fafbfe); color: var(--fi-ink);
 }
 .fi-csel-search:focus {
-  outline: none; border-color: var(--fi-primary, #6548dc); background: var(--fi-input-bg, #fff);
+  outline: none; border-color: var(--fi-primary, #18181b); background: var(--fi-input-bg, #fff);
 }
 .fi-jdp-display {
   width: 100%; border: 1px solid var(--fi-border-strong, #d4d8e8); border-radius: 10px; padding: 8px 12px;
   font: inherit; font-size: 13px; background: var(--fi-input-bg, #fff); color: var(--fi-ink); cursor: pointer;
 }
 .fi-jdp-display:focus {
-  outline: none; border-color: var(--fi-primary, #6548dc); box-shadow: 0 0 0 3px var(--fi-primary-ring, rgba(101,72,220,.14));
+  outline: none; border-color: var(--fi-primary, #18181b); box-shadow: 0 0 0 3px var(--fi-primary-ring, rgba(24,24,27,.14));
 }
 .fi-jdp-nav {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px;
@@ -1541,7 +1625,7 @@ input[type="checkbox"] {
   border: 1px solid var(--fi-border, #e6e8f2); background: var(--fi-surface-alt, #fafbfe); color: var(--fi-ink); border-radius: 8px; padding: 4px 9px; cursor: pointer; font: inherit; font-size: 12px;
 }
 .fi-jdp-nav button:hover {
-  background: var(--fi-primary-soft, #f0edff); color: var(--fi-primary, #6548dc);
+  background: var(--fi-primary-soft, #f1f2f5); color: var(--fi-primary, #18181b);
 }
 .fi-jdp-title {
   font-weight: 700; font-size: 13px; color: var(--fi-ink);
@@ -1562,7 +1646,7 @@ input[type="checkbox"] {
   flex: 1; border: 1px solid var(--fi-border, #e6e8f2); background: var(--fi-surface-alt, #fafbfe); color: var(--fi-ink); border-radius: 8px; padding: 6px; font: inherit; font-size: 12px; cursor: pointer;
 }
 .fi-jdp-foot .primary {
-  background: var(--fi-primary, #6548dc); color: #fff; border-color: var(--fi-primary, #6548dc); font-weight: 600;
+  background: var(--fi-primary, #18181b); color: var(--fi-on-primary, #fff); border-color: var(--fi-primary, #18181b); font-weight: 600;
 }
 .sh-actions .fi-csel-wrap {
   width: auto; min-width: 170px; max-width: 240px;
@@ -1796,10 +1880,11 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   background: var(--fi-primary-soft); color: var(--fi-primary); font-weight: 800; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fi-primary) 26%, transparent);
 }
 .md-folder-cnt {
-  font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--fi-surface-alt); color: var(--fi-muted);
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--fi-surface-alt); color: var(--fi-text-secondary); border: 1px solid var(--fi-border-soft);
 }
 .md-folder-btn.active .md-folder-cnt {
-  background: rgba(255,255,255,.22); color: #fff;
+  background: var(--fi-surface); color: var(--fi-primary); border-color: var(--fi-primary-border);
 }
 .md-sb-foot {
   margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--fi-border); display: grid; gap: 6px;
@@ -2120,10 +2205,10 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   background: var(--fi-hover); border-color: var(--fi-primary); color: var(--fi-primary);
 }
 .fi-ux-btn.pri {
-  background: var(--fi-primary); color: #ffffff; border-color: var(--fi-primary);
+  background: var(--fi-primary); color: var(--fi-on-primary); border-color: var(--fi-primary);
 }
 .fi-ux-btn.pri:hover {
-  background: var(--fi-primary-hover); color: #ffffff;
+  background: var(--fi-primary-hover); color: var(--fi-on-primary);
 }
 .fi-ux-modal-ov {
   position: fixed;
@@ -2612,10 +2697,10 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   font-size: 11.5px; font-weight: 700; color: var(--fi-muted); margin-bottom: 8px;
 }
 .fi-live-preview-bar {
-  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-radius: 10px; background: var(--fi-primary); color: #ffffff; font-size: 13px; font-weight: 700; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-radius: 10px; background: var(--fi-primary); color: var(--fi-on-primary); font-size: 13px; font-weight: 700; text-align: center;
 }
 .fi-live-preview-badge {
-  padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, .2); font-size: 11px;
+  padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--fi-on-primary) 16%, transparent); font-size: 11px;
 }
 .fi-live-preview-sub {
   font-weight: 500; opacity: .92;
@@ -2726,14 +2811,10 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   border-radius: var(--fi-radius-md);
   box-shadow: var(--fi-shadow-xs);
 }
-zero blur).
- */
-
-
 .h-wrap, .sys-wrap, .rv-wrap, .sh-wrap, .s-wrap, .f-wrap, .u-wrap, .site-page {
   max-width: 100%; margin: 0; padding: 0;
 }
-.h-card, .s-card, .upd-card, .sh-card, .site-page .panel {
+.h-card, .s-card, .sys-card, .upd-card, .sh-card, .site-page .panel {
   background: var(--fi-surface);
   border: 1px solid var(--fi-border);
   border-radius: var(--fi-radius-md);
@@ -2787,7 +2868,7 @@ zero blur).
 }
 .s-btn, .sys-btn, .sh-btn {
   border: 0; border-radius: var(--fi-radius-sm); padding: 8px 14px; font: inherit; font-size: 12px; font-weight: 700;
-  cursor: pointer; background: var(--fi-primary); color: #fff; text-decoration: none;
+  cursor: pointer; background: var(--fi-primary); color: var(--fi-on-primary); text-decoration: none;
 }
 .sh-btn {
   display: inline-flex; align-items: center;
@@ -2865,10 +2946,10 @@ zero blur).
   margin: 0;
 }
 .qa-btn.primary {
-  background: var(--fi-primary); border-color: var(--fi-primary); color: #fff;
+  background: var(--fi-primary); border-color: var(--fi-primary); color: var(--fi-on-primary);
 }
 .qa-btn.primary:hover {
-  background: var(--fi-primary-hover); color: #fff;
+  background: var(--fi-primary-hover); color: var(--fi-on-primary);
 }
 .h-summary {
   display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;
@@ -3387,7 +3468,7 @@ body.fi-admin-body {
   font-size: 11px; font-weight: 700; color: var(--fi-muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
 }
 .fi-serp-url {
-  font-size: 12px; color: var(--fi-ok-fg); direction: ltr; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12px; color: var(--fi-ok-fg); direction: ltr; text-align: right; unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .fi-serp-title {
   font-size: 16px; font-weight: 700; color: var(--fi-primary); margin: 3px 0 4px; line-height: 1.4;
@@ -3471,7 +3552,7 @@ body.fi-admin-body {
   height: 34px;
   border-radius: 11px;
   background: var(--fi-primary);
-  color: #ffffff;
+  color: var(--fi-on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3492,7 +3573,7 @@ body.fi-admin-body {
   min-height: 60px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--fi-surface);
   border: 1px solid var(--fi-accent-border, var(--fi-border-strong));
   box-shadow: var(--fi-shadow-card);
   display: flex;
@@ -3588,7 +3669,7 @@ body.fi-admin-body {
   top: calc(100% + 10px);
   left: 0;
   min-width: 196px;
-  background: #ffffff;
+  background: var(--fi-surface);
   border: 1px solid var(--fi-border);
   border-radius: 18px;
   padding: 6px;
@@ -3622,7 +3703,7 @@ body.fi-admin-body {
   color: #dc2626;
 }
 .fi-topbar-user-link--danger:hover {
-  background: #fef2f2;
+  background: var(--fi-danger-soft);
 }
 
 /* 4. Page Title & Subtitle Below Floating Topbar */
@@ -3672,9 +3753,9 @@ body.fi-admin-body {
   text-align: center;
   gap: 8px;
   padding: 36px 20px;
-  border: 1.5px dashed #cbd5e1;
+  border: 1.5px dashed var(--fi-border-strong);
   border-radius: 20px;
-  background: #fafafa;
+  background: var(--fi-surface-alt);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -3707,7 +3788,7 @@ body.fi-admin-body {
 .btn-secondary,
 .fi-btn.ai-preset-btn,
 .ai-preset-btn {
-  background: #ffffff;
+  background: var(--fi-surface);
   color: var(--fi-ink);
   border: 1px solid var(--fi-border-strong);
   border-radius: 999px;
@@ -3784,7 +3865,7 @@ body.fi-admin-body {
   font-family: inherit;
   border-radius: 999px;
   border: 1px solid var(--fi-border-strong);
-  background: #ffffff;
+  background: var(--fi-surface);
   color: var(--fi-ink);
   cursor: pointer;
   transition: background 0.14s, border-color 0.14s;
@@ -3799,7 +3880,7 @@ body.fi-admin-body {
   left: 0;
   bottom: 0;
   width: min(680px, 95vw);
-  background: #ffffff;
+  background: var(--fi-surface);
   z-index: 9010;
   box-shadow: 8px 0 36px rgba(15, 23, 42, 0.18);
   display: flex;
@@ -3837,7 +3918,7 @@ body.fi-admin-body {
 }
 .fi-drawer.fi-product-modal .fi-drawer-head {
   padding: 16px 24px;
-  background: #ffffff;
+  background: var(--fi-surface);
   border-radius: 24px 24px 0 0;
 }
 .fi-drawer.fi-product-modal .fi-drawer-body {
@@ -4173,3 +4254,182 @@ body.fi-admin-body {
 .fi-empty > p { margin: 6px 0 0; }
 .fi-empty > .fi-btn, .fi-empty > a.fi-btn { margin-top: 16px; }
 .wpm-wrap { max-width: none; }
+
+/* ==========================================================================
+   10. Dark Mode Polish, System Cards, Checkbox Alignment & Balanced Grids
+   ========================================================================== */
+
+/* 10.1 Dark Mode theme toggle icons & contrast refinements */
+.fi-theme-btn .fi-ico-moon { display: inline-flex; align-items: center; justify-content: center; }
+.fi-theme-btn .fi-ico-sun { display: none; align-items: center; justify-content: center; }
+[data-theme="dark"] .fi-theme-btn .fi-ico-moon { display: none; }
+[data-theme="dark"] .fi-theme-btn .fi-ico-sun { display: inline-flex; }
+[data-theme="dark"] .fi-hero-primary { border: 1px solid var(--fi-border-strong); }
+[data-theme="dark"] .fi-card,
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .fi-accent-bar,
+[data-theme="dark"] .fi-set-list { border-color: var(--fi-border); }
+[data-theme="dark"] .fi-toast {
+  background: #232732;
+  color: #f4f4f5;
+  border-color: #3a3f4d;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+[data-theme="dark"] .fi-toast.ok {
+  background: #0f2920;
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+[data-theme="dark"] .fi-toast.err,
+[data-theme="dark"] .fi-toast.error {
+  background: #2c1518;
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.48);
+}
+[data-theme="dark"] .fi-toast.warn {
+  background: #2c210f;
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+[data-theme="dark"] .fi-toast.info {
+  background: #232732;
+  color: #f4f4f5;
+  border-color: #3a3f4d;
+}
+[data-theme="dark"] .fi-dot-charcoal { background: #f4f4f5; }
+[data-theme="dark"] .fi-dot-violet { background: #8b5cf6; }
+.fi-accent-bar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* 10.2 System cards (Designer Edition 24px cards) */
+.sys-card {
+  background: var(--fi-surface);
+  border: 1px solid var(--fi-border);
+  border-radius: var(--fi-radius-card);
+  padding: 24px 26px;
+  box-shadow: var(--fi-shadow-card);
+  margin-bottom: 20px;
+}
+.sys-card h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+.sys-card .fi-profile-divider {
+  height: 1px;
+  background: var(--fi-border-soft);
+  margin: 22px 0;
+}
+
+/* 10.3 Checkbox & toggle-row alignment inside .sys-form / .s-form / .sh-form */
+.sys-form label.fi-toggle-row,
+.s-form label.fi-toggle-row,
+.sh-form label.fi-toggle-row {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sys-form input[type="checkbox"],
+.s-form input[type="checkbox"],
+.sh-form input[type="checkbox"],
+.sys-form input[type="radio"],
+.s-form input[type="radio"],
+.sh-form input[type="radio"] {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+  accent-color: var(--fi-primary);
+}
+.fi-mod-install-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* 10.4 Updater cards: equal height, bottom-aligned RTL-left actions */
+.upd-grid { align-items: stretch; margin-bottom: 20px; }
+.upd-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--fi-radius-card);
+  padding: 24px 26px;
+  box-shadow: var(--fi-shadow-card);
+}
+.upd-card .fi-form-actions { margin-top: auto; padding-top: 14px; }
+.upd-card > form.fi-grid-form { display: flex; flex-direction: column; flex: 1; gap: 12px; }
+
+/* 10.5 Content hub 2-column grid: equal-height cards with zero dead gap */
+.fi-page--hub > .fi-set-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+.fi-page--hub > .fi-set-grid > .fi-set-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.fi-page--hub > .fi-set-grid .fi-set-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.fi-page--hub > .fi-set-grid .fi-set-list > .fi-set-row {
+  flex: 1;
+}
+.fi-hidden { display: none !important; }
+@media (max-width: 900px) {
+  .fi-page--hub > .fi-set-grid { grid-template-columns: 1fr; }
+}
+
+/* 10.6 Standalone login/setup theme toggle placement */
+.su-theme-pos { position: fixed; top: 18px; left: 18px; z-index: 40; }
+
+/* 10.7 Active media folder button & count in dark mode */
+[data-theme="dark"] .md-folder-btn.active {
+  background: var(--fi-primary-soft);
+  color: var(--fi-primary);
+}
+[data-theme="dark"] .md-folder-btn.active .md-folder-cnt {
+  background: var(--fi-surface-alt);
+  color: var(--fi-primary);
+  border-color: var(--fi-primary-border);
+}
+
+/* 10.8 Fix dark-mode native/custom select & subtle borders */
+[data-theme="dark"] .fi-csel-btn,
+[data-theme="dark"] .fi-input,
+[data-theme="dark"] .fi-search,
+[data-theme="dark"] .fi-select,
+[data-theme="dark"] .fi-textarea {
+  background-color: var(--fi-input-bg);
+  color: var(--fi-text);
+  border-color: var(--fi-border-strong);
+}
+[data-theme="dark"] .fi-csel-pop,
+[data-theme="dark"] .fi-jdp-pop,
+[data-theme="dark"] .fi-cmdk-box,
+[data-theme="dark"] .fi-modal,
+[data-theme="dark"] .fi-ux-modal {
+  background: var(--fi-surface);
+  border-color: var(--fi-border-strong);
+}
+[data-theme="dark"] .fi-sidebar-collapse,
+[data-theme="dark"] .fi-date-pill,
+[data-theme="dark"] .fi-cmdk-trigger,
+[data-theme="dark"] .fi-theme-btn {
+  background: var(--fi-surface-alt);
+  border-color: var(--fi-border);
+  color: var(--fi-text-secondary);
+}
+[data-theme="dark"] .fi-theme-btn:hover,
+[data-theme="dark"] .fi-cmdk-trigger:hover {
+  background: var(--fi-hover);
+  color: var(--fi-text);
+  border-color: var(--fi-border-strong);
+}

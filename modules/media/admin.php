@@ -33,7 +33,7 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
     <div class="md-storage-box" id="mdStorageStat">
       <div class="md-storage-row">
         <span>فضای مصرفی رسانه</span>
-        <strong id="mdStorageBytes"><?= number_format(((int)$storage['total_bytes']) / 1048576, 2) ?> MB</strong>
+        <strong id="mdStorageBytes" dir="ltr"><?= number_format(((int)$storage['total_bytes']) / 1048576, 2) ?> MB</strong>
       </div>
       <small id="mdStorageFiles"><?= (int)$storage['total_files'] ?> فایل ثبت‌شده</small>
     </div>

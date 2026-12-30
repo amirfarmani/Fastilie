@@ -78,9 +78,11 @@ if (!fi_logged_in()):
   fi_admin_send_security_headers();
   $loginAction = $secGate !== '' ? ('/' . rawurlencode($secGate) . '/') : '';
 ?>
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به پنل | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><link rel="stylesheet" href="../assets/fi-design.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>">
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به پنل | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script><link rel="stylesheet" href="../assets/fi-design.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>">
 </head>
-<body class="fi-admin-body"><main class="fi-auth"><form method="post" action="<?= $e($loginAction) ?>" class="fi-auth-card"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
+<body class="fi-admin-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
+<button type="button" class="fi-theme-btn su-theme-pos" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز"><span class="fi-ico-moon"><?= function_exists('fi_icon') ? fi_icon('moon', 16) : '☾' ?></span><span class="fi-ico-sun"><?= function_exists('fi_icon') ? fi_icon('sun', 16) : '☀' ?></span></button>
+<main class="fi-auth"><form method="post" action="<?= $e($loginAction) ?>" class="fi-auth-card"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
 <div class="fi-auth-head"><div class="fi-auth-mark"><span class="fi-brand-mark" aria-hidden="true">ف</span></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
 <?php if($error):?><div class="fi-notice err fi-notice-block"><?=$e($error)?></div><?php endif;?>
 <label class="fi-field"><span>نام کاربری</span><input type="text" name="username" class="fi-input" dir="ltr" required autofocus autocomplete="username" placeholder="username"></label>
@@ -88,7 +90,7 @@ if (!fi_logged_in()):
 <?php if($anyTotp):?><label class="fi-field"><span>کد تأیید دومرحله‌ای (2FA)</span><input type="text" name="totp_code" class="fi-input" dir="ltr" maxlength="16" autocomplete="one-time-code" placeholder="123456"></label><?php endif;?>
 <button type="submit" class="fi-btn fi-btn--primary fi-auth-submit">ورود به پنل</button>
 </form><div class="fi-auth-foot"><a href="/">→ بازگشت به وب‌سایت</a></div></main>
-<script nonce="<?= fi_csp_nonce() ?>">document.getElementById('fiPwBtn')?.addEventListener('click',()=>{const i=document.getElementById('fiLoginPw');if(i)i.type=i.type==='password'?'text':'password';});</script>
+<script nonce="<?= fi_csp_nonce() ?>">document.getElementById('fiPwBtn')?.addEventListener('click',()=>{const i=document.getElementById('fiLoginPw');if(i)i.type=i.type==='password'?'text':'password';});document.getElementById('fiThemeToggle')?.addEventListener('click',()=>{const d=document.documentElement.dataset.theme==='dark';if(d)delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme='dark';try{localStorage.setItem('fi_admin_theme',d?'light':'dark');}catch(_){}});</script>
 </body></html><?php exit; endif;
 
 // RBAC-Strict Executive Dashboard Data Collection
@@ -241,7 +243,7 @@ $mintHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=produc
     <div class="fi-donut-box">
       <div class="fi-donut-wrap">
         <svg viewBox="0 0 180 180" aria-hidden="true">
-          <circle cx="90" cy="90" r="74" fill="none" stroke="#eceef2" stroke-width="12"/>
+          <circle cx="90" cy="90" r="74" fill="none" stroke="var(--fi-border-soft)" stroke-width="12"/>
           <circle cx="90" cy="90" r="74" fill="none" stroke="var(--fi-primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="<?= (($canShop && $kpi['has_shop']) ? (($kpi['revenue'] ?? 0) > 0) : (($kpi['blog_posts'] + $kpi['campaigns']) > 0)) ? 110 : 465 ?>"/>
         </svg>
         <div class="fi-donut-center">

@@ -182,8 +182,8 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
   .ob-drop-ico{width:44px;height:44px;border-radius:12px;background:var(--fi-primary-soft);color:var(--fi-primary);display:grid;place-items:center;margin:0 auto 10px}
   .ob-term{margin-top:12px;background:#161427;color:rgba(255,255,255,.94);border:1px solid #2a2744;border-radius:13px;overflow:hidden}
   .ob-term-hd{padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:space-between;gap:10px} .ob-term-hd strong{font-size:13px;font-weight:800;color:#fff}
-  .ob-copy-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;border:1px solid rgba(167,139,250,.45);background:rgba(101,72,220,.32);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-  .ob-copy-btn:hover{background:#6548dc} .ob-copy-btn.ok{background:#16a34a;border-color:#22c55e}
+  .ob-copy-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .ob-copy-btn:hover{background:var(--fi-primary);border-color:var(--fi-primary);color:var(--fi-on-primary)} .ob-copy-btn.ok{background:#16a34a;border-color:#22c55e}
   .ob-prompt{width:100%;min-height:210px;border:0;padding:14px 16px;font:inherit;font-size:12px;line-height:1.85;background:transparent;color:rgba(255,255,255,.9);resize:vertical;outline:none}
   .ob-term-ft{padding:10px 15px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#a5a9c7}
   .ob-footbar{margin-top:22px;padding-top:18px;border-top:1px solid var(--fi-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -213,7 +213,7 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
   @media(max-width:920px){.ob-step2,.ob-grid2{grid-template-columns:1fr}.ob-stepper{display:none}.ob-card{padding:20px 18px}}
 </style>
 </head>
-<body class="ob-body">
+<body class="ob-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
 <header class="ob-topbar">
   <div class="ob-topbar-in">
     <a class="ob-brand" href="/admin/"><span class="fi-brand-mark" aria-hidden="true">ف</span><strong>راه‌اندازی سریع Fastilie</strong></a>

@@ -329,7 +329,7 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n";
     echo "  <title>{$e($pageTitle)} | Fastilie</title>\n";
     echo "  <link rel=\"icon\" href=\"{$e($assetBase)}/favicon.svg\">\n";
-    echo "  <script nonce=\"" . fi_csp_nonce() . "\">try{if(localStorage.getItem('fi_sidebar_collapsed')==='1')document.documentElement.dataset.sidebar='collapsed';}catch(_){}</script>\n";
+    echo "  <script nonce=\"" . fi_csp_nonce() . "\">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';if(localStorage.getItem('fi_sidebar_collapsed')==='1')document.documentElement.dataset.sidebar='collapsed';}catch(_){}</script>\n";
     $ver = rawurlencode(defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '0.9.2.02');
     echo "  <link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"{$e($assetBase)}/fonts/fastilie-fa-regular.woff2\" crossorigin>\n";
     echo "  <link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"{$e($assetBase)}/fonts/fastilie-fa-bold.woff2\" crossorigin>\n";
@@ -425,7 +425,11 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "        {$datePill}\n";
     echo "        {$cmdkBtn}\n";
     echo "      </div>\n";
-    $tbDiv = trim($topbarActions) !== '' ? '<span class="fi-topbar-div" aria-hidden="true"></span>' : ''; echo "      <div class=\"fi-topbar-actions\">{$topbarActions}{$tbDiv}{$userDropdown}</div>\n";
+    $moonIco = function_exists('fi_icon') ? fi_icon('moon', 16) : '☾';
+    $sunIco = function_exists('fi_icon') ? fi_icon('sun', 16) : '☀';
+    $themeBtn = '<button type="button" class="fi-theme-btn" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز"><span class="fi-ico-moon">' . $moonIco . '</span><span class="fi-ico-sun">' . $sunIco . '</span></button>';
+    $tbDiv = '<span class="fi-topbar-div" aria-hidden="true"></span>';
+    echo "      <div class=\"fi-topbar-actions\">{$topbarActions}{$themeBtn}{$tbDiv}{$userDropdown}</div>\n";
     echo "    </header>\n";
     echo "    <main class=\"fi-content\">\n";
     $fiCrumbs = fi_admin_resolve_breadcrumbs($pageTitle, $rawActiveNav, $activeNav, $opts);

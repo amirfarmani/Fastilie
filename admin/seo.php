@@ -101,13 +101,13 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         <div class="fi-row-gap">
           <img id="seoFavPreview" src="<?= $e($curFavicon) ?>" alt="Favicon" class="fi-fav-img">
           <div>
-            <b class="fi-fav-title">فاوآیکون سایت (Favicon)</b>
+            <b class="fi-fav-title">فاوآیکون سایت (آیکون تب مرورگر)</b>
             <small id="seoFavPath" class="fi-fav-path" dir="ltr"><?= $e($curFavicon) ?></small>
           </div>
         </div>
         <div class="fi-row-gap">
           <input type="file" id="seoFavInput" accept="image/png,image/webp,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/gif" style="display:none">
-          <button type="button" class="s-btn sec" id="seoFavBtn">آپلود فاوآیکون جدید (PNG / ICO / WebP)</button>
+          <button type="button" class="s-btn sec" id="seoFavBtn">آپلود فاوآیکون جدید</button>
         </div>
       </div>
     </section>
@@ -137,11 +137,11 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         </div>
 
         <label>
-          <span class="fi-lbl-row"><span>عنوان صفحه در گوگل (Title)</span><span id="titleCount" class="fi-char-count">0 / 60</span></span>
+          <span class="fi-lbl-row"><span>عنوان صفحه در گوگل</span><span id="titleCount" class="fi-char-count">0 / 60</span></span>
           <input type="text" id="seoTitleInput" name="title" value="<?= $e($effTitle) ?>" placeholder="عنوان سئو صفحه (پیشنهادی: تا ۶۰ کاراکتر)">
         </label>
         <label>
-          <span class="fi-lbl-row"><span>توضیحات متا (Meta Description)</span><span id="descCount" class="fi-char-count">0 / 160</span></span>
+          <span class="fi-lbl-row"><span>توضیحات متا</span><span id="descCount" class="fi-char-count">0 / 160</span></span>
           <textarea id="seoDescInput" name="description" placeholder="توضیح کوتاه و جذاب برای نتایج گوگل (پیشنهادی: تا ۱۶۰ کاراکتر)"><?= $e($effDesc) ?></textarea>
         </label>
 

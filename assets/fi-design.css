@@ -4168,3 +4168,8 @@ body.fi-admin-body {
 /* 9.12 System page: same 1120px column as the rest of the panel */
 .sys-wrap { max-width: none; }
 .sys-card h1 { font-size: 18px; line-height: 1.6; margin: 0 0 8px; }
+
+/* 9.13 Empty states: breathing room before the call-to-action; migrator width */
+.fi-empty > p { margin: 6px 0 0; }
+.fi-empty > .fi-btn, .fi-empty > a.fi-btn { margin-top: 16px; }
+.wpm-wrap { max-width: none; }

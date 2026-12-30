@@ -10,6 +10,11 @@ function fi_shop_settings_path(string $root = FASTILIE_ROOT): string {
 function fi_shop_settings_defaults(): array {
   return [
     'currency_label' => 'تومان',
+    'online_ordering_enabled' => true,
+    'flat_shipping_cost' => 70000,
+    'free_shipping_enabled' => true,
+    'free_shipping_threshold' => 2000000,
+    'local_pickup_enabled' => false,
     'seller_name' => '',
     'seller_phone' => '',
     'seller_economic_code' => '',
@@ -122,6 +127,39 @@ function fi_shop_settings_save(array $in, string $root = FASTILIE_ROOT): array {
   foreach (['seller_name' => 160, 'seller_phone' => 40, 'seller_economic_code' => 40, 'seller_postal_code' => 20, 'seller_address' => 300] as $sk => $smax) {
     if (array_key_exists($sk, $in)) {
       $next[$sk] = mb_substr(trim((string)$in[$sk]), 0, $smax);
+    }
+  }
+  if (array_key_exists('online_ordering_enabled', $in)) {
+    $next['online_ordering_enabled'] = !empty($in['online_ordering_enabled']);
+  }
+  if (array_key_exists('flat_shipping_cost', $in)) {
+    $next['flat_shipping_cost'] = max(0, (int)$in['flat_shipping_cost']);
+  }
+  if (array_key_exists('free_shipping_enabled', $in)) {
+    $next['free_shipping_enabled'] = !empty($in['free_shipping_enabled']);
+  }
+  if (array_key_exists('free_shipping_threshold', $in)) {
+    $next['free_shipping_threshold'] = max(0, (int)$in['free_shipping_threshold']);
+  }
+  if (array_key_exists('local_pickup_enabled', $in)) {
+    $next['local_pickup_enabled'] = !empty($in['local_pickup_enabled']);
+  }
+  if (isset($in['active_gateway'])) {
+    $gw = (string)$in['active_gateway'];
+    if ($gw === 'zarinpal') {
+      $next['zarinpal']['enabled'] = true;
+      $next['zibal']['enabled'] = false;
+    } elseif ($gw === 'zibal') {
+      $next['zibal']['enabled'] = true;
+      $next['zarinpal']['enabled'] = false;
+    } elseif ($gw === 'card_to_card') {
+      $next['card_to_card']['enabled'] = true;
+      $next['zarinpal']['enabled'] = false;
+      $next['zibal']['enabled'] = false;
+    } elseif ($gw === 'cod') {
+      $next['cod']['enabled'] = true;
+      $next['zarinpal']['enabled'] = false;
+      $next['zibal']['enabled'] = false;
     }
   }
   if (isset($in['currency_label'])) {

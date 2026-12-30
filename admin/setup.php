@@ -141,7 +141,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>راه‌اندازی سریع فستیلی | Fastilie</title>
+<title>راه‌اندازی سریع فستی‌لای | Fastilie</title>
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/fi-design.css?v=<?= $ver ?>">
 <script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
@@ -193,7 +193,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
 
   <div class="su-head">
     <span class="fi-brand-mark" aria-hidden="true">ف</span>
-    <h1>راه‌اندازی سریع فستیلی</h1>
+    <h1>راه‌اندازی سریع فستی‌لای</h1>
     <p>توکن نصب را وارد کنید تا پنل مدیریت شما آماده شود.</p>
   </div>
 
@@ -250,7 +250,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
   </form>
 </main>
 <footer class="su-foot">
-  <span>فستیلی · نسخه <?= $e(FASTILIE_VERSION) ?></span>
+  <span>فستی‌لای · نسخه <?= $e(FASTILIE_VERSION) ?></span>
   <span>ذخیره امن روی همین هاست</span>
 </footer>
 <script nonce="<?= fi_csp_nonce() ?>">

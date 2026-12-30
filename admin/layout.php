@@ -11,19 +11,60 @@ if (!function_exists('fi_admin_nav_items')) {
   function fi_admin_nav_items(?string $root = null): array {
     $r = $root ?? FASTILIE_ROOT;
     $modOn = static fn(string $slug): bool => !function_exists('fi_module_enabled') || fi_module_enabled($slug, $r);
-    $items = [
-      ['id' => 'dashboard', 'label' => 'داشبورد', 'href' => '/admin/index.php', 'perm' => null, 'icon' => 'home'],
-      ['id' => 'content', 'label' => 'محتوا', 'href' => '/admin/content.php', 'perm' => 'content', 'icon' => 'layers'],
-    ];
+    $isOwner = function_exists('fi_admin_role') && fi_admin_role() === 'owner';
+
+    $bizItems = [];
     if ($modOn('shop')) {
-      $items[] = ['id' => 'shop', 'label' => 'فروشگاه', 'href' => '/modules/shop/admin.php', 'perm' => 'shop', 'icon' => 'shopping-bag'];
+      $bizItems[] = ['id' => 'shop', 'label' => 'فروشگاه', 'href' => '/modules/shop/admin.php', 'perm' => 'shop', 'icon' => 'shopping-bag'];
+    }
+    if ($modOn('blog')) {
+      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/blog/admin.php', 'perm' => 'blog', 'icon' => 'pen-tool'];
+    } elseif ($modOn('collections')) {
+      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/collections/admin.php', 'perm' => 'content', 'icon' => 'layers'];
+    } elseif ($modOn('campaigns')) {
+      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/campaigns/admin.php', 'perm' => 'campaigns', 'icon' => 'megaphone'];
     }
     if ($modOn('forms') || $modOn('reviews') || $modOn('users')) {
-      $items[] = ['id' => 'audience', 'label' => 'مخاطبان', 'href' => '/admin/audience.php', 'perm' => null, 'icon' => 'inbox'];
+      $bizItems[] = ['id' => 'audience', 'label' => 'مخاطبان', 'href' => '/admin/audience.php', 'perm' => null, 'icon' => 'users'];
     }
-    $items[] = ['id' => 'settings', 'label' => 'تنظیمات', 'href' => '/admin/settings.php', 'perm' => null, 'icon' => 'settings'];
+
+    $siteItems = [
+      ['id' => 'pages', 'label' => 'برگه‌ها', 'href' => '/admin/content.php', 'perm' => 'content', 'icon' => 'file-text'],
+      ['id' => 'design', 'label' => 'ظاهر و قالب', 'href' => '/admin/site.php', 'perm' => 'site', 'icon' => 'palette'],
+    ];
+    if ($modOn('media')) {
+      $siteItems[] = ['id' => 'media', 'label' => 'رسانه', 'href' => '/modules/media/admin.php', 'perm' => 'media', 'icon' => 'image'];
+    }
+    $siteItems[] = ['id' => 'seo', 'label' => 'سئو', 'href' => '/admin/seo.php', 'perm' => 'seo', 'icon' => 'globe'];
+
+    $sysItems = [
+      ['id' => 'settings_general', 'label' => 'عمومی و هویت', 'href' => '/admin/settings.php', 'perm' => null, 'icon' => 'sliders'],
+    ];
+    if ($modOn('users')) {
+      $sysItems[] = ['id' => 'settings_comms', 'label' => 'ایمیل و پیامک', 'href' => '/modules/users/admin.php?tab=recovery', 'perm' => 'users', 'icon' => 'inbox'];
+    }
+    if ($isOwner) {
+      $sysItems[] = ['id' => 'settings_rbac', 'label' => 'تیم و دسترسی‌ها', 'href' => '/admin/system.php?tab=rbac', 'perm' => 'settings', 'icon' => 'shield'];
+    }
+    $sysItems[] = ['id' => 'settings_system', 'label' => 'ابزارها و سیستم', 'href' => '/admin/system.php', 'perm' => 'audit_view', 'icon' => 'database'];
+
     return [
-      ['group' => '', 'items' => $items],
+      [
+        'group' => '',
+        'items' => [
+          ['id' => 'dashboard', 'label' => 'داشبورد', 'href' => '/admin/index.php', 'perm' => null, 'icon' => 'home'],
+        ],
+      ],
+      ['group' => 'کسب‌وکار', 'items' => $bizItems],
+      ['group' => 'سایت و طراحی', 'items' => $siteItems],
+      [
+        'group' => 'تنظیمات و سیستم',
+        'id' => 'settings',
+        'icon' => 'settings',
+        'href' => '/admin/settings.php',
+        'collapsible' => true,
+        'items' => $sysItems,
+      ],
     ];
   }
 }
@@ -98,18 +139,18 @@ if (!function_exists('fi_admin_cmdk_items')) {
       ['title' => 'ویترین و قالب فروشگاه', 'group' => 'فروشگاه و مشتریان', 'href' => '/modules/shop/admin.php?tab=storefront', 'perm' => 'shop', 'mod' => 'shop', 'keywords' => 'storefront ویترین قالب'],
       ['title' => 'دیدگاه‌ها و امتیازهای کاربران', 'group' => 'فروشگاه و مشتریان', 'href' => '/modules/reviews/admin.php', 'perm' => 'reviews', 'mod' => 'reviews', 'keywords' => 'reviews comments نظرات تایید'],
       ['title' => 'کاربران و مشتریان سایت', 'group' => 'فروشگاه و مشتریان', 'href' => '/modules/users/admin.php', 'perm' => 'users', 'mod' => 'users', 'keywords' => 'users customers حساب کاربری'],
-      ['title' => 'مدیریت برگه‌های سایت (HTML)', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=pages', 'perm' => 'site', 'keywords' => 'pages برگه‌ها html صفحه'],
+      ['title' => 'مدیریت برگه‌های سایت', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=pages', 'perm' => 'site', 'keywords' => 'pages برگه‌ها html صفحه'],
       ['title' => 'آپلود قالب ZIP و بازگردانی نسخه قبلی', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=upload', 'perm' => 'site', 'keywords' => 'zip upload rollback قالب'],
-      ['title' => 'اجزای مشترک هدر و فوتر (Global Partials)', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=partials', 'perm' => 'site', 'keywords' => 'partials header footer منو هدر فوتر'],
+      ['title' => 'اجزای مشترک هدر و فوتر', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=partials', 'perm' => 'site', 'keywords' => 'partials header footer منو هدر فوتر'],
       ['title' => 'دستیار پرامپت هوش مصنوعی و اتصال قالب', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/site.php?tab=integration', 'perm' => 'site', 'keywords' => 'ai prompt theme bridge هوش مصنوعی'],
       ['title' => 'تنظیمات سئو و ریدایرکت ۳۰۱', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/seo.php', 'perm' => 'seo', 'keywords' => 'seo sitemap robots 301 redirect سئو'],
       ['title' => 'فونت پنل و سایت', 'group' => 'قالب و تنظیمات پایه', 'href' => '/admin/fonts.php', 'perm' => 'settings', 'keywords' => 'fonts typography woff2 فونت'],
-      ['title' => 'دیتابیس، دانلود اسنپ‌شات و بکاپ کامل', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=database', 'perm' => 'settings', 'keywords' => 'database sqlite mysql backup بکاپ دیتابیس'],
-      ['title' => 'امنیت ورود، 2FA و تغییر رمز مالک', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=security', 'perm' => 'settings', 'keywords' => '2fa totp security password رمز امنیت'],
-      ['title' => 'مدیران و سطوح دسترسی (RBAC)', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=admins', 'perm' => 'settings', 'keywords' => 'rbac admins roles مدیران دسترسی'],
-      ['title' => 'حالت تعمیرات و لاگ امنیتی', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=maintenance', 'perm' => 'settings', 'keywords' => 'maintenance audit log تعمیرات لاگ'],
+      ['title' => 'دیتابیس، دانلود اسنپ‌شات و بکاپ کامل', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=db', 'perm' => 'settings', 'keywords' => 'database sqlite mysql backup بکاپ دیتابیس'],
+      ['title' => 'امنیت ورود، تایید دومرحله‌ای و رمز مالک', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=security', 'perm' => 'settings', 'keywords' => '2fa totp security password رمز امنیت'],
+      ['title' => 'مدیران و سطوح دسترسی', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=rbac', 'perm' => 'settings', 'keywords' => 'rbac admins roles مدیران دسترسی'],
+      ['title' => 'حالت تعمیرات و لاگ امنیتی', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/system.php?tab=ops', 'perm' => 'settings', 'keywords' => 'maintenance audit log تعمیرات لاگ'],
       ['title' => 'سلامت و امنیت هاست', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/health.php', 'perm' => 'settings', 'keywords' => 'health php error log سلامت هاست'],
-      ['title' => 'بروزرسانی هسته فستیلی', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/updater.php', 'perm' => 'settings', 'keywords' => 'updater update github zip بروزرسانی'],
+      ['title' => 'بروزرسانی هسته فستی‌لای', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/admin/updater.php', 'perm' => 'settings', 'keywords' => 'updater update github zip بروزرسانی'],
       ['title' => 'مهاجرت از وردپرس، ووکامرس و المنتور', 'group' => 'ابزارهای پیشرفته و نگهداری', 'href' => '/modules/wp-migrator/admin.php', 'perm' => 'settings', 'mod' => 'wp-migrator', 'keywords' => 'wordpress woocommerce elementor migration مهاجرت وردپرس المنتور'],
       ['title' => 'مشاهده سایت در تب جدید', 'group' => 'عملیات سریع', 'href' => '/', 'external' => true, 'perm' => null, 'keywords' => 'view site مشاهده سایت'],
     ];
@@ -176,9 +217,9 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
     $tab = trim((string)($_GET['tab'] ?? ''));
     $crumbs = [['label' => 'داشبورد', 'href' => '/admin/index.php']];
 
-    // Top-level hub pages
+    // Top-level standalone pages
     if (str_ends_with($script, '/admin/content.php')) {
-      $crumbs[] = ['label' => 'محتوا و صفحات', 'href' => ''];
+      $crumbs[] = ['label' => 'برگه‌های سایت', 'href' => ''];
       return $crumbs;
     }
     if (str_ends_with($script, '/admin/audience.php')) {
@@ -186,7 +227,27 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
       return $crumbs;
     }
     if (str_ends_with($script, '/admin/settings.php')) {
-      $crumbs[] = ['label' => 'تنظیمات', 'href' => ''];
+      $crumbs[] = ['label' => 'تنظیمات و سیستم', 'href' => ''];
+      return $crumbs;
+    }
+    if ($normalizedNav === 'media' || str_ends_with($script, '/modules/media/admin.php')) {
+      $crumbs[] = ['label' => 'کتابخانه رسانه', 'href' => ''];
+      return $crumbs;
+    }
+    if ($normalizedNav === 'seo' || str_ends_with($script, '/admin/seo.php')) {
+      $crumbs[] = ['label' => 'سئو', 'href' => ''];
+      return $crumbs;
+    }
+    if ($normalizedNav === 'pages') {
+      $crumbs[] = ['label' => 'برگه‌ها', 'href' => '/admin/content.php'];
+      $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+      return $crumbs;
+    }
+    if ($normalizedNav === 'design') {
+      $crumbs[] = ['label' => 'ظاهر و قالب', 'href' => '/admin/site.php'];
+      if (!str_ends_with($script, '/admin/site.php')) {
+        $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+      }
       return $crumbs;
     }
 
@@ -219,7 +280,7 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
 
     // Content sub-modules
     if ($normalizedNav === 'content') {
-      $crumbs[] = ['label' => 'محتوا', 'href' => '/admin/content.php'];
+      $crumbs[] = ['label' => 'محتوا', 'href' => '/modules/blog/admin.php'];
       $crumbs[] = ['label' => $pageTitle, 'href' => ''];
       return $crumbs;
     }
@@ -298,11 +359,32 @@ if (!function_exists('fi_admin_shell_start')) {
   function fi_admin_shell_start(string $pageTitle, string $activeNav = '', array $opts = []): void {
     $rawActiveNav = $activeNav;
     $navMap = [
-      'visual' => 'content', 'blog' => 'content', 'collections' => 'content', 'media' => 'content', 'campaigns' => 'content',
+      'blog' => 'content', 'collections' => 'content', 'campaigns' => 'content',
+      'visual' => 'pages', 'pages' => 'pages',
+      'site' => 'design', 'fonts' => 'design', 'ai-sync' => 'design',
+      'media' => 'media',
+      'seo' => 'seo',
       'forms' => 'audience', 'reviews' => 'audience', 'users' => 'audience',
-      'site' => 'settings', 'seo' => 'settings', 'system' => 'settings', 'ai-sync' => 'settings', 'fonts' => 'settings', 'updater' => 'settings', 'health' => 'settings',
+      'system' => 'settings', 'updater' => 'settings', 'health' => 'settings', 'wp-migrator' => 'settings',
     ];
     if (isset($navMap[$activeNav])) $activeNav = $navMap[$activeNav];
+    $curScript = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    $curTabQ = strtolower(trim((string)($_GET['tab'] ?? '')));
+    if (str_ends_with($curScript, '/modules/shop/admin.php') && $curTabQ === 'storefront') {
+      $activeNav = 'design';
+    }
+    $activeSettingsSub = '';
+    if ($activeNav === 'settings') {
+      if (str_ends_with($curScript, '/admin/settings.php')) {
+        $activeSettingsSub = 'settings_general';
+      } elseif (str_ends_with($curScript, '/modules/users/admin.php') && $curTabQ === 'recovery') {
+        $activeSettingsSub = 'settings_comms';
+      } elseif (str_ends_with($curScript, '/admin/system.php') && in_array($curTabQ, ['rbac', 'admins', 'users'], true)) {
+        $activeSettingsSub = 'settings_rbac';
+      } else {
+        $activeSettingsSub = 'settings_system';
+      }
+    }
     fi_admin_send_security_headers();
     if (function_exists('fi_maintenance_read')) { $mSt = fi_maintenance_read(FASTILIE_ROOT); $mFlg = FASTILIE_ROOT . '/storage/maintenance.flag'; if (!empty($mSt['enabled']) && !is_file($mFlg)) @file_put_contents($mFlg, '1', LOCK_EX); elseif (empty($mSt['enabled']) && is_file($mFlg)) @unlink($mFlg); }
     
@@ -356,7 +438,7 @@ if (!function_exists('fi_admin_shell_start')) {
     echo "    <div class=\"fi-sidebar-brand\">\n";
     echo "      <a href=\"/admin/index.php\" class=\"fi-brand-link\">\n";
     echo "        <span class=\"fi-brand-mark\" aria-hidden=\"true\">ف</span>\n";
-    echo "        <strong>فستیلی</strong>\n";
+    echo "        <strong>فستی‌لای</strong>\n";
     echo "      </a>\n";
     $colIco = function_exists('fi_icon') ? fi_icon('chevron-right', 15) : '›';
     echo "      <button type=\"button\" class=\"fi-sidebar-collapse\" id=\"fiSidebarCollapse\" data-fi-sidebar-collapse title=\"جمع‌کردن یا بازکردن منو\" aria-label=\"جمع‌کردن یا بازکردن منو\" aria-expanded=\"true\">{$colIco}</button>\n";
@@ -373,8 +455,34 @@ if (!function_exists('fi_admin_shell_start')) {
         }
       }
       if (!$visible) continue;
+      if (!empty($grp['collapsible'])) {
+        $grpId = (string)($grp['id'] ?? 'settings');
+        $isOpen = ($activeNav === $grpId);
+        $openAttr = $isOpen ? ' open' : '';
+        $sumCls = $isOpen ? 'fi-nav-link fi-nav-collapse-summary active' : 'fi-nav-link fi-nav-collapse-summary';
+        $badge = '';
+        $bcnt = (int)($navBadges[$grpId] ?? 0);
+        if ($bcnt > 0) {
+          $bcntFa = str_replace(['0','1','2','3','4','5','6','7','8','9'], ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string)$bcnt);
+          $badge = '<span class="fi-nav-badge fi-nav-badge--warn" data-fi-badge="' . $e($grpId) . '">' . $bcntFa . '</span>';
+        }
+        $gIco = function_exists('fi_icon') ? fi_icon((string)($grp['icon'] ?? 'settings'), 17) : '';
+        $gChev = function_exists('fi_icon') ? fi_icon('chevron-down', 14) : '▾';
+        echo "      <details class=\"fi-nav-collapse\"{$openAttr}>\n";
+        echo "        <summary class=\"{$sumCls}\" data-fi-nav-id=\"{$e($grpId)}\" title=\"{$e($grp['group'])}\"><span class=\"fi-nav-ico\">{$gIco}</span><span class=\"fi-nav-lbl\">{$e($grp['group'])}</span>{$badge}<span class=\"fi-nav-chev\" aria-hidden=\"true\">{$gChev}</span></summary>\n";
+        echo "        <div class=\"fi-nav-sub\">\n";
+        foreach ($visible as $it) {
+          $subCls = ($it['id'] === $activeSettingsSub) ? 'fi-nav-sub-link active' : 'fi-nav-sub-link';
+          echo "          <a class=\"{$subCls}\" href=\"{$e($it['href'])}\" data-fi-nav-id=\"{$e($it['id'])}\" title=\"{$e($it['label'])}\"><span class=\"fi-nav-sub-ico\">" . (function_exists('fi_icon') ? fi_icon((string)$it['icon'], 14) : '') . "</span><span class=\"fi-nav-lbl\">{$e($it['label'])}</span></a>\n";
+        }
+        echo "        </div>\n";
+        echo "      </details>\n";
+        continue;
+      }
       echo "      <div class=\"fi-nav-group\">\n";
-      echo "        <div class=\"fi-nav-group-title\">{$e($grp['group'])}</div>\n";
+      if (trim((string)($grp['group'] ?? '')) !== '') {
+        echo "        <div class=\"fi-nav-group-title\">{$e($grp['group'])}</div>\n";
+      }
       foreach ($visible as $it) {
         $cls = ($it['id'] === $activeNav) ? 'fi-nav-link active' : 'fi-nav-link';
         $badge = '';
@@ -392,7 +500,9 @@ if (!function_exists('fi_admin_shell_start')) {
     $outIco = function_exists('fi_icon') ? fi_icon('log-out', 15) : '';
     $roleKey = function_exists('fi_admin_role') ? fi_admin_role() : 'owner';
     $roleText = (defined('FASTILIE_ROLE_LABELS') && isset(FASTILIE_ROLE_LABELS[$roleKey])) ? (string)FASTILIE_ROLE_LABELS[$roleKey] : 'مدیر سایت';
-    $avatarChar = mb_strtoupper(mb_substr(trim($adminName) !== '' ? trim($adminName) : 'A', 0, 1));
+    $adminDisplay = (strtolower(trim($adminName)) === 'owner') ? $roleText : $adminName;
+    $adminRoleSub = (strtolower(trim($adminName)) === 'owner') ? 'مدیریت سایت' : $roleText;
+    $avatarChar = mb_strtoupper(mb_substr(trim($adminDisplay) !== '' ? trim($adminDisplay) : 'م', 0, 1));
     echo "    <div class=\"fi-sidebar-store\">\n";
     echo "      <div class=\"fi-sidebar-store-title\">ویترین آنلاین سایت</div>\n";
     echo "      <div class=\"fi-sidebar-store-sub\">مشاهده نسخه زنده برای کاربران</div>\n";
@@ -409,9 +519,9 @@ if (!function_exists('fi_admin_shell_start')) {
     $setIco = function_exists('fi_icon') ? fi_icon('settings', 15) : '';
     $datePill = '<span class="fi-date-pill">' . $calIco . '<span>' . $e($todayStr) . '</span></span>';
     $userDropdown = '<details class="fi-topbar-user">'
-      . '<summary class="fi-topbar-user-btn" title="' . $e($adminName) . ' — ' . $e($roleText) . '">'
+      . '<summary class="fi-topbar-user-btn" title="' . $e($adminDisplay) . ' — ' . $e($adminRoleSub) . '">'
       . '<span class="fi-profile-avatar" aria-hidden="true">' . $e($avatarChar) . '</span>'
-      . '<span class="fi-topbar-user-meta"><span class="fi-topbar-user-name">' . $e($adminName) . '</span><span class="fi-topbar-user-role">' . $e($roleText) . '</span></span>'
+      . '<span class="fi-topbar-user-meta"><span class="fi-topbar-user-name">' . $e($adminDisplay) . '</span><span class="fi-topbar-user-role">' . $e($adminRoleSub) . '</span></span>'
       . '<span class="fi-topbar-user-chev" aria-hidden="true">' . $chevDown . '</span>'
       . '</summary>'
       . '<div class="fi-topbar-user-pop">'

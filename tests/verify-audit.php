@@ -346,8 +346,8 @@ $check('0.9.8.2 Design System v2 & CI Gate: auto-release on VERSION push, zero n
   && str_contains($admCss, 'max-width: 1120px')
   && str_contains($fiUiCss, '.fi-toggle-row')
   && str_contains($widJs, 'fmtAccept')
-  && str_contains($cntPg, '/admin/ai-sync.php')
-  && str_contains($audPg, 'fi-set-row')
+  && (str_contains($cntPg, '/admin/ai-sync.php') || str_contains((string)@file_get_contents($root . '/admin/views/design-tabs.php'), '/admin/ai-sync.php'))
+  && (str_contains($audPg, 'fi-set-row') || str_contains($audPg, '/modules/forms/admin.php'))
   && str_contains($shopPayPg, 'fi-toggle-row')
   && !str_contains($shopPayPg, 'style='),
   'nestedMain=[' . implode(',', $nestedMainFiles) . '] missingIcons=[' . implode(',', $allMissingIcons) . ']'
@@ -364,7 +364,7 @@ $v3Ok = str_contains($tokensCss, '--fi-bg: #f3f4f6;')
   && str_contains($fiUiCss, '.fi-page--narrow')
   && str_contains($fiUiCss, 'width: fit-content;')
   && str_contains($fiUiCss, '.fi-set-grid {')
-  && str_contains($contentPhp, 'fi-set-grid')
+  && (str_contains($contentPhp, 'fi-set-grid') || str_contains($contentPhp, 'fiPagesTable'))
   && str_contains($shopAdminPhp, "tab=settings");
 $check('0.9.8.3 Fastilie UI v3 Gate: high-contrast light tokens, width tiers, compact tabs, 2-col content hub & focused shop settings', $v3Ok);
 
@@ -467,6 +467,25 @@ $v39Ok = !str_contains($css39, 'Vazirmatn-Variable.woff2')
   && str_contains($css39, 'flex-wrap: nowrap !important')
   && str_contains($css39, 'column-count: 2');
 $check('0.9.8.9 Zero-FOUT & Clean-Tabs Gate: real woff2 preload, 1y font cache, zero 404 font, hairline shop tabs, nowrap table actions & balanced settings', $v39Ok);
+
+
+
+// 0.9.8.11 UX/IA Simplification & Global Custom Select Reset Gate
+$css41 = (string) @file_get_contents($root . '/assets/fi-design.css');
+$lay41 = (string) @file_get_contents($root . '/admin/layout.php');
+$set41 = (string) @file_get_contents($root . '/admin/settings.php');
+$aud41 = (string) @file_get_contents($root . '/admin/audience.php');
+$v41Ok = str_contains($css41, '.fi-csel-menu > div { display: flex; flex-direction: column;')
+  && str_contains($css41, '.fi-aud-switcher')
+  && str_contains($css41, '.fi-set-advanced')
+  && !str_contains($lay41, 'system.php?tab=database')
+  && !str_contains($lay41, '<strong>فستیلی</strong>')
+  && !str_contains($set41, 'data-set-theme')
+  && !str_contains($set41, 'id="shop-settings"')
+  && str_contains($set41, '<details class="fi-set-advanced"')
+  && is_file($root . '/admin/views/audience-tabs.php')
+  && str_contains($aud41, '/modules/forms/admin.php');
+$check('0.9.8.11 UX & Dropdown Gate: full .fi-csel-opt button reset, 1-click audience tabs, 2-layer settings & synced system links', $v41Ok);
 
 echo "AUDIT SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

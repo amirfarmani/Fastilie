@@ -25,7 +25,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
   'extra_head' => $extraHead,
 ]);
 ?>
-<?php require_once dirname(__DIR__, 2) . '/admin/views/settings-nav.php'; fi_settings_hub_nav('wp-migrator', false); ?>
+<?php require_once dirname(__DIR__, 2) . '/admin/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
 <div class="wpm-wrap" id="wpmApp" data-csrf="<?= htmlspecialchars(fi_csrf(), ENT_QUOTES, 'UTF-8') ?>" data-api="/modules/wp-migrator/api.php">
   <ol class="wpm-stepper" aria-label="مراحل مهاجرت">
     <li class="wpm-step active" data-step="1"><span class="wpm-step-num">۱</span><span class="wpm-step-label">اتصال به سایت قدیمی</span></li>

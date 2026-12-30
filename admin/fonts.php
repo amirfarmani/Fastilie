@@ -9,12 +9,12 @@ $cfg = fi_fonts_read(FASTILIE_ROOT);
 $uploaded = fi_fonts_list_uploaded(FASTILIE_ROOT);
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-fi_admin_shell_start('فونت پنل و سایت', 'system', [
+fi_admin_shell_start('فونت پنل و سایت', 'fonts', [
   'subtitle' => 'تغییر فونت پنل مدیریت و صفحات سایت با پشتیبانی از آپلود فونت اختصاصی (WOFF2 / WOFF / TTF)',
 ]);
 ?>
 <div class="fi-page-wrap fi-page--narrow">
-  <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('fonts', false); ?>
+  <?php require_once __DIR__ . '/views/design-tabs.php'; fi_render_design_tabs('fonts'); ?>
   <div id="fontNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div data-fi-tabs="fonts"><form id="fontsForm">
@@ -23,7 +23,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
         <div class="fi-card-hd">
           <div>
             <h2 class="fi-card-title">فونت پنل مدیریت</h2>
-            <p class="fi-card-sub">روی تمام صفحات، جدول‌ها و فرم‌های پنل فستیلی اعمال می‌شود.</p>
+            <p class="fi-card-sub">روی تمام صفحات، جدول‌ها و فرم‌های پنل فستی‌لای اعمال می‌شود.</p>
           </div>
           <span class="fi-badge fi-badge--info">پنل</span>
         </div>
@@ -31,7 +31,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
         <label class="fi-field">
           <span>نوع فونت پنل</span>
           <select name="admin_mode" id="adminFontMode" class="fi-input">
-            <option value="vazir" <?= $cfg['admin_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن (پیش‌فرض آفلاین فستیلی)</option>
+            <option value="vazir" <?= $cfg['admin_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن (پیش‌فرض آفلاین فستی‌لای)</option>
             <option value="system" <?= $cfg['admin_mode'] === 'system' ? 'selected' : '' ?>>فونت پیش‌فرض سیستم (Tahoma / System)</option>
             <option value="custom" <?= $cfg['admin_mode'] === 'custom' ? 'selected' : '' ?>>فونت سفارشی آپلودشده</option>
           </select>
@@ -61,7 +61,7 @@ fi_admin_shell_start('فونت پنل و سایت', 'system', [
           <span>نوع فونت سایت</span>
           <select name="site_mode" id="siteFontMode" class="fi-input">
             <option value="theme" <?= $cfg['site_mode'] === 'theme' ? 'selected' : '' ?>>حفظ فونت اصلی خود قالب (بدون تغییر)</option>
-            <option value="vazir" <?= $cfg['site_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن آفلاین فستیلی</option>
+            <option value="vazir" <?= $cfg['site_mode'] === 'vazir' ? 'selected' : '' ?>>وزیرمتن آفلاین فستی‌لای</option>
             <option value="system" <?= $cfg['site_mode'] === 'system' ? 'selected' : '' ?>>فونت پیش‌فرض سیستم</option>
             <option value="custom" <?= $cfg['site_mode'] === 'custom' ? 'selected' : '' ?>>فونت سفارشی آپلودشده</option>
           </select>

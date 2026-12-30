@@ -29,7 +29,7 @@ $tbDefaultPrompt = $tbPrompts[$tbDefaultPromptKey] ?? ($tbPrompts['corporate'] ?
     <button type="button" class="prompt-tab" data-tb-prompt="snippet_auth">ورود، ثبت‌نام و پروفایل</button>
   </div>
   <textarea id="tbPromptBox" class="prompt-box" readonly style="min-height:185px"><?= $e($tbDefaultPrompt) ?></textarea>
-  <script type="application/json" id="tbPromptsJson"><?= str_replace('</', '<\/', (string)json_encode($tbPrompts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></script>
+  <script type="application/json" id="tbPromptsJson" nonce="<?= fi_csp_nonce() ?>"><?= str_replace('</', '<\/', (string)json_encode($tbPrompts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?></script>
   <div class="actions" style="justify-content:space-between;margin-top:10px;margin-bottom:22px">
     <span class="status">اسکریپت‌های فستی‌لای (client.js و auth.js) هنگام انتشار به‌صورت خودکار تزریق می‌شوند.</span>
     <button type="button" class="fi-btn fi-btn--primary" id="tbCopyPromptBtn">کپی پرامپت آماده</button>
@@ -60,7 +60,7 @@ $tbDefaultPrompt = $tbPrompts[$tbDefaultPromptKey] ?? ($tbPrompts['corporate'] ?
               <?php elseif ($row['mode'] === 'synced'): ?>
                 <span class="fi-badge fi-badge--ok"><?= $row['focused'] ? 'پیش‌فرض متمرکز + رنگ برند' : 'پیش‌فرض + همگام با برند و منو' ?></span>
               <?php else: ?>
-                <span class="fi-badge fi-badge--neutral">پیش‌فرض فستیلی</span>
+                <span class="fi-badge fi-badge--neutral">پیش‌فرض فستی‌لای</span>
               <?php endif; ?>
             </td>
           </tr>

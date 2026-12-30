@@ -330,6 +330,11 @@ if ($action === 'save_coupon') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'delete_coupon') {
+  $res = fi_shop_coupon_delete((int)($in['id'] ?? 0), FASTILIE_ROOT);
+  fi_json($res, !empty($res['ok']) ? 200 : 422);
+}
+
 if ($action === 'save_shipping') {
   $res = fi_shop_shipping_save($in, FASTILIE_ROOT);
   fi_json($res, !empty($res['ok']) ? 200 : 422);

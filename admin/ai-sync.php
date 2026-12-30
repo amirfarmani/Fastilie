@@ -27,6 +27,7 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
 ]);
 ?>
 <div class="fi-ai-wrap">
+  <?php require_once __DIR__ . '/views/design-tabs.php'; fi_render_design_tabs('ai-sync'); ?>
 
   <div id="aiSyncNotice" class="fi-notice" role="status" aria-live="polite"></div>
 

@@ -160,7 +160,7 @@ if (!function_exists('fi_dashboard_setup_checklist')) {
         'title' => 'تهیه اولین نسخه پشتیبان کامل',
         'desc' => 'پیش از تغییرات بزرگ، یک بکاپ اتمیک از سایت و دیتابیس بگیرید.',
         'done' => $hasBackup,
-        'href' => '/admin/system.php?tab=database',
+        'href' => '/admin/system.php?tab=db',
         'cta' => 'بکاپ و دیتابیس',
       ];
     }

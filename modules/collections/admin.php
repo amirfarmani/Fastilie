@@ -34,6 +34,7 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
 ]);
 ?>
 <div class="fi-page-wrap">
+  <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs('collections'); ?>
   <div id="colNotice" class="fi-notice fi-mb-12" role="status" aria-live="polite"></div>
 
   <?php if (!$schemas): ?>

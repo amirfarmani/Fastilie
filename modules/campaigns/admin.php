@@ -23,7 +23,7 @@ $stateLabels = [
   'expired' => ['منقضی‌شده', 'fi-badge--neutral'],
   'disabled' => ['غیرفعال', 'fi-badge--danger'],
 ];
-$aiPromptText = "در قالب HTML سایت من، جایگاه اسلایدر اصلی و بنر تبلیغاتی فستیلی را بدون تغییر در ظاهر کلی اضافه کن:\n"
+$aiPromptText = "در قالب HTML سایت من، جایگاه اسلایدر اصلی و بنر تبلیغاتی فستی‌لای را بدون تغییر در ظاهر کلی اضافه کن:\n"
   . "1. بالای بخش اصلی صفحه تگ <div data-fi-banner=\"hero-slider\"></div> قرار بده.\n"
   . "2. بین بخش‌های صفحه تگ <div data-fi-banner=\"promo-banner\"></div> قرار بده.\n"
   . "فایل را به‌صورت HTML استاندارد و تمیز تحویل بده.";
@@ -34,6 +34,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
 ]);
 ?>
 <div class="fi-page-wrap fi-page--narrow">
+  <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs('campaigns'); ?>
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div class="fi-tabs" id="cmTabBar" role="tablist">
@@ -155,7 +156,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
           <span>این بخش مخصوص سایت‌های فروشگاهی است و در قالب فعلی شما قفل شده</span>
         </div>
         <p class="fi-muted-sm fi-mb-12">
-          اسکنر فستیلی در فایل‌های HTML فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو روش زیر را انجام دهید:
+          اسکنر فستی‌لای در فایل‌های HTML فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو روش زیر را انجام دهید:
         </p>
         <div class="fi-grid-2">
           <div class="fi-locked-card">

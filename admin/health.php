@@ -24,7 +24,7 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' => 'بررسی خودکار مجوزها، افزونه‌های PHP، امنیت فایل‌ها و آمادگی سرور']);
 ?>
 <div class="h-wrap">
-  <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('health', false); ?>
+  <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
   <?php if ($showShopJsonAdvisory): ?>
     <div class="fi-alert fi-alert--warn" role="status">
       <div class="fi-grow">

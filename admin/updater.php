@@ -14,11 +14,11 @@ if (fi_admin_role() !== 'owner') {
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $backups = fi_updater_list_backups(FASTILIE_ROOT);
 
-fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
+fi_admin_shell_start('بروزرسانی هسته فستی‌لای', 'system', [
   'subtitle' => 'بررسی و نصب خودکار نسخه جدید از GitHub یا آپلود دستی فایل ZIP از داخل پنل (بدون نیاز به ورود به هاست)',
 ]);
 ?>
-<?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('updater', false); ?>
+<?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
 <div class="upd-grid">
   <section class="upd-card">
     <div class="fi-row-between fi-mb-sm">
@@ -107,7 +107,7 @@ fi_admin_shell_start('بروزرسانی هسته فستیلی', 'system', [
         }
         installBtn.style.display = 'inline-flex';
       } else {
-        renderMsg(`فستیلی شما به‌روز است (آخرین نسخه: ${j.latest_version || ''}) ✓`, 'upd-pill ok');
+        renderMsg(`فستی‌لای شما به‌روز است (آخرین نسخه: ${j.latest_version || ''}) ✓`, 'upd-pill ok');
       }
     } catch (err) {
       renderMsg(err?.message || 'خطا در بررسی GitHub', '', 'color:var(--fi-err-fg);font-size:13px');

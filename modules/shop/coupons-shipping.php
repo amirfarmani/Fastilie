@@ -46,6 +46,16 @@ function fi_shop_coupon_save(array $in, string $root = FASTILIE_ROOT): array {
   }
 }
 
+function fi_shop_coupon_delete(int $id, string $root = FASTILIE_ROOT): array {
+  $pdo = fi_shop_pdo($root);
+  if ($pdo === null) return ['ok' => false, 'error' => 'sql_required'];
+  if ($id <= 0) return ['ok' => false, 'error' => 'invalid_id', 'message' => 'شناسه کد تخفیف نامعتبر است.'];
+  $t = fi_db_table('shop_coupons', $root);
+  $st = $pdo->prepare("DELETE FROM {$t} WHERE id = :id");
+  $st->execute([':id' => $id]);
+  return ['ok' => true, 'message' => 'کد تخفیف حذف شد.'];
+}
+
 function fi_shop_coupon_evaluate(string $rawCode, int $subtotal, string $root = FASTILIE_ROOT): array {
   $code = strtoupper(trim($rawCode));
   if ($code === '') return ['valid' => false, 'discount' => 0, 'error' => 'empty'];

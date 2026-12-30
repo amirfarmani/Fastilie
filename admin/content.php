@@ -63,115 +63,192 @@ $cleanPageTitle = static function (string $rawTitle, string $url): array {
   return ['title' => $t, 'is_template' => false];
 };
 
-$e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$editUrl = trim((string)($_GET['edit_page'] ?? ''));
+$editPage = null;
+if ($editUrl !== '') {
+  foreach ($pages as $pg) {
+    if ((string)($pg['url'] ?? '') === $editUrl) { $editPage = $pg; break; }
+  }
+  if (!$editPage && $editUrl === '__new__') {
+    $editPage = ['url' => '/new-page', 'title' => '', 'description' => '', 'status' => 'published', 'in_header' => true, 'in_footer' => false, 'order' => count($pages) + 1];
+  }
+}
 
-fi_admin_shell_start('محتوا و صفحات', 'content', [
-  'subtitle' => 'مدیریت صفحات سایت، وبلاگ، مجموعه‌ها، رسانه، بنرها و همگام‌سازی هوش مصنوعی',
-  'topbar_actions' => $canContent ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : '',
+$e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$siteHost = preg_replace('#^https?://#i', '', (string)($_SERVER['HTTP_HOST'] ?? 'fastilie.ir')) . '/';
+
+if ($editPage !== null):
+  $epTitle = $cleanPageTitle((string)($editPage['title'] ?? ''), (string)($editPage['url'] ?? '/'))['title'];
+  $epSlug = trim((string)($editPage['url'] ?? ''), '/');
+  $epDesc = (string)($editPage['description'] ?? '');
+  $epStatus = (string)($editPage['status'] ?? 'published');
+  $epOrder = (int)($editPage['order'] ?? 1);
+  $epVisualUrl = '/admin/visual-editor.php?url=' . rawurlencode((string)($editPage['url'] ?? '/'));
+
+  fi_admin_shell_start($editUrl === '__new__' ? 'افزودن برگه جدید' : 'ویرایش برگه سایت', 'pages', [
+    'subtitle' => 'محتوای برگه، نشانی صفحه و تنظیمات نمایش در منوی سایت را ویرایش کنید.',
+    'topbar_actions' => '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="' . $e($epVisualUrl) . '">' . fi_icon('palette', 14) . '<span>ویرایشگر بصری</span></a>'
+      . '<button type="button" class="fi-btn fi-btn--primary fi-btn--sm" id="fiSavePageMetaBtn"><span>ذخیره و انتشار برگه</span></button>',
+  ]);
+?>
+<div class="fi-page-wrap fi-stack-md">
+  <div class="fi-editor-grid">
+    <div class="fi-card fi-stack-sm">
+      <label class="fi-field">
+        <span>عنوان برگه</span>
+        <input type="text" class="fi-input" id="fiPageTitleInp" value="<?= $e($epTitle) ?>" placeholder="مثلاً: درباره ما">
+      </label>
+      <label class="fi-field">
+        <span>نشانی صفحه</span>
+        <div class="fi-url-prefix-wrap">
+          <input type="text" class="fi-input" id="fiPageSlugInp" dir="ltr" value="<?= $e($epSlug) ?>" placeholder="about">
+          <span class="fi-url-prefix"><?= $e($siteHost) ?></span>
+        </div>
+      </label>
+      <label class="fi-field">
+        <span>توضیح و محتوای متنی برگه</span>
+        <textarea class="fi-textarea" id="fiPageBodyInp" rows="10" placeholder="متن اصلی برگه را اینجا بنویسید یا برای ویرایش زنده طراحی از «ویرایشگر بصری» استفاده کنید..."><?= $e($epDesc) ?></textarea>
+      </label>
+      <div class="fi-editor-foot">
+        <span id="fiPageWordCount">۰ کلمه</span>
+        <a href="/admin/content.php" class="fi-btn fi-btn--ghost fi-btn--sm">→ بازگشت به برگه‌های سایت</a>
+      </div>
+    </div>
+
+    <aside class="fi-card fi-stack-sm" aria-label="تنظیمات برگه">
+      <h2 class="fi-card-title">تنظیمات برگه</h2>
+      <label class="fi-field">
+        <span>وضعیت انتشار</span>
+        <select class="fi-input" id="fiPageStatusSel">
+          <option value="published" <?= $epStatus === 'published' ? 'selected' : '' ?>>منتشرشده</option>
+          <option value="draft" <?= $epStatus === 'draft' ? 'selected' : '' ?>>پیش‌نویس</option>
+        </select>
+      </label>
+      <div class="fi-stack-xs">
+        <span class="fi-field-lbl">نمایش در منوی سایت</span>
+        <label class="fi-toggle-row"><input type="checkbox" id="fiPageInHeader" <?= !empty($editPage['in_header']) ? 'checked' : '' ?>><span>نمایش در منوی بالای سایت</span></label>
+        <label class="fi-toggle-row"><input type="checkbox" id="fiPageInFooter" <?= !empty($editPage['in_footer']) ? 'checked' : '' ?>><span>نمایش در فهرست پاورقی</span></label>
+      </div>
+      <label class="fi-field">
+        <span>ترتیب نمایش</span>
+        <input type="number" class="fi-input" id="fiPageOrderInp" min="1" value="<?= $epOrder ?>" dir="ltr">
+      </label>
+      <label class="fi-field">
+        <span>توضیح کوتاه برای موتورهای جستجو</span>
+        <textarea class="fi-textarea" id="fiPageSeoDesc" rows="3" placeholder="توضیح کوتاه نمایش‌داده‌شده در نتایج گوگل..."><?= $e($epDesc) ?></textarea>
+      </label>
+    </aside>
+  </div>
+</div>
+<script nonce="<?= fi_csp_nonce() ?>">
+(() => {
+  const bodyEl = document.getElementById('fiPageBodyInp');
+  const wcEl = document.getElementById('fiPageWordCount');
+  const updateWc = () => {
+    const words = (bodyEl?.value || '').trim().split(/\s+/).filter(Boolean).length;
+    if (wcEl) wcEl.textContent = `${words} کلمه`;
+  };
+  updateWc();
+  bodyEl?.addEventListener('input', updateWc);
+
+  document.getElementById('fiSavePageMetaBtn')?.addEventListener('click', async () => {
+    const slug = (document.getElementById('fiPageSlugInp')?.value || '').trim().replace(/^\/+/, '');
+    const url = slug ? ('/' + slug) : '/';
+    const title = (document.getElementById('fiPageTitleInp')?.value || '').trim() || 'برگه جدید';
+    const desc = (document.getElementById('fiPageSeoDesc')?.value || '').trim();
+    try {
+      const r = await fetch('/api/seo.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.FASTILIE_CSRF || '' },
+        body: JSON.stringify({ action: 'save_page_seo', page_url: url, meta: { title, description: desc } })
+      });
+      const j = await r.json();
+      if (window.FastilieUX?.toast) window.FastilieUX.toast(j.ok ? 'اطلاعات برگه ذخیره شد' : (j.message || 'خطا در ذخیره برگه'), j.ok ? 'ok' : 'err');
+    } catch (_) {}
+  });
+})();
+</script>
+<?php fi_admin_shell_end(); exit; endif; ?>
+
+<?php
+fi_admin_shell_start('برگه‌های سایت', 'pages', [
+  'subtitle' => 'مدیریت برگه‌های ثابت مانند درباره ما، تماس با ما و صفحات اصلی سایت',
+  'topbar_actions' => ($canSite ? '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/site.php?tab=pages">' . fi_icon('plus', 15) . '<span>افزودن برگه جدید</span></a>' : '')
+    . ($canContent ? ' <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/visual-editor.php">' . fi_icon('palette', 15) . '<span>ویرایشگر بصری</span></a>' : ''),
 ]);
 ?>
 <div class="fi-page-wrap fi-page--hub fi-stack-md">
-  <div class="fi-set-grid">
-    <section class="fi-set-group" aria-label="انتشار و رسانه">
-      <div class="fi-set-group-hd">
-        <h2 class="fi-set-group-title">انتشار و رسانه</h2>
-        <span class="fi-set-group-sub">مقالات، مجموعه‌ها و تصاویر</span>
-      </div>
-      <div class="fi-set-list">
-        <?php if ($canBlog): ?>
-          <a class="fi-set-row" href="/modules/blog/admin.php">
-            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('pen-tool', 16) ?></span>
-            <span class="fi-set-meta"><strong>وبلاگ و مقالات</strong><span>نوشتن، ویرایش و انتشار مقالات سایت با سئوی اختصاصی</span></span>
-            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $blogCount ?> مقاله</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canCols): ?>
-          <a class="fi-set-row" href="/modules/collections/admin.php">
-            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('layers', 16) ?></span>
-            <span class="fi-set-meta"><strong>مجموعه‌ها</strong><span>کیس‌استادی‌ها، نمونه‌کارها، اعضای تیم و نظرات مشتریان</span></span>
-            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $colCount ?> مجموعه</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canMedia): ?>
-          <a class="fi-set-row" href="/modules/media/admin.php">
-            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('image', 16) ?></span>
-            <span class="fi-set-meta"><strong>کتابخانه رسانه</strong><span>آپلود گروهی، تبدیل خودکار WebP و مدیریت تصاویر سایت</span></span>
-            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $mediaCount ?> فایل</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-          </a>
-        <?php endif; ?>
-      </div>
-    </section>
-
-    <section class="fi-set-group" aria-label="بازاریابی و هوش مصنوعی">
-      <div class="fi-set-group-hd">
-        <h2 class="fi-set-group-title">بازاریابی و هوش مصنوعی</h2>
-        <span class="fi-set-group-sub">کمپین‌ها و ویرایش هوشمند</span>
-      </div>
-      <div class="fi-set-list">
-        <?php if ($canCamp): ?>
-          <a class="fi-set-row" href="/modules/campaigns/admin.php">
-            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('megaphone', 16) ?></span>
-            <span class="fi-set-meta"><strong>بنرها و کمپین‌ها</strong><span>مدیریت اسلایدرها، نوارهای اطلاع‌رسانی و بنرهای تبلیغاتی</span></span>
-            <span class="fi-set-trail"><span class="fi-badge fi-badge--neutral"><?= $campCount ?> مورد</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-          </a>
-        <?php endif; ?>
-        <?php if ($canContent || $canShop): ?>
-          <a class="fi-set-row" href="/admin/ai-sync.php">
-            <span class="fi-set-ico" aria-hidden="true"><?= fi_icon('sparkles', 16) ?></span>
-            <span class="fi-set-meta"><strong>همگام‌سازی محتوا با هوش مصنوعی</strong><span>دریافت بسته محتوای سایت یا فروشگاه، ویرایش با AI و بازگشت امن با بکاپ</span></span>
-            <span class="fi-set-trail"><span class="fi-badge fi-badge--ok">هوش مصنوعی</span><span class="fi-set-arrow" aria-hidden="true">←</span></span>
-          </a>
-        <?php endif; ?>
-      </div>
-    </section>
-  </div>
-
   <?php if ($pages): ?>
-    <section class="fi-set-group" aria-label="صفحات سایت">
-      <div class="fi-set-group-hd">
-        <h2 class="fi-set-group-title">صفحات سایت</h2>
-        <span class="fi-set-group-sub">
-          <?php if ($canSite): ?>
-            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php?tab=pages">مدیریت برگه‌ها</a>
-          <?php else: ?>
-            ویرایش مستقیم متن‌ها و تصاویر هر صفحه در ویرایشگر بصری
-          <?php endif; ?>
-        </span>
-      </div>
-      <div class="fi-card">
-        <div class="fi-table-wrap">
-          <table class="fi-table fi-zebra">
-            <thead>
-              <tr>
-                <th>عنوان صفحه</th>
-                <th>نشانی</th>
-                <th class="fi-col-actions">عملیات</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($pages as $pg):
-                $u = (string)($pg['url'] ?? '/');
-                $meta = $cleanPageTitle((string)($pg['title'] ?? ''), $u);
-              ?>
-                <tr>
-                  <td>
-                    <strong><?= $e($meta['title']) ?></strong>
-                    <?php if ($meta['is_template']): ?><span class="fi-badge fi-badge--neutral">قالب داینامیک</span><?php endif; ?>
-                  </td>
-                  <td dir="ltr" class="fi-page-url"><?= $e($u) ?></td>
-                  <td>
-                    <div class="fi-row-actions">
-                      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/visual-editor.php?url=<?= rawurlencode($u) ?>">ویرایش بصری</a>
-                      <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($u) ?>" target="_blank" rel="noopener">مشاهده ↗</a>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
+    <section class="fi-card" aria-label="برگه‌های سایت">
+      <div class="fi-toolbar fi-mb-14">
+        <div class="fi-toolbar-group">
+          <input type="search" id="fiPagesSearch" class="fi-search" placeholder="جستجوی نام برگه..." aria-label="جستجوی نام برگه">
+          <select id="fiPagesStatusFilter" class="fi-input fi-select-sm" aria-label="فیلتر وضعیت برگه">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="published">منتشرشده</option>
+            <option value="template">الگوی خودکار</option>
+          </select>
         </div>
+        <span class="fi-muted-xs" id="fiPagesCountLbl">نمایش <?= count($pages) ?> برگه</span>
+      </div>
+      <div class="fi-table-wrap">
+        <table class="fi-table fi-zebra" id="fiPagesTable">
+          <thead>
+            <tr>
+              <th>عنوان برگه</th>
+              <th>نشانی</th>
+              <th>وضعیت انتشار</th>
+              <th class="fi-col-actions">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($pages as $pg):
+              $u = (string)($pg['url'] ?? '/');
+              $meta = $cleanPageTitle((string)($pg['title'] ?? ''), $u);
+              $stKey = $meta['is_template'] ? 'template' : 'published';
+            ?>
+              <tr data-page-title="<?= $e(mb_strtolower($meta['title'] . ' ' . $u, 'UTF-8')) ?>" data-page-status="<?= $stKey ?>">
+                <td><strong><?= $e($meta['title']) ?></strong></td>
+                <td dir="ltr" class="fi-page-url"><?= $e($u) ?></td>
+                <td>
+                  <span class="fi-badge <?= $meta['is_template'] ? 'fi-badge--warn' : 'fi-badge--ok' ?>"><?= $meta['is_template'] ? 'الگوی خودکار' : 'منتشرشده' ?></span>
+                </td>
+                <td>
+                  <div class="fi-row-actions">
+                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($u) ?>" target="_blank" rel="noopener">مشاهده</a>
+                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/content.php?edit_page=<?= rawurlencode($u) ?>">ویرایش</a>
+                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/visual-editor.php?url=<?= rawurlencode($u) ?>">ویرایش بصری</a>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
       </div>
     </section>
   <?php endif; ?>
+
 </div>
+<script nonce="<?= fi_csp_nonce() ?>">
+(() => {
+  const qEl = document.getElementById('fiPagesSearch');
+  const stEl = document.getElementById('fiPagesStatusFilter');
+  const cntEl = document.getElementById('fiPagesCountLbl');
+  const rows = Array.from(document.querySelectorAll('#fiPagesTable tbody tr'));
+  const apply = () => {
+    const q = (qEl?.value || '').trim().toLowerCase();
+    const st = stEl?.value || '';
+    let shown = 0;
+    rows.forEach((tr) => {
+      const okQ = !q || (tr.dataset.pageTitle || '').includes(q);
+      const okS = !st || tr.dataset.pageStatus === st;
+      tr.hidden = !(okQ && okS);
+      if (okQ && okS) shown++;
+    });
+    if (cntEl) cntEl.textContent = `نمایش ${shown} برگه`;
+  };
+  qEl?.addEventListener('input', apply);
+  stEl?.addEventListener('change', apply);
+})();
+</script>
 <?php fi_admin_shell_end(); ?>

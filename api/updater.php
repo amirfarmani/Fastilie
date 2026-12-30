@@ -97,7 +97,7 @@ if ($action === 'stage_zip') {
     $coreCount++;
   }
   if (!$validCore || $coreCount < 1) {
-    fi_json(['ok' => false, 'error' => 'not_fastilie_pkg', 'message' => 'این فایل ZIP بسته بروزرسانی معتبر Fastilie نیست (فایل‌های هسته فستیلی در آن یافت نشد).'], 422);
+    fi_json(['ok' => false, 'error' => 'not_fastilie_pkg', 'message' => 'این فایل ZIP بسته بروزرسانی معتبر Fastilie نیست (فایل‌های هسته فستی‌لای در آن یافت نشد).'], 422);
   }
   $tmpDir = FASTILIE_ROOT . '/storage/tmp';
   if (!is_dir($tmpDir)) @mkdir($tmpDir, 0750, true);

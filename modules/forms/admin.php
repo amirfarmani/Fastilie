@@ -55,6 +55,7 @@ require_once dirname(__DIR__, 2) . '/admin/layout.php';
 fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
 ?>
 <div class="f-wrap">
+  <?php require_once dirname(__DIR__, 2) . '/admin/views/audience-tabs.php'; fi_render_audience_tabs('forms'); ?>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <nav class="fi-tabs" role="tablist" aria-label="بخش‌های فرم‌ها">
@@ -99,7 +100,7 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
           <form method="get" class="fi-search-bar">
             <input type="hidden" name="tab" value="inbox">
             <input type="hidden" name="form" value="<?= $e($selected) ?>">
-            <select name="status" class="fi-input fi-select-xs" aria-label="فیلتر وضعیت خواندن" onchange="this.form.submit()">
+            <select name="status" id="fiFormsStatusSel" class="fi-input fi-select-xs" aria-label="فیلتر وضعیت خواندن">
               <option value="all" <?= $statusFilter === 'all' ? 'selected' : '' ?>>همه پیام‌ها</option>
               <option value="unread" <?= $statusFilter === 'unread' ? 'selected' : '' ?>>خوانده‌نشده</option>
               <option value="read" <?= $statusFilter === 'read' ? 'selected' : '' ?>>خوانده‌شده</option>
@@ -271,5 +272,6 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
     if (j.ok) show('تنظیمات با موفقیت ذخیره شد.', true); else show('خطا در ذخیره تنظیمات.', false);
   });
 })();
+document.getElementById('fiFormsStatusSel')?.addEventListener('change', (e) => { e.target.form?.submit(); });
 </script>
 <?php fi_admin_shell_end(); ?>

@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.10 sync: core.php, VERSION & release-manifest.json match 0.9.8.10',
-  FASTILIE_VERSION === '0.9.8.10'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.10'
-  && ($manJson['version'] ?? '') === '0.9.8.10'
+$assert('Version 0.9.8.12 sync: core.php, VERSION & release-manifest.json match 0.9.8.12',
+  FASTILIE_VERSION === '0.9.8.12'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.12'
+  && ($manJson['version'] ?? '') === '0.9.8.12'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -640,6 +640,28 @@ if (is_file($root . '/fonts-manager.php')) {
   @rmdir($tmpAccDir . '/storage');
   @rmdir($tmpAccDir);
 }
+
+
+// 0.9.8.11 UX & Dropdown Regression Tests (negative + positive)
+$css11 = (string)file_get_contents($root . '/assets/fi-design.css');
+$lay11 = (string)file_get_contents($root . '/admin/layout.php');
+$set11 = (string)file_get_contents($root . '/admin/settings.php');
+$aud11 = (string)file_get_contents($root . '/admin/audience.php');
+$assert('0.9.8.11 Custom dropdown CSS reset: .fi-csel-opt resets button border/bg/width & stacks vertically',
+  str_contains($css11, '.fi-csel-menu > div { display: flex; flex-direction: column;')
+  && str_contains($css11, 'width: 100%; border: 0; background: transparent;')
+  && str_contains($css11, 'appearance: none;')
+);
+$assert('0.9.8.11 IA & Links: no stale system.php?tab=database/admins/maintenance, no duplicate shop settings or dark toggle in settings.php',
+  !str_contains($lay11, 'system.php?tab=database')
+  && !str_contains($lay11, 'system.php?tab=admins')
+  && !str_contains($lay11, 'system.php?tab=maintenance')
+  && !str_contains($set11, 'data-set-theme')
+  && !str_contains($set11, 'id="shop-settings"')
+  && str_contains($set11, 'fi-set-advanced')
+  && str_contains($aud11, "header('Location: /modules/forms/admin.php')")
+  && is_file($root . '/admin/views/audience-tabs.php')
+);
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

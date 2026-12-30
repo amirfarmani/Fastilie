@@ -103,4 +103,37 @@ if ($action === 'reset_brand_shell') {
   fi_json($res, !empty($res['ok']) ? 200 : 500);
 }
 
+if ($action === 'site_general_save') {
+  fi_require_perm('site');
+  $cfg = fi_config();
+  $brandName = trim((string)($in['brand_name'] ?? ($cfg['brand']['name'] ?? '')));
+  $tagline = trim((string)($in['tagline'] ?? ($cfg['brand']['tagline'] ?? '')));
+  $currency = trim((string)($in['currency'] ?? ($cfg['brand']['currency'] ?? 'تومان')));
+  $logoUrl = trim((string)($in['logo_url'] ?? ($cfg['brand']['logo'] ?? '')));
+  $showContact = !empty($in['show_footer_contact']);
+  $maintEnabled = !empty($in['maintenance_enabled']);
+
+  if (!is_array($cfg['brand'] ?? null)) $cfg['brand'] = [];
+  if ($brandName !== '') $cfg['brand']['name'] = mb_substr($brandName, 0, 120);
+  $cfg['brand']['tagline'] = mb_substr($tagline, 0, 300);
+  $cfg['brand']['currency'] = in_array($currency, ['تومان', 'ریال'], true) ? $currency : 'تومان';
+  if ($logoUrl === '' || str_starts_with($logoUrl, '/')) {
+    $cfg['brand']['logo'] = $logoUrl;
+  }
+  $cfg['brand']['show_footer_contact'] = $showContact;
+
+  $cfgPath = FASTILIE_ROOT . '/config/site.json';
+  if (function_exists('fi_atomic_write')) {
+    fi_atomic_write($cfgPath, json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n");
+  } else {
+    file_put_contents($cfgPath, json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n");
+  }
+  if (function_exists('fi_maintenance_write') && function_exists('fi_maintenance_read')) {
+    $mCur = fi_maintenance_read(FASTILIE_ROOT);
+    $mCur['enabled'] = $maintEnabled;
+    fi_maintenance_write($mCur, FASTILIE_ROOT);
+  }
+  fi_json(['ok' => true, 'message' => 'تنظیمات سایت با موفقیت ذخیره شد.']);
+}
+
 fi_json(['ok' => false, 'error' => 'unknown_action', 'message' => 'عملیات درخواستی معتبر نیست.'], 400);

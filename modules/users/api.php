@@ -52,7 +52,7 @@ if (str_contains($contentType, 'application/json')) {
 $action = (string)($in['action'] ?? '');
 
 // --- Admin-only actions ---
-$adminActions = ['admin_list', 'admin_toggle_status', 'admin_delete_user', 'admin_create_reset_link', 'admin_save_settings', 'admin_test_smtp', 'admin_test_sms'];
+$adminActions = ['admin_list', 'admin_toggle_status', 'admin_delete_user', 'admin_create_reset_link', 'admin_save_settings', 'admin_test_smtp', 'admin_test_sms', 'admin_save_note'];
 if (in_array($action, $adminActions, true)) {
   fi_require_admin();
   fi_require_perm('users');
@@ -102,6 +102,27 @@ if (in_array($action, $adminActions, true)) {
     fi_users_index_write($next, FASTILIE_ROOT);
     @unlink(fi_users_profile_path($uid, FASTILIE_ROOT));
     fi_json(['ok' => true, 'message' => 'کاربر حذف شد.']);
+  }
+
+  if ($action === 'admin_save_note') {
+    $uid = (string)($in['user_id'] ?? '');
+    if ($uid === '' || fi_users_find_by_id($uid, FASTILIE_ROOT) === null) {
+      fi_json(['ok' => false, 'error' => 'user_not_found', 'message' => 'کاربر پیدا نشد.'], 404);
+    }
+    $note = mb_substr(trim((string)($in['admin_note'] ?? '')), 0, 2000);
+    $prof = fi_users_profile_read($uid, FASTILIE_ROOT);
+    if (!is_array($prof['meta'] ?? null)) $prof['meta'] = [];
+    $prof['meta']['admin_note'] = $note;
+    $path = fi_users_profile_path($uid, FASTILIE_ROOT);
+    if (!is_dir(dirname($path))) @mkdir(dirname($path), 0750, true);
+    $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    $enc = json_encode($prof, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    if ($enc === false || @file_put_contents($tmp, $enc, LOCK_EX) === false || !@rename($tmp, $path)) {
+      @unlink($tmp);
+      fi_json(['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره یادداشت ناموفق بود.'], 500);
+    }
+    @chmod($path, 0600);
+    fi_json(['ok' => true, 'message' => 'یادداشت مدیر ذخیره شد.']);
   }
 
   if ($action === 'admin_create_reset_link') {

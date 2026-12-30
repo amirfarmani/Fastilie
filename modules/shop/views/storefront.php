@@ -70,7 +70,7 @@ $sfPlaceholders = [
                   <?php if ($matchedFile !== ''): ?>
                     <span class="fi-badge fi-badge--ok">قالب اختصاصی (<?= $e($matchedFile) ?>)</span>
                   <?php else: ?>
-                    <span class="fi-badge fi-badge--neutral">پیش‌فرض فستیلی</span>
+                    <span class="fi-badge fi-badge--neutral">پیش‌فرض فستی‌لای</span>
                   <?php endif; ?>
                 </td>
                 <td>
@@ -101,7 +101,7 @@ $sfPlaceholders = [
         <input type="color" id="sfPrimaryColor" value="<?= $e($sfTheme['primary']) ?>" class="fi-sf-color-picker" aria-label="انتخاب رنگ اصلی ویترین">
         <input type="text" id="sfPrimaryHex" value="<?= $e($sfTheme['primary']) ?>" class="fi-input fi-sf-hex-input" dir="ltr" aria-label="کد رنگ هگز">
         <div class="fi-sf-presets">
-          <?php foreach (['#5b3fd9' => 'بنفش فستیلی', '#18181b' => 'ذغالی', '#2563eb' => 'آبی', '#059669' => 'زمردی', '#ea580c' => 'نارنجی', '#be123c' => 'زرشکی'] as $hx => $nm): ?>
+          <?php foreach (['#5b3fd9' => 'بنفش فستی‌لای', '#18181b' => 'ذغالی', '#2563eb' => 'آبی', '#059669' => 'زمردی', '#ea580c' => 'نارنجی', '#be123c' => 'زرشکی'] as $hx => $nm): ?>
             <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-sf-preset="<?= $hx ?>"><?= $nm ?></button>
           <?php endforeach; ?>
         </div>

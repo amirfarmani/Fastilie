@@ -32,6 +32,17 @@ $cleanText = static function ($v, int $max): string {
   return $v;
 };
 
+$cleanTags = static function ($raw): array {
+  $arr = is_array($raw) ? $raw : (is_string($raw) && trim($raw) !== '' ? explode(',', $raw) : []);
+  $out = [];
+  foreach ($arr as $t) {
+    $s = mb_substr(trim((string)$t), 0, 50);
+    if ($s !== '' && !in_array($s, $out, true)) $out[] = $s;
+    if (count($out) >= 20) break;
+  }
+  return $out;
+};
+
 try {
   if ($action === 'save_settings') {
     if (function_exists('fi_admin_can') && !fi_admin_can('site')) fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'تغییر تنظیمات وبلاگ فقط برای مالک یا مدیر کل مجاز است.'], 403);
@@ -91,6 +102,7 @@ try {
     }
     $cover = $cleanText($input['cover'] ?? '', 1000);
     $category = $cleanText($input['category'] ?? '', 80);
+    $tags = $cleanTags($input['tags'] ?? []);
     $metaTitle = $cleanText($input['meta_title'] ?? '', 180);
     $metaDesc = $cleanText($input['meta_description'] ?? '', 360);
     $status = (string)($input['status'] ?? 'draft');
@@ -102,6 +114,7 @@ try {
       $existingSlug = fi_blog_normalize_slug((string)($p['slug'] ?? ''));
       if ($existingSlug === $slug && ($p['id'] ?? '') !== $id) fi_json(['ok' => false, 'error' => 'duplicate_slug'], 422);
     }
+    $savedPost = null;
     $found = false;
     foreach ($data['posts'] as &$p) {
       if (($p['id'] ?? '') === $id && $id !== '') {
@@ -112,6 +125,7 @@ try {
           'body' => $body,
           'cover' => $cover,
           'category' => $category,
+          'tags' => $tags,
           'meta_title' => $metaTitle,
           'meta_description' => $metaDesc,
           'status' => $status,
@@ -124,6 +138,7 @@ try {
         }
         $p = array_merge($p, $upd);
         if ($status === 'published' && !($p['published_at'] ?? '')) $p['published_at'] = gmdate('Y-m-d');
+        $savedPost = $p;
         $found = true;
         break;
       }
@@ -138,6 +153,7 @@ try {
         'body' => $body,
         'cover' => $cover,
         'category' => $category,
+        'tags' => $tags,
         'meta_title' => $metaTitle,
         'meta_description' => $metaDesc,
         'status' => $status,
@@ -146,6 +162,7 @@ try {
       ];
       if ($sanitizedContent !== null) $newPost['content'] = $sanitizedContent;
       $data['posts'][] = $newPost;
+      $savedPost = $newPost;
     }
     if ($category !== '') {
       $cats = array_values(array_unique(array_filter(array_map('strval', (array)($data['categories'] ?? [])))));
@@ -153,6 +170,10 @@ try {
         $cats[] = $category;
         $data['categories'] = $cats;
       }
+    }
+    if ($tags) {
+      $allTags = array_values(array_unique(array_filter(array_merge(array_map('strval', (array)($data['tags'] ?? [])), $tags))));
+      $data['tags'] = $allTags;
     }
   } elseif ($action === 'save_category') {
     $cat = $cleanText($input['name'] ?? '', 80);
@@ -176,6 +197,26 @@ try {
     }
     fi_blog_data_write($data, FASTILIE_ROOT);
     fi_json(['ok' => true, 'categories' => $cats]);
+  } elseif ($action === 'save_tag') {
+    $tag = $cleanText($input['name'] ?? '', 50);
+    if ($tag === '') fi_json(['ok' => false, 'error' => 'invalid_tag'], 422);
+    $allTags = array_values(array_unique(array_filter(array_map('strval', (array)($data['tags'] ?? [])))));
+    if (!in_array($tag, $allTags, true)) $allTags[] = $tag;
+    $data['tags'] = $allTags;
+    fi_blog_data_write($data, FASTILIE_ROOT);
+    fi_json(['ok' => true, 'tags' => $allTags]);
+  } elseif ($action === 'delete_tag') {
+    $tag = $cleanText($input['name'] ?? '', 50);
+    $allTags = array_values(array_filter(array_map('strval', (array)($data['tags'] ?? [])), fn($x) => $x !== $tag));
+    $data['tags'] = $allTags;
+    foreach ($data['posts'] as &$p) {
+      if (is_array($p['tags'] ?? null)) {
+        $p['tags'] = array_values(array_filter($p['tags'], fn($x) => (string)$x !== $tag));
+      }
+    }
+    unset($p);
+    fi_blog_data_write($data, FASTILIE_ROOT);
+    fi_json(['ok' => true, 'tags' => $allTags]);
   } elseif ($action === 'delete_post') {
     $id = (string)($input['id'] ?? '');
     $data['posts'] = array_values(array_filter($data['posts'], fn($p) => ($p['id'] ?? '') !== $id));
@@ -201,7 +242,15 @@ try {
       if (is_file($blogBaseDir . '/.fastilie-generated')) fi_blog_render_candidate($original, FASTILIE_ROOT);
     fi_json(['ok' => false, 'error' => 'storage_write_failed'], 500);
   }
-  fi_json(['ok' => true, 'message' => 'ذخیره شد', 'published_url' => (function_exists('fi_route_path') ? fi_route_path('blog', '', FASTILIE_ROOT) : '/blog/'), 'posts' => count($data['posts']), 'published_posts' => $publishedCount]);
+  $resp = [
+    'ok' => true,
+    'message' => 'ذخیره شد',
+    'published_url' => (function_exists('fi_route_path') ? fi_route_path('blog', '', FASTILIE_ROOT) : '/blog/'),
+    'posts' => count($data['posts']),
+    'published_posts' => $publishedCount,
+  ];
+  if (isset($savedPost) && is_array($savedPost)) $resp['post'] = $savedPost;
+  fi_json($resp);
 } catch (InvalidArgumentException $ex) {
   fi_json(['ok' => false, 'error' => $ex->getMessage()], 422);
 } catch (Throwable $ex) {

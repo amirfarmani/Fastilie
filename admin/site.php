@@ -44,6 +44,7 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => 'مدیریت برگه‌ها، قالب فعال، نسخه‌های قبلی و پرامپت‌های اتصال AI']);
 ?>
 <div class="wrap site-page">
+    <?php require_once __DIR__ . '/views/design-tabs.php'; fi_render_design_tabs('site'); ?>
     <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
       <div class="fi-subbar">
         <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>

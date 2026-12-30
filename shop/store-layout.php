@@ -99,7 +99,7 @@ function fi_store_theme_css(string $root = FASTILIE_ROOT): string {
 /** Tasteful optional Fastilie credit badge (opt-out via show_powered_by). | نشان ظریف و قابل مخفی‌سازی فستی‌لای */
 function fi_store_powered_by_html(string $root = FASTILIE_ROOT): string {
   if (empty(fi_store_theme_read($root)['show_powered_by'])) return '';
-  return '<span class="st-powered"><img src="/assets/fastilie-logo.webp" alt="" width="16" height="16" style="border-radius:4px"><span>قدرت‌گرفته از <b>فستیلی</b></span></span>';
+  return '<span class="st-powered"><img src="/assets/favicon.svg" alt="" width="16" height="16" style="border-radius:4px"><span>قدرت‌گرفته از <b>فستی‌لای</b></span></span>';
 }
 
 /** Generate server-side @font-face CSS from Fastilie Font Manager using REAL bundled font files. */

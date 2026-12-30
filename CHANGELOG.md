@@ -1,3 +1,14 @@
+## [0.9.8.11] - 2026-12-30
+### Fixed
+- **Global Custom Dropdown Reset (`.fi-csel-opt`)**: Added full `<button>` reset (`display: flex`, `width: 100%`, `border: 0`, `background: transparent`, right-aligned text, `font-family: inherit`) and vertical flex stacking in `.fi-csel-menu > div` so all custom `<select>` dropdowns across Shop, Blog, Media, Campaigns, Users, SEO, Fonts, and System render as crisp stacked rows instead of bordered inline buttons.
+- **System Tab Link Consistency**: Unified Cmd+K quick-search links in `admin/layout.php` (`?tab=db`, `?tab=rbac`, `?tab=ops`) with `admin/settings.php` and `admin/system.php`.
+- **Brand & Persian UX Polish**: Standardized «فستی‌لای» spelling across sidebar, updater, fonts, and setup; localized default `owner` display label in topbar; removed unfinished dark-mode toggle pills from `admin/settings.php` and cleaned English technical jargon from navigation labels.
+
+### Changed
+- **1-Click Unified Audience Inbox**: Removed the extra intermediate hub click on `مخاطبان` (`admin/audience.php` routes directly to the first active module) and added a shared 1-click top-level hairline switcher (`admin/views/audience-tabs.php`) across Forms, Reviews, and Users.
+- **Two-Layer Calm Settings (`admin/settings.php`)**: Removed duplicated Shop settings (already inside Shop) and duplicated AI Sync (already inside Content); kept everyday Brand/Fonts/SEO settings upfront and placed Technical & Maintenance items in a clean collapsible `<details class="fi-set-advanced">` section with live update/maintenance status badges.
+- **Pages-First Content Hub (`admin/content.php`)**: Promoted Site Pages (with 1-click Visual Editor) above module rows with clearer plain-Persian descriptions.
+
 ## [0.9.8.10] - 2026-12-30
 ### Full Dark Mode, UI/UX Polish & Populated-Data Audit
 - **Full Dark Mode (Charcoal & Brand Violet)**: Restored anti-flash dark-mode script and `#fiThemeToggle` across admin topbar, login, setup, onboarding, and visual editor; added complete `[data-theme="dark"]` neutral charcoal and `[data-theme="dark"] [data-accent="violet"]` high-contrast palettes (`#7c3aed` with crisp white text) in `assets/fi-design.css`; fixed dark-mode surfaces on popovers, drawers, modals, dropzones, media folder badges, and orders bulk bar.

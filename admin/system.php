@@ -46,6 +46,7 @@ require_once __DIR__ . '/views/settings-nav.php';
 fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['subtitle' => 'مدیریت نوع ذخیره‌سازی، مدیران، پشتیبان‌گیری کامل و گزارش‌های امنیتی']);
 ?>
 <div class="sys-wrap">
+    <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs($activeSysTab === 'rbac' ? 'rbac' : 'system'); ?>
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
 
     <?php if ($isOwner): ?>

@@ -4125,3 +4125,15 @@ body.fi-admin-body {
 .fi-dash-bar { flex-wrap: nowrap; align-items: center; }
 .fi-dash-bar > div { flex: 1 1 auto; min-width: 0; }
 .fi-dash-bar > .fi-badge { flex-shrink: 0; }
+
+/* 9.8 Site page: tab panels. The hide rule was lost in the CSS merge, so all
+   three tabs rendered stacked on one endless page. */
+.site-tab-hidden { display: none !important; }
+.site-page .panel { margin-bottom: 20px; }
+
+/* 9.9 Site page: same 1120px column as every other admin page, so tabs,
+   panels and the page title line up on one edge. */
+.site-page { max-width: none; width: 100%; padding-inline: 0; }
+.site-page > .fi-subbar { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.site-page .site-tabs { width: 100%; }
+.site-page > .fi-subbar { margin: -34px 0 0; position: relative; }

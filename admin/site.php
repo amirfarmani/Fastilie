@@ -104,7 +104,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
 
         <form id="singlePageForm" class="page-form">
           <div class="page-form-row" style="grid-template-columns:1fr 1fr">
-            <label>مسیر برگه (Slug — برای صفحه اصلی خالی بگذارید)
+            <label>نشانی برگه (برای صفحه اصلی خالی بگذارید)
               <input type="text" id="pageSlug" name="slug" dir="ltr" placeholder="مثلاً about یا contact">
             </label>
             <label>عنوان برگه (اختیاری)
@@ -241,7 +241,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         <?php else: ?>
           <form id="zipUploadForm" class="upload-form">
             <input type="file" id="siteZipInput" name="site_zip" accept=".zip,application/zip" required>
-            <button type="submit" id="uploadZipBtn">آپلود و آماده‌سازی پیش‌نمایش</button>
+            <button type="submit" id="uploadZipBtn" class="fi-btn fi-btn--primary">آپلود و آماده‌سازی پیش‌نمایش</button>
           </form>
         <?php endif; ?>
       </div>
@@ -328,7 +328,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
     <?php endif; ?>
 
     <section class="panel" id="site-history">
-      <h2>تاریخچه نسخه‌ها و بازگشت به نسخه قبلی (Rollback)</h2>
+      <h2>تاریخچه نسخه‌ها و بازگشت به نسخه قبلی</h2>
       <p>پیش از هر جایگزینی یا بازگردانی، بکاپ خودکار از فایل‌های قالب گرفته می‌شود. بازگردانی هیچ تأثیری روی محتوا، کاربران، تنظیمات یا وبلاگ ندارد.</p>
       <?php if (!$backups): ?>
         <p class="status">هنوز بکاپی در تاریخچه ثبت نشده است.</p>

@@ -55,8 +55,8 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       <p class="sys-muted">در زمان آپلود نسخه جدید، انتقال دیتابیس یا بازیابی بکاپ، این گزینه را فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود (دسترسی پنل مدیریت همچنان باز می‌ماند).</p>
       <form id="maintForm" class="sys-form">
         <label class="fi-toggle-row"><input type="checkbox" name="enabled" <?= !empty($maint['enabled']) ? 'checked' : '' ?>><span>فعال‌سازی حالت تعمیر و نگهداری</span></label>
-        <label>پیام نمایش به کاربران<input type="text" name="message" value="<?= $e($maint['message'] ?? '') ?>"></label>
-        <div><button type="submit" class="sys-btn">ذخیره وضعیت تعمیر و نگهداری</button></div>
+        <label>پیام نمایش به کاربران<input type="text" dir="rtl" name="message" value="<?= $e($maint['message'] ?? '') ?>"></label>
+        <div class="sys-actions"><button type="submit" class="sys-btn">ذخیره وضعیت تعمیر و نگهداری</button></div>
       </form>
     </section>
     <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="totp-section">
@@ -103,7 +103,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           <label>رمز عبور فعلی<input type="password" name="current_password" required autocomplete="current-password"></label>
           <label>رمز عبور جدید<input type="password" name="new_password" required autocomplete="new-password"></label>
         </div>
-        <div><button type="submit" class="sys-btn">به‌روزرسانی رمز عبور مالک</button></div>
+        <div class="sys-actions"><button type="submit" class="sys-btn">به‌روزرسانی رمز عبور مالک</button></div>
       </form>
     </section>
 

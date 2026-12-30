@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.9 sync: core.php, VERSION & release-manifest.json match 0.9.8.9',
-  FASTILIE_VERSION === '0.9.8.9'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.9'
-  && ($manJson['version'] ?? '') === '0.9.8.9'
+$assert('Version 0.9.8.10 sync: core.php, VERSION & release-manifest.json match 0.9.8.10',
+  FASTILIE_VERSION === '0.9.8.10'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.10'
+  && ($manJson['version'] ?? '') === '0.9.8.10'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";

@@ -27,7 +27,7 @@ if (!function_exists('mb_strpos')) {
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.8.9';
+const FASTILIE_VERSION = '0.9.8.10';
 
 function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;

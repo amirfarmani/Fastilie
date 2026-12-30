@@ -45,7 +45,7 @@ $fiKeyMap = [
   'background' => 'سابقه / نقش', 'idea' => 'توضیحات', 'company' => 'شرکت', 'website' => 'وب‌سایت',
 ];
 $formLabelMap = [
-  'contact' => 'فرم تماس', 'consult' => 'درخواست مشاوره', 'order' => 'فرم سفارش',
+  'contact' => 'فرم تماس', 'consult' => 'درخواست مشاوره', 'consultation' => 'درخواست مشاوره', 'order' => 'فرم سفارش',
   'newsletter' => 'عضویت خبرنامه', 'support' => 'پشتیبانی', 'feedback' => 'بازخورد',
   'booking' => 'رزرو وقت', 'register' => 'ثبت‌نام',
 ];
@@ -75,7 +75,7 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
         <h2 class="fi-card-title">پیام‌های دریافتی از فرم‌های سایت</h2>
         <?php if ($selected !== ''): ?>
           <div class="fi-row-actions">
-            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="api.php?action=export_csv&form=<?= urlencode($selected) ?>"><?= fi_icon('download-cloud', 14) ?><span>خروجی اکسل (CSV)</span></a>
+            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="api.php?action=export_csv&form=<?= urlencode($selected) ?>"><?= fi_icon('download-cloud', 14) ?><span>خروجی اکسل</span></a>
             <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" id="deleteFormBtn" data-form="<?= $e($selected) ?>"><?= fi_icon('trash', 14) ?><span>حذف این فرم</span></button>
           </div>
         <?php endif; ?>

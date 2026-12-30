@@ -1,11 +1,11 @@
 # Fastilie
 
-**Current version:** `0.9.8.9`  
+**Current version:** `0.9.8.10`  
 **Status:** Production-hardened pre-1.0 release with tiered storage (JSON / SQLite / MySQL), full RBAC & CSRF enforcement, and automated security/functional test coverage.
 
 Fastilie is a lightweight PHP content-management layer for static HTML, CSS, and JavaScript websites, designed for Linux shared hosting (cPanel & DirectAdmin) with Apache—no database and no Node.js required.
 
-## Key Capabilities (v0.9.8.9)
+## Key Capabilities (v0.9.8.10)
 
 - **Page-by-Page HTML Manager:** Upload individual AI-generated HTML pages one by one with custom URL slugs (`/`, `/about`, `/login`, `/profile`), independent per-page backups/rollback, and optional private-page auth protection.
 - **Custom AI HTML Blog Templates:** Upload your own `blog.html` and `post.html` designs in the Blog module using declarative `data-fi-slot` and `data-fi-template="post-card"` attributes while still publishing fast static HTML under `/blog/`.
@@ -38,7 +38,7 @@ php tests/run-tests.php
 
 MIT. See [LICENSE](LICENSE).
 
-## AI-First & WordPress Migration Features (`0.9.8.9`)
+## AI-First & WordPress Migration Features (`0.9.8.10`)
 
 - **Zero-Code Forms (`data-fi-form`)**: Connect any HTML form directly to `/modules/forms/admin.php` with automatic Honeypot anti-spam, rate limiting, and safe CSV export.
 - **AI Prompt Helper & Smart Auto-Inject**: Copy ready-to-use prompts from `/admin/site.php`; `client.js` and `auth.js` are injected automatically when needed.

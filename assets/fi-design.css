@@ -761,8 +761,10 @@ code {
 .fi-content select:focus,
 .fi-content textarea:focus,
 .fi-auth input:focus {
-  border-color: var(--fi-primary);
-  box-shadow: 0 0 0 3px var(--fi-primary-ring);
+  border-color: var(--fi-border-strong);
+  outline: 1px solid var(--fi-primary);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 /* Unified RTL Select Chevron */
@@ -1480,7 +1482,8 @@ input[type="checkbox"] {
 .fi-modal-backdrop.open,
 .fi-modal-backdrop.is-open,
 .fi-ux-backdrop.open,
-.fi-cmdk-backdrop.open { display: grid; }
+.fi-cmdk-backdrop.open,
+.fi-cmdk-backdrop.is-open { display: grid; }
 
 .fi-modal,
 .fi-ux-modal,
@@ -1585,8 +1588,8 @@ input[type="checkbox"] {
     transform: translateX(100%);
     transition: transform 0.2s ease;
   }
-  body.fi-sidebar-open .fi-sidebar { transform: translateX(0); }
-  body.fi-sidebar-open .fi-sidebar-backdrop { display: block; }
+  body.fi-sidebar-open .fi-sidebar, .fi-sidebar.is-open { transform: translateX(0); }
+  body.fi-sidebar-open .fi-sidebar-backdrop, .fi-sidebar-backdrop.is-open { display: block; }
   .fi-sidebar-close { display: grid; }
   .fi-sidebar-collapse { display: none; }
   .fi-menu-btn { display: grid; place-items: center; }
@@ -1616,7 +1619,7 @@ input[type="checkbox"] {
   font: inherit; font-size: 13px; background: var(--fi-input-bg, #fff); color: var(--fi-ink); cursor: pointer;
 }
 .fi-jdp-display:focus {
-  outline: none; border-color: var(--fi-primary, #18181b); box-shadow: 0 0 0 3px var(--fi-primary-ring, rgba(24,24,27,.14));
+  border-color: var(--fi-border-strong); outline: 1px solid var(--fi-primary); outline-offset: 2px; box-shadow: none;
 }
 .fi-jdp-nav {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px;
@@ -1914,7 +1917,7 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   position: relative; border: 1px solid var(--fi-border); border-radius: 12px; overflow: hidden; background: var(--fi-surface); display: flex; flex-direction: column; transition: border-color .15s;
 }
 .md-card.is-selected {
-  border-color: var(--fi-primary); box-shadow: 0 0 0 2px var(--fi-primary-soft);
+  border-color: var(--fi-primary); outline: 1px solid var(--fi-primary); outline-offset: 2px; box-shadow: none;
 }
 .md-card-chk {
   position: absolute; top: 8px; right: 8px; z-index: 2; width: 18px; height: 18px; cursor: pointer;
@@ -2054,7 +2057,7 @@ table.fi-mobile-cards tbody td.fi-mc-actions .sh-btn, table.fi-mobile-cards tbod
   width: 100%; box-sizing: border-box; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--fi-border); background: var(--fi-surface-alt); color: var(--fi-ink); font: inherit; font-size: 11.5px;
 }
 .md-alt-inline:focus-visible {
-  outline: none; border-color: var(--fi-primary); background: var(--fi-surface); box-shadow: 0 0 0 2px var(--fi-primary-ring);
+  border-color: var(--fi-border-strong); background: var(--fi-surface); outline: 1px solid var(--fi-primary); outline-offset: 2px; box-shadow: none;
 }
 .md-page-nums {
   display: inline-flex; gap: 4px; align-items: center;
@@ -4414,6 +4417,7 @@ body.fi-admin-body {
 [data-theme="dark"] .fi-csel-pop,
 [data-theme="dark"] .fi-jdp-pop,
 [data-theme="dark"] .fi-cmdk-box,
+[data-theme="dark"] .fi-cmdk-dialog,
 [data-theme="dark"] .fi-modal,
 [data-theme="dark"] .fi-ux-modal {
   background: var(--fi-surface);
@@ -4433,3 +4437,108 @@ body.fi-admin-body {
   color: var(--fi-text);
   border-color: var(--fi-border-strong);
 }
+
+/* ==========================================================================
+   11. Section 2 Audit Fixes (Populated Tables, Modals, Storefront & RTL)
+   ========================================================================== */
+
+/* 11.1 Confirmation modals stay centered (never inherit form left-align) */
+.fi-confirm-card { text-align: center; }
+.fi-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center !important;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+[data-theme="dark"] .fi-confirm-card {
+  background: var(--fi-surface);
+  color: var(--fi-text);
+  border: 1px solid var(--fi-border-strong);
+}
+
+/* 11.2 Forms search bar: never collapse the search input */
+.fi-search-bar { min-width: 300px; max-width: 520px; }
+.fi-search-bar input[type="search"] { min-width: 170px; flex: 1 1 170px; }
+.fi-toolbar-group .fi-search { width: 270px; flex: 0 1 270px; }
+
+/* 11.3 Prevent wrapping on prices & dashboard KPI revenue figure */
+.fi-nowrap { white-space: nowrap; }
+.kpi-card-body strong { white-space: nowrap; font-size: 17px; }
+
+/* 11.4 Storefront theme color row: swatch + hex input sit cleanly inline */
+.fi-sf-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.fi-sf-color-picker {
+  width: 44px;
+  height: 40px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--fi-border-strong);
+  background: var(--fi-surface);
+  cursor: pointer;
+  flex: 0 0 44px;
+}
+.fi-sf-hex-input {
+  width: 126px !important;
+  flex: 0 0 126px;
+  text-align: center;
+}
+.fi-sf-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 11.5 System form actions consistently left-aligned in RTL */
+.sys-form .sys-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fi-border-soft);
+}
+.sys-form input[dir="rtl"],
+.sys-form textarea[dir="rtl"] {
+  text-align: right;
+}
+/* 11.6 Keep order invoice/actions compact on one horizontal line */
+.fi-mc-actions .fi-row-actions { flex-wrap: nowrap !important; }
+
+/* 11.7 Dark-mode orders bulk capsule & command palette polish */
+.fi-ord-bulk .fi-row-gap {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.fi-ord-bulk .fi-csel-wrap {
+  width: auto;
+  min-width: 190px;
+  flex: 0 0 auto;
+}
+@media (max-width: 600px) {
+  .fi-ord-bulk { border-radius: 20px; }
+  .fi-ord-bulk .fi-row-gap { flex-wrap: wrap; width: 100%; }
+  .fi-ord-bulk .fi-csel-wrap { flex: 1 1 170px; }
+}
+[data-theme="dark"] .fi-ord-bulk {
+  background: var(--fi-surface-alt);
+  color: var(--fi-text);
+  border: 1px solid var(--fi-border-strong);
+}
+[data-theme="dark"] .fi-ord-bulk .fi-toggle-row { color: var(--fi-text); }
+[data-theme="dark"] .fi-ord-bulk select {
+  background-color: var(--fi-input-bg);
+  color: var(--fi-text);
+  border-color: var(--fi-border-strong);
+}
+.fi-cmdk-dialog { border-radius: 20px; }

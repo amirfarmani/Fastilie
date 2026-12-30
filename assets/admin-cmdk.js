@@ -196,6 +196,7 @@
     prevFocus = document.activeElement;
     isOpen = true;
     backdrop.hidden = false;
+    backdrop.classList.add('open');
     document.body.classList.add('fi-cmdk-open');
     inputEl.value = '';
     activeIndex = 0;
@@ -207,6 +208,7 @@
     if (!isOpen || !backdrop) return;
     isOpen = false;
     backdrop.hidden = true;
+    backdrop.classList.remove('open');
     document.body.classList.remove('fi-cmdk-open');
     if (prevFocus && typeof prevFocus.focus === 'function') {
       try { prevFocus.focus(); } catch (_) {}

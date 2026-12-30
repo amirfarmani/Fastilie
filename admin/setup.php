@@ -147,7 +147,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
 <script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
 <style>
   body.fi-setup-body{margin:0;min-height:100vh;background:var(--fi-bg,#f6f7fb);color:var(--fi-text,#181826);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
-  .su-card{width:100%;max-width:490px;background:var(--fi-surface,#fff);border:1px solid var(--fi-border,#e6e8f2);border-radius:12px;padding:30px 28px 26px;position:relative}
+  .su-card{width:100%;max-width:490px;background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:var(--fi-radius-card,24px);box-shadow:var(--fi-shadow-card);padding:30px 28px 26px;position:relative}
   .su-theme-pos{position:absolute;top:16px;left:16px}
   .su-head{text-align:center;margin-bottom:20px}
   .su-head img{width:40px;height:40px;border-radius:10px;object-fit:contain;margin-bottom:10px}
@@ -161,8 +161,8 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
   .su-field{display:grid;gap:6px}
   .su-field label{font-size:12.5px;font-weight:700;color:var(--fi-text)}
   .su-inp-wrap{position:relative;display:flex;align-items:center}
-  .su-inp{width:100%;height:42px;border:1px solid var(--fi-border-strong,#d4d8e8);border-radius:8px;padding:0 12px;background:var(--fi-input-bg,#fff);color:var(--fi-text);font:inherit;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s}
-  .su-inp:focus-visible{border-color:var(--fi-primary,#5b3fd9);box-shadow:0 0 0 3px var(--fi-primary-ring,rgba(91,63,217,.14))}
+  .su-inp{width:100%;height:42px;border:1px solid var(--fi-border-strong);border-radius:999px;padding:0 16px;background:var(--fi-input-bg);color:var(--fi-text);font:inherit;font-size:13px;outline:none;transition:border-color .15s}
+  .su-inp:focus-visible{border-color:var(--fi-border-strong);outline:1px solid var(--fi-primary);outline-offset:2px;box-shadow:none}
   .su-inp.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
   .su-inp.has-eye{padding-left:40px}
   .su-eye{position:absolute;left:6px;width:30px;height:30px;border:0;background:transparent;color:var(--fi-muted);border-radius:6px;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -178,14 +178,14 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
   .password-rules .pr-chip.passed::before{content:'✓'}
   .su-err{color:var(--fi-err-fg,#b42318);font-size:11.5px;min-height:0}
   .su-err:empty{display:none}
-  .su-submit{width:100%;height:44px;border:1px solid transparent;border-radius:10px;background:var(--fi-primary,#5b3fd9);color:#fff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:4px;transition:background-color .15s,border-color .15s,color .15s}
-  .su-submit:hover:not(:disabled){background:var(--fi-primary-hover,#4b32bd)}
+  .su-submit{width:100%;height:44px;border:1px solid transparent;border-radius:999px;background:var(--fi-primary);color:var(--fi-on-primary,#fff);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:4px;transition:background-color .15s,border-color .15s,color .15s}
+  .su-submit:hover:not(:disabled){background:var(--fi-primary-hover)}
   .su-submit:disabled{background:var(--fi-surface-alt);color:var(--fi-muted);border-color:var(--fi-border);opacity:1;cursor:not-allowed}
   .su-foot{margin-top:16px;font-size:11.5px;color:var(--fi-muted);display:flex;align-items:center;justify-content:space-between;width:100%;max-width:490px;padding:0 4px}
   @media(prefers-reduced-motion:reduce){.su-inp,.su-meter span,.password-rules .pr-chip,.su-submit{transition:none!important}}
 </style>
 </head>
-<body class="fi-setup-body">
+<body class="fi-setup-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
 <main class="su-card">
   <button type="button" class="fi-theme-btn su-theme-pos" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز">
     <span class="fi-ico-moon"><?= $icoMoon ?></span><span class="fi-ico-sun"><?= $icoSun ?></span>

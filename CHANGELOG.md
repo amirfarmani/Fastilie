@@ -1,3 +1,10 @@
+## [0.9.8.10] - 2026-12-30
+### Full Dark Mode, UI/UX Polish & Populated-Data Audit
+- **Full Dark Mode (Charcoal & Brand Violet)**: Restored anti-flash dark-mode script and `#fiThemeToggle` across admin topbar, login, setup, onboarding, and visual editor; added complete `[data-theme="dark"]` neutral charcoal and `[data-theme="dark"] [data-accent="violet"]` high-contrast palettes (`#7c3aed` with crisp white text) in `assets/fi-design.css`; fixed dark-mode surfaces on popovers, drawers, modals, dropzones, media folder badges, and orders bulk bar.
+- **UI/UX Overhaul (Sections 1 & 2)**: Crisp `1px` offset focus rings (zero double border or blurred glow), equal-height content hub cards, restored `.sys-card` styling & `.fi-hidden` helper, centered confirmation modals, single-line blog/order row actions, single-line orders bulk capsule (`fi-csel-wrap`), inline storefront color row, plain-Persian payment/form/shop/system copy, and updated `admin/setup.php` & `admin/onboarding.php` styling.
+- **Bug Fixes**: Fixed custom-owner login loop in `core.php` (`fi_logged_in()`), fixed mobile sidebar drawer toggle (`body.fi-sidebar-open` + `.is-open`), fixed `Ctrl+K` command palette visibility (`open` class on `.fi-cmdk-backdrop`), fixed `toast()` error/success class mapping and `confirm()`/`copyModal()` canonical button classes in `assets/admin-ux.js`, and replaced external `<image>` wrappers in `assets/logo.svg` & `assets/favicon.svg` with a self-contained pure-vector monogram.
+- **Security Guard**: Added `tests/.htaccess` guard flagged by `admin/health.php`.
+
 ## [0.9.8.6] - 2026-12-29
 ### Unified Designer Edition Admin UI (Single CSS Architecture)
 - **Zero Legacy CSS Sprawl**: Deleted all 5 overlapping legacy admin stylesheets (`fi-tokens.css`, `admin.css`, `admin-widgets.css`, `fi-ui.css`, `admin-pages.css`) and consolidated the entire admin panel into a single clean semantic stylesheet (`assets/fi-design.css`).

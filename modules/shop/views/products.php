@@ -108,7 +108,7 @@ $prodTypeLabels = [
                   </div>
                 </td>
                 <td data-label="نوع"><span class="fi-badge fi-badge--neutral"><?= $e($pTypeLbl) ?></span></td>
-                <td data-label="قیمت">
+                <td data-label="قیمت" class="fi-nowrap">
                   <div>
                     <?php if (!empty($p['sale_price'])): ?>
                       <s class="fi-prod-old-price"><?= $e($fmtPrice((int)$p['price'])) ?></s><br>

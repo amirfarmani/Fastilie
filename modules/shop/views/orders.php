@@ -86,7 +86,10 @@ declare(strict_types=1);
                 <td data-label="مبلغ کل"><b><?= $e($fmtPrice((int)$o['total'])) ?></b></td>
                 <td data-label="پرداخت / فیش">
                   <div>
-                    <span class="fi-badge <?= $o['payment_status'] === 'paid' ? 'fi-badge--ok' : 'fi-badge--warn' ?>"><?= $e($o['payment_method']) ?> · <?= $e($o['payment_status'] === 'verify_pending' ? 'در انتظار تأیید نهایی درگاه' : ($o['payment_status'] === 'paid' ? 'پرداخت‌شده' : $o['payment_status'])) ?></span>
+                    <?php
+                    $pmLbl = ['card_to_card' => 'کارت به کارت', 'zarinpal' => 'زرین‌پال', 'zibal' => 'زیبال', 'cod' => 'پرداخت در محل', 'manual' => 'دستی'][(string)$o['payment_method']] ?? (string)$o['payment_method'];
+                    $psLbl = ['paid' => 'پرداخت‌شده', 'verify_pending' => 'در انتظار تأیید نهایی', 'awaiting_verification' => 'در انتظار تأیید فیش', 'unpaid' => 'پرداخت‌نشده', 'pending' => 'در انتظار پرداخت', 'failed' => 'ناموفق', 'refunded' => 'بازپرداخت‌شده'][(string)$o['payment_status']] ?? (string)$o['payment_status'];
+                    ?><span class="fi-badge <?= $o['payment_status'] === 'paid' ? 'fi-badge--ok' : 'fi-badge--warn' ?>"><?= $e($pmLbl) ?> · <?= $e($psLbl) ?></span>
                     <?php if (!empty($o['has_receipt'])): ?>
                       <br><a href="/modules/shop/api.php?action=receipt_image&order_id=<?= (int)$o['id'] ?>" target="_blank" rel="noopener" class="fi-ord-tel">مشاهده فیش واریزی ↗</a>
                     <?php endif; ?>
@@ -115,7 +118,7 @@ declare(strict_types=1);
                     <?php elseif ($o['order_status'] === 'shipped'): ?>
                       <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm ord-quick-status" data-id="<?= (int)$o['id'] ?>" data-status="completed">تکمیل سفارش ✓</button>
                     <?php endif; ?>
-                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/invoice.php?id=<?= (int)$o['id'] ?>" target="_blank" rel="noopener">فاکتور</a>
+                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/invoice.php?id=<?= (int)$o['id'] ?>" target="_blank" rel="noopener">فاکتور</a>
                   </div>
                 </td>
               </tr>

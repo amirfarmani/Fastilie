@@ -281,7 +281,7 @@
       document.body.appendChild(stack);
     }
     const item = document.createElement('div');
-    item.className = 'fi-toast' + (type === 'error' ? ' error' : (type === 'warn' ? ' warn' : (type === 'info' ? ' info' : '')));
+    item.className = 'fi-toast' + ((type === 'error' || type === 'err') ? ' error' : ((type === 'warn' || type === 'warning') ? ' warn' : (type === 'info' ? ' info' : ' ok')));
     item.textContent = String(message);
     stack.appendChild(item);
     setTimeout(() => {
@@ -323,8 +323,8 @@
         <h3></h3>
         <p></p>
         <div class="fi-confirm-actions">
-          <button type="button" class="fi-btn fi-btn-secondary" data-fi-cancel></button>
-          <button type="button" class="fi-btn ${danger ? 'fi-btn-danger' : 'fi-btn-primary'}" data-fi-ok></button>
+          <button type="button" class="fi-btn fi-btn--secondary" data-fi-cancel></button>
+          <button type="button" class="fi-btn ${danger ? 'fi-btn--danger' : 'fi-btn--primary'}" data-fi-ok></button>
         </div>
       </div>`;
     overlay.querySelector('h3').textContent = title;
@@ -380,7 +380,7 @@
   const initSidebar = () => {
     const sb = document.getElementById('fiSidebar'), bd = document.querySelector('.fi-sidebar-backdrop');
     if (!sb) return;
-    const toggle = (open) => { sb.classList.toggle('is-open', open); if (bd) bd.classList.toggle('is-open', open); };
+    const toggle = (open) => { sb.classList.toggle('is-open', open); if (bd) bd.classList.toggle('is-open', open); document.body.classList.toggle('fi-sidebar-open', open); };
     document.querySelectorAll('[data-fi-sidebar-toggle]').forEach((b) => b.addEventListener('click', () => toggle(!sb.classList.contains('is-open'))));
     document.querySelectorAll('[data-fi-sidebar-close]').forEach((b) => b.addEventListener('click', () => toggle(false)));
     document.querySelectorAll('[data-fi-sidebar-collapse]').forEach((b) => {
@@ -406,10 +406,10 @@
       <div class="fi-confirm-card" role="dialog" aria-modal="true">
         <h3></h3>
         <p style="margin-bottom:10px"></p>
-        <input type="text" readonly dir="ltr" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--fi-border-strong,#d5d8e6);border-radius:8px;font-size:12px;background:var(--fi-input-bg,#f7f8fc);color:var(--fi-text,#18192a);margin-bottom:14px">
+        <input type="text" readonly dir="ltr" style="width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--fi-border-strong,#d5d8e6);border-radius:8px;font-size:12px;background:var(--fi-input-bg,#f7f8fc);color:var(--fi-ink,#18181b);margin-bottom:14px">
         <div class="fi-confirm-actions">
-          <button type="button" class="fi-btn fi-btn-secondary" data-fi-close>بستن</button>
-          <button type="button" class="fi-btn fi-btn-primary" data-fi-copy>کپی لینک</button>
+          <button type="button" class="fi-btn fi-btn--secondary" data-fi-close>بستن</button>
+          <button type="button" class="fi-btn fi-btn--primary" data-fi-copy>کپی لینک</button>
         </div>
       </div>`;
     overlay.querySelector('h3').textContent = title || 'کپی لینک';

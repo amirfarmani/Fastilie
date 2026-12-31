@@ -19,7 +19,7 @@ function fi_fonts_upload_dir(string $root = FASTILIE_ROOT): string {
 function fi_fonts_defaults(): array {
   return [
     'admin_mode' => 'vazir',
-    'admin_accent' => 'charcoal',  // charcoal | violet       // vazir | system | custom
+    'admin_accent' => 'coral',  // coral | charcoal       // vazir | system | custom
     'admin_custom_file' => '',
     'site_mode' => 'theme',        // theme | vazir | system | custom
     'site_custom_body' => '',
@@ -40,8 +40,9 @@ function fi_fonts_read(string $root = FASTILIE_ROOT): array {
 
 function fi_fonts_save(array $input, string $root = FASTILIE_ROOT): array {
   $cur = fi_fonts_read($root);
-  $adminAccent = in_array((string)($input['admin_accent'] ?? $cur['admin_accent'] ?? 'charcoal'), ['charcoal', 'violet'], true)
-    ? (string)($input['admin_accent'] ?? $cur['admin_accent'] ?? 'charcoal') : 'charcoal';
+  $rawAccent = (string)($input['admin_accent'] ?? $cur['admin_accent'] ?? 'coral');
+  if ($rawAccent === 'violet') $rawAccent = 'coral';
+  $adminAccent = in_array($rawAccent, ['coral', 'charcoal'], true) ? $rawAccent : 'coral';
   $adminMode = in_array((string)($input['admin_mode'] ?? $cur['admin_mode']), ['vazir', 'system', 'custom'], true)
     ? (string)($input['admin_mode'] ?? $cur['admin_mode']) : 'vazir';
   $siteMode = in_array((string)($input['site_mode'] ?? $cur['site_mode']), ['theme', 'vazir', 'system', 'custom'], true)
@@ -220,7 +221,8 @@ function fi_fonts_public_payload(string $root = FASTILIE_ROOT): array {
 if (!function_exists('fi_admin_accent_read')) {
   function fi_admin_accent_read(string $root = FASTILIE_ROOT): string {
     $cfg = fi_fonts_read($root);
-    $acc = (string)($cfg['admin_accent'] ?? 'charcoal');
-    return in_array($acc, ['charcoal', 'violet'], true) ? $acc : 'charcoal';
+    $acc = (string)($cfg['admin_accent'] ?? 'coral');
+    if ($acc === 'violet') $acc = 'coral';
+    return in_array($acc, ['coral', 'charcoal'], true) ? $acc : 'coral';
   }
 }

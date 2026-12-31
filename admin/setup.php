@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   } else {
     $dbRes = function_exists('fi_db_config_save') ? fi_db_config_save($dbInput, $root) : ['ok' => true];
     if (empty($dbRes['ok'])) {
-      $error = (string) ($dbRes['message'] ?? 'اتصال به دیتابیس انتخاب‌شده برقرار نشد. تنظیمات را بررسی کن یا حالت JSON/SQLite را انتخاب کن.');
+      $error = (string) ($dbRes['message'] ?? 'اتصال به دیتابیس انتخاب‌شده برقرار نشد. تنظیمات را بررسی کنید یا حالت ذخیره ساده را انتخاب کنید.');
     } else {
       $payload = ['password_hash' => password_hash($password, PASSWORD_DEFAULT), 'created_at' => gmdate('c')];
       $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -103,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['fi_admin'] = true;
         $_SESSION['fi_admin_role'] = 'owner';
         $_SESSION['fi_admin_username'] = 'owner';
-        $_SESSION['fi_admin_name'] = 'مالک سایت';
+        $_SESSION['fi_admin_name'] = 'مدیریت سایت';
         $_SESSION['fi_csrf'] = bin2hex(random_bytes(32));
         if (function_exists('fi_reauth_grant')) fi_reauth_grant();
         $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
@@ -144,55 +144,50 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
 <title>راه‌اندازی سریع فستی‌لای | Fastilie</title>
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/fi-design.css?v=<?= $ver ?>">
-<script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
 <style>
-  body.fi-setup-body{margin:0;min-height:100vh;background:var(--fi-bg,#f6f7fb);color:var(--fi-text,#181826);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
-  .su-card{width:100%;max-width:490px;background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:var(--fi-radius-card,24px);box-shadow:var(--fi-shadow-card);padding:30px 28px 26px;position:relative}
-  .su-theme-pos{position:absolute;top:16px;left:16px}
-  .su-head{text-align:center;margin-bottom:20px}
+  body.fi-setup-body{margin:0;min-height:100vh;background:#f3f4f6;color:#18181b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px}
+  .su-card{width:100%;max-width:472px;background:#ffffff;border:1px solid #e5e7eb;border-radius:24px;padding:32px 28px 28px;position:relative}
+  .su-head{text-align:center;margin-bottom:22px}
   .su-head img{width:40px;height:40px;border-radius:10px;object-fit:contain;margin-bottom:10px}
-  .su-head h1{margin:0 0 6px;font-size:20px;font-weight:800;color:var(--fi-text)}
-  .su-head p{margin:0;font-size:12.5px;color:var(--fi-muted);line-height:1.7}
-  .setup-token-callout{display:flex;align-items:center;gap:8px;background:var(--fi-surface-alt,#f8f9fc);border:1px solid var(--fi-border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--fi-muted);line-height:1.6;margin-bottom:18px}
-  .setup-token-callout code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--fi-text);background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:5px;padding:1px 6px}
-  .su-warn-strip{background:var(--fi-warn-bg);border:1px solid var(--fi-warn-bd);color:var(--fi-warn-fg);border-radius:8px;padding:9px 12px;font-size:11.5px;line-height:1.6;margin-bottom:14px}
-  .su-alert{background:var(--fi-err-bg);border:1px solid var(--fi-err-bd);color:var(--fi-err-fg);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;margin-bottom:14px}
+  .su-head h1{margin:0 0 6px;font-size:20px;font-weight:800;color:#18181b}
+  .su-head p{margin:0;font-size:13px;color:#64748b;line-height:1.7}
+  .setup-token-callout{display:flex;align-items:center;gap:8px;background:#f5f6f8;border-radius:14px;padding:12px 14px;font-size:12.5px;color:#18181b;line-height:1.65;margin-bottom:18px}
+  .setup-token-callout code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#18181b;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:2px 7px}
+  .su-warn-strip{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:14px;padding:12px 14px;font-size:12px;line-height:1.65;margin-bottom:14px}
+  .su-recheck{margin-top:8px}
+  .su-alert{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;font-size:12.5px;line-height:1.7;margin-bottom:14px}
   .su-form{display:grid;gap:14px}
   .su-field{display:grid;gap:6px}
-  .su-field label{font-size:12.5px;font-weight:700;color:var(--fi-text)}
+  .su-field label{font-size:12.5px;font-weight:700;color:#18181b}
   .su-inp-wrap{position:relative;display:flex;align-items:center}
-  .su-inp{width:100%;height:42px;border:1px solid var(--fi-border-strong);border-radius:999px;padding:0 16px;background:var(--fi-input-bg);color:var(--fi-text);font:inherit;font-size:13px;outline:none;transition:border-color .15s}
-  .su-inp:focus-visible{border-color:var(--fi-border-strong);outline:1px solid var(--fi-primary);outline-offset:2px;box-shadow:none}
-  .su-inp.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
-  .su-inp.has-eye{padding-left:40px}
-  .su-eye{position:absolute;left:6px;width:30px;height:30px;border:0;background:transparent;color:var(--fi-muted);border-radius:6px;display:grid;place-items:center;cursor:pointer;padding:0}
-  .su-eye:hover{background:var(--fi-surface-alt);color:var(--fi-text)}
+  .su-inp{width:100%;height:42px;border:1px solid #e5e7eb;border-radius:999px;padding:0 16px;background:#ffffff;color:#18181b;font:inherit;font-size:13px;outline:none;transition:border-color .15s}
+  .su-inp:focus-visible{border-color:#18181b;outline:1px solid #18181b;outline-offset:2px}
+  .su-inp.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;text-align:left}
+  .su-inp.has-eye{padding-left:42px}
+  .su-eye{position:absolute;left:6px;width:30px;height:30px;border:0;background:transparent;color:#64748b;border-radius:999px;display:grid;place-items:center;cursor:pointer;padding:0}
+  .su-eye:hover{background:#f5f6f8;color:#18181b}
   .su-meter{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
-  .su-meter span{height:3px;border-radius:99px;background:var(--fi-border);transition:background-color .2s}
-  .su-meter span.on{background:#16a34a}
-  .su-card .password-rules{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0;padding:0;background:transparent;border:0;border-radius:0}
-  .su-card .password-rules .pr-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;color:var(--fi-muted);background:var(--fi-surface-alt);border:1px solid var(--fi-border);transition:background-color .15s,color .15s,border-color .15s;white-space:nowrap}
+  .su-meter span{height:3px;border-radius:999px;background:#e5e7eb;transition:background-color .2s}
+  .su-meter span.on{background:#065f46}
+  .su-card .password-rules{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0;padding:0;background:transparent;border:0}
+  .su-card .password-rules .pr-chip{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;color:#64748b;background:#f5f6f8;border:1px solid #e5e7eb;transition:background-color .15s,color .15s,border-color .15s;white-space:nowrap}
   .pr-ltr{direction:ltr;unicode-bidi:isolate}
   .password-rules .pr-chip::before{content:'•';font-size:11px;line-height:1}
-  .password-rules .pr-chip.passed{background:var(--fi-ok-bg,#e8f8ef);border-color:var(--fi-ok-bd,#bbf7d0);color:var(--fi-ok-fg,#15803d)}
+  .password-rules .pr-chip.passed{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
   .password-rules .pr-chip.passed::before{content:'✓'}
-  .su-err{color:var(--fi-err-fg,#b42318);font-size:11.5px;min-height:0}
+  .su-err{color:#991b1b;font-size:11.5px;min-height:0}
   .su-err:empty{display:none}
-  .su-submit{width:100%;height:44px;border:1px solid transparent;border-radius:999px;background:var(--fi-primary);color:var(--fi-on-primary,#fff);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:4px;transition:background-color .15s,border-color .15s,color .15s}
-  .su-submit:hover:not(:disabled){background:var(--fi-primary-hover)}
-  .su-submit:disabled{background:var(--fi-surface-alt);color:var(--fi-muted);border-color:var(--fi-border);opacity:1;cursor:not-allowed}
-  .su-foot{margin-top:16px;font-size:11.5px;color:var(--fi-muted);display:flex;align-items:center;justify-content:space-between;width:100%;max-width:490px;padding:0 4px}
+  .su-submit{width:100%;height:44px;border:1px solid transparent;border-radius:999px;background:#18181b;color:#ffffff;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:6px;transition:background-color .15s}
+  .su-submit:hover:not(:disabled){background:#27272a}
+  .su-submit:disabled{background:#f5f6f8;color:#64748b;border-color:#e5e7eb;cursor:not-allowed}
+  .su-foot{margin-top:16px;font-size:12px;color:#64748b;display:flex;align-items:center;justify-content:space-between;width:100%;max-width:472px;padding:0 6px;font-variant-numeric:tabular-nums}
   @media(prefers-reduced-motion:reduce){.su-inp,.su-meter span,.password-rules .pr-chip,.su-submit{transition:none!important}}
 </style>
 </head>
-<body class="fi-setup-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
+<body class="fi-setup-body">
 <main class="su-card">
-  <button type="button" class="fi-theme-btn su-theme-pos" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز">
-    <span class="fi-ico-moon"><?= $icoMoon ?></span><span class="fi-ico-sun"><?= $icoSun ?></span>
-  </button>
-
   <div class="su-head">
-    <span class="fi-brand-mark" aria-hidden="true">ف</span>
+    <span class="fi-brand-mark" aria-hidden="true"><img src="/assets/logo.svg" alt="فستی‌لای" width="34" height="34"></span>
     <h1>راه‌اندازی سریع فستی‌لای</h1>
     <p>توکن نصب را وارد کنید تا پنل مدیریت شما آماده شود.</p>
   </div>
@@ -208,7 +203,7 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
       <?php foreach ($badChecks as $bc): ?>
         <div><b><?= $e($bc['title']) ?>:</b> <?= $e($bc['detail']) ?></div>
       <?php endforeach; ?>
-      <div style="margin-top:8px"><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/setup.php?_recheck=<?= time() ?>">بررسی مجدد نسخه PHP و وضعیت سرور</a></div>
+      <div class="su-recheck"><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/setup.php?_recheck=<?= time() ?>">بررسی مجدد وضعیت سرور</a></div>
     </div>
   <?php endif; ?>
 
@@ -306,12 +301,6 @@ $icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
     password.type = show ? 'text' : 'password';
     confirm.type = show ? 'text' : 'password';
     eyeBtn.innerHTML = show ? eyeOffSvg : eyeSvg;
-  });
-
-  document.getElementById('fiThemeToggle')?.addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    document.documentElement.dataset.theme = dark ? '' : 'dark';
-    try { localStorage.setItem('fi_admin_theme', dark ? 'light' : 'dark'); } catch (_) {}
   });
 
   form.addEventListener('submit', ev => {

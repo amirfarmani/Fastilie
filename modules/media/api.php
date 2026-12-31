@@ -13,6 +13,7 @@ if ($method === 'GET') {
     fi_json($res, !empty($res['ok']) ? 200 : 404);
   }
   $type = (string)($_GET['type'] ?? '');
+  fi_media_sync_theme_assets(FASTILIE_ROOT);
   $res = fi_media_query([
     'q' => (string)($_GET['q'] ?? ''),
     'type' => $type,

@@ -39,7 +39,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
   <section class="fi-card wpm-delta-card" id="wpmDeltaCard" hidden>
     <div class="wpm-delta-head">
       <div>
-        <h3 class="wpm-v2-title">به‌روزرسانی تغییرات جدید سایت قدیمی (Delta Sync)</h3>
+        <h3 class="wpm-v2-title">به‌روزرسانی تغییرات جدید سایت قدیمی</h3>
         <p class="wpm-muted" id="wpmDeltaMeta"></p>
       </div>
       <div class="wpm-delta-controls">
@@ -62,7 +62,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
 
     <div class="wpm-tabs" role="tablist">
       <button type="button" class="wpm-tab active" data-source-tab="zip" role="tab" aria-selected="true">آپلود فایل خروجی (ZIP)</button>
-      <button type="button" class="wpm-tab" data-source-tab="rest" role="tab" aria-selected="false">اتصال مستقیم به وردپرس (REST API)</button>
+      <button type="button" class="wpm-tab" data-source-tab="rest" role="tab" aria-selected="false">اتصال مستقیم به وردپرس با کلید</button>
     </div>
 
     <div class="wpm-source-pane active" data-source-pane="zip">
@@ -122,9 +122,12 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
     </div>
 
     <div class="wpm-currency-banner" id="wpmCurrencyBanner" hidden>
-      <label class="wpm-currency-label">
-        <input type="checkbox" id="wpmConvertCurrency" checked>
-        <span id="wpmCurrencyBannerText">واحد پول سایت وردپرسی شما «ریال» شناسایی شد. قیمت محصولات، تخفیف‌ها، سفارش‌ها و ارسال به‌صورت خودکار به «تومان» (تقسیم بر ۱۰) تبدیل شوند؟</span>
+      <label class="fi-switch-row wpm-currency-label">
+        <span class="fi-switch-row-label" id="wpmCurrencyBannerText">واحد پول سایت وردپرسی شما «ریال» شناسایی شد. قیمت محصولات، تخفیف‌ها، سفارش‌ها و ارسال به‌صورت خودکار به «تومان» (تقسیم بر ۱۰) تبدیل شوند؟</span>
+        <span class="fi-pill-switch">
+          <input type="checkbox" id="wpmConvertCurrency" role="switch" checked>
+          <span class="fi-pill-track" aria-hidden="true"></span>
+        </span>
       </label>
     </div>
 
@@ -140,9 +143,12 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
         <strong>فیلتر انتخاب محصولات</strong>
         <span class="wpm-muted-inline">برای جلوگیری از انتقال محصولات اضافی یا پیش‌نویس</span>
       </div>
-      <label class="wpm-filter-check">
-        <input type="checkbox" id="wpmPubProductsOnly" checked>
-        <span><strong>فقط محصولات منتشرشده</strong> — محصولات پیش‌نویس و خصوصی نادیده گرفته می‌شوند.</span>
+      <label class="fi-switch-row wpm-filter-check">
+        <span class="fi-switch-row-label"><strong>فقط محصولات منتشرشده</strong> — محصولات پیش‌نویس و خصوصی نادیده گرفته می‌شوند.</span>
+        <span class="fi-pill-switch">
+          <input type="checkbox" id="wpmPubProductsOnly" role="switch" checked>
+          <span class="fi-pill-track" aria-hidden="true"></span>
+        </span>
       </label>
       <div class="wpm-cat-filter" id="wpmCatFilterWrap" hidden>
         <div class="wpm-cat-head">
@@ -225,7 +231,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
     <p class="wpm-muted" id="wpmRunStatusText">در حال آماده‌سازی برای انتقال دسته‌ای...</p>
 
     <div class="wpm-progress-box">
-      <div class="wpm-progress-bar"><div class="wpm-progress-fill" id="wpmProgressFill" style="width:0%"></div></div>
+      <div class="wpm-progress-bar"><div class="wpm-progress-fill" id="wpmProgressFill" class="fi-wpm-prog-zero"></div></div>
       <div class="wpm-progress-meta">
         <span id="wpmProgressPct">۰٪</span>
         <span id="wpmProgressCount">۰ از ۰ مورد</span>
@@ -235,7 +241,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
     <div class="wpm-actions-row">
       <button type="button" class="fi-btn" id="wpmPauseBtn">توقف موقت</button>
       <button type="button" class="fi-btn" id="wpmRetryBtn" hidden>تلاش مجدد موارد خطادار</button>
-      <a class="fi-btn fi-btn--primary" id="wpmDownloadReportBtn" href="#" hidden>دانلود گزارش کامل (JSON)</a>
+      <a class="fi-btn fi-btn--primary" id="wpmDownloadReportBtn" href="#" hidden>دانلود گزارش کامل مهاجرت</a>
     </div>
 
     <div class="wpm-log-box" id="wpmLogBox" aria-live="polite"></div>

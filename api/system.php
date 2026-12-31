@@ -274,6 +274,87 @@ if ($action === 'security_gate_save') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'owner_avatar_upload') {
+  if (!isset($_FILES['avatar_file']) || !is_array($_FILES['avatar_file']) || (int)($_FILES['avatar_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+    fi_json(['ok' => false, 'error' => 'missing_file', 'message' => 'فایل تصویر آواتار انتخاب نشده است.'], 422);
+  }
+  $size = (int)($_FILES['avatar_file']['size'] ?? 0);
+  if ($size <= 0 || $size > 2 * 1024 * 1024) {
+    fi_json(['ok' => false, 'error' => 'file_too_large', 'message' => 'حداکثر حجم مجاز برای آواتار ۲ مگابایت است.'], 422);
+  }
+  $tmp = (string)$_FILES['avatar_file']['tmp_name'];
+  $info = @getimagesize($tmp);
+  $mime = is_array($info) ? strtolower((string)($info['mime'] ?? '')) : '';
+  $extMap = ['image/png' => 'png', 'image/jpeg' => 'jpg', 'image/webp' => 'webp'];
+  if (!isset($extMap[$mime])) {
+    fi_json(['ok' => false, 'error' => 'invalid_image', 'message' => 'فقط فرمت‌های PNG، JPG یا WebP مجاز هستند.'], 422);
+  }
+  $dir = FASTILIE_ROOT . '/uploads/avatars';
+  if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+    fi_json(['ok' => false, 'error' => 'mkdir_failed', 'message' => 'خطا در ایجاد پوشه ذخیره آواتار.'], 500);
+  }
+  $fname = 'owner_' . gmdate('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $extMap[$mime];
+  $dest = $dir . '/' . $fname;
+  if (!@move_uploaded_file($tmp, $dest) && !@rename($tmp, $dest)) {
+    fi_json(['ok' => false, 'error' => 'save_failed', 'message' => 'ذخیره فایل آواتار ناموفق بود.'], 500);
+  }
+  $relUrl = '/uploads/avatars/' . $fname;
+  $cfg = fi_config(true, FASTILIE_ROOT);
+  $cfg['admin_avatar'] = $relUrl;
+  @file_put_contents(FASTILIE_ROOT . '/config/site.json', json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
+  fi_config(true, FASTILIE_ROOT);
+  fi_audit_log('owner_avatar_upload', 'profile', ['avatar' => $relUrl], FASTILIE_ROOT);
+  fi_json(['ok' => true, 'avatar' => $relUrl, 'message' => 'آواتار سفارشی با موفقیت بارگذاری و ذخیره شد.']);
+}
+
+if ($action === 'owner_profile_save') {
+  $dispName = trim((string)($in['owner_display_name'] ?? ''));
+  if (mb_strlen($dispName) > 80) $dispName = mb_substr($dispName, 0, 80);
+  $avatarIn = trim((string)($in['admin_avatar'] ?? ''));
+  $allowedPresets = [
+    '/assets/avatars/cat.webp', '/assets/avatars/panda.webp', '/assets/avatars/whale.webp',
+    '/assets/avatars/penguin.webp', '/assets/avatars/octopus.webp', '/assets/avatars/fox.webp',
+    '/assets/avatars/owl.webp', '/assets/avatars/bunny.webp',
+  ];
+  $validAvatar = '';
+  if ($avatarIn === '' || in_array($avatarIn, $allowedPresets, true) || preg_match('#^/uploads/avatars/[a-zA-Z0-9._-]+\.(png|jpe?g|webp)$#i', $avatarIn)) {
+    $validAvatar = $avatarIn;
+  } else {
+    fi_json(['ok' => false, 'error' => 'invalid_avatar', 'message' => 'مسیر آواتار انتخاب‌شده معتبر نیست.'], 422);
+  }
+  $newUser = trim((string)($in['owner_username'] ?? ''));
+  $newSlug = trim((string)($in['admin_login_slug'] ?? ''));
+  $curUser = function_exists('fi_owner_username') ? fi_owner_username(FASTILIE_ROOT) : 'owner';
+  $curSec = function_exists('fi_security_read') ? fi_security_read(FASTILIE_ROOT) : ['admin_login_slug' => ''];
+  $curSlug = trim((string)($curSec['admin_login_slug'] ?? ''));
+  $sensChanged = ($newUser !== '' && $newUser !== $curUser) || ($newSlug !== $curSlug);
+  if ($sensChanged && function_exists('fi_require_reauth')) {
+    fi_require_reauth();
+  }
+  if ($newUser !== '' && $newUser !== $curUser) {
+    $ru = fi_owner_save_username($newUser, FASTILIE_ROOT);
+    if (empty($ru['ok'])) fi_json($ru, 422);
+  }
+  if ($newSlug !== $curSlug) {
+    $rs = fi_security_save_login_slug($newSlug, FASTILIE_ROOT);
+    if (empty($rs['ok'])) fi_json($rs, 422);
+  }
+  $cfg = fi_config(true, FASTILIE_ROOT);
+  $cfg['owner_display_name'] = $dispName;
+  $cfg['admin_avatar'] = $validAvatar;
+  @file_put_contents(FASTILIE_ROOT . '/config/site.json', json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n", LOCK_EX);
+  fi_config(true, FASTILIE_ROOT);
+  fi_audit_log('owner_profile_save', 'profile', ['display_name' => $dispName, 'avatar' => $validAvatar], FASTILIE_ROOT);
+  fi_json([
+    'ok' => true,
+    'owner_display_name' => $dispName,
+    'admin_avatar' => $validAvatar,
+    'owner_username' => $newUser !== '' ? $newUser : $curUser,
+    'admin_login_slug' => $newSlug,
+    'message' => 'پروفایل مالک و تنظیمات مسیر ورود با موفقیت ذخیره شد.',
+  ]);
+}
+
 if ($action === 'owner_username_save') {
   if (function_exists('fi_require_reauth')) fi_require_reauth();
   $res = fi_owner_save_username((string)($in['username'] ?? ''), FASTILIE_ROOT);

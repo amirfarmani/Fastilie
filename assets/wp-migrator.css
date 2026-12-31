@@ -1,13 +1,13 @@
 /* Fastilie WordPress Migrator — Semantic --fi-* RTL Styles */
 .wpm-wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 .wpm-muted { color: var(--fi-muted); font-size: 13.5px; line-height: 1.7; margin: 0 0 14px; }
-.wpm-panel { display: none; padding: 22px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: var(--fi-radius, 14px); }
+.wpm-panel { display: none; padding: 22px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: 24px; }
 .wpm-panel.active { display: block; }
 .wpm-panel-title { margin: 0 0 8px; font-size: 18px; font-weight: 700; color: var(--fi-text); }
 
-.wpm-stepper { list-style: none; margin: 0; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: var(--fi-radius, 14px); }
+.wpm-stepper { list-style: none; margin: 0; padding: 12px 16px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: 24px; }
 .wpm-step { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: var(--fi-muted); font-size: 13px; font-weight: 600; transition: background .2s ease, color .2s ease; }
-.wpm-step-num { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; border: 1px solid var(--fi-border); background: var(--fi-surface-2, var(--fi-bg)); color: var(--fi-muted); flex-shrink: 0; }
+.wpm-step-num { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; border: 1px solid var(--fi-border); background: var(--fi-surface-2, var(--fi-bg)); color: var(--fi-muted); flex-shrink: 0; }
 .wpm-step.active { color: var(--fi-text); background: color-mix(in srgb, var(--fi-primary) 12%, transparent); }
 .wpm-step.active .wpm-step-num { background: var(--fi-primary); border-color: var(--fi-primary); color: #fff; }
 .wpm-step.done { color: var(--fi-success, #16a34a); }
@@ -17,9 +17,9 @@
 .wpm-alert.error { border-color: color-mix(in srgb, var(--fi-danger, #dc2626) 45%, transparent); background: color-mix(in srgb, var(--fi-danger, #dc2626) 10%, var(--fi-surface)); color: var(--fi-danger, #dc2626); }
 .wpm-alert.success { border-color: color-mix(in srgb, var(--fi-success, #16a34a) 45%, transparent); background: color-mix(in srgb, var(--fi-success, #16a34a) 10%, var(--fi-surface)); color: var(--fi-success, #16a34a); }
 
-.wpm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--fi-border); padding-bottom: 10px; }
-.wpm-tab { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--fi-border); background: var(--fi-surface-2, transparent); color: var(--fi-muted); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
-.wpm-tab.active { background: var(--fi-primary-soft); border-color: color-mix(in srgb, var(--fi-primary) 30%, transparent); color: var(--fi-primary); font-weight: 800; }
+.wpm-tabs { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--fi-border); }
+.wpm-tab { padding: 10px 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--fi-muted); font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; margin-bottom: -1px; }
+.wpm-tab.active { border-bottom-color: var(--fi-primary); color: var(--fi-text); font-weight: 800; }
 .wpm-source-pane { display: none; }
 .wpm-source-pane.active { display: block; }
 
@@ -79,7 +79,7 @@
   .wpm-stepper, .wpm-kpi-grid, .wpm-form-grid, .wpm-check-grid, .wpm-settings-grid { grid-template-columns: 1fr; }
 }
 
-.wpm-el-card { padding: 20px 22px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: var(--fi-radius, 14px); }
+.wpm-el-card { padding: 20px 22px; background: var(--fi-surface); border: 1px solid var(--fi-border); border-radius: 24px; }
 .wpm-el-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--fi-border); }
 .wpm-el-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--fi-text); }
 .wpm-el-intro { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--fi-primary) 35%, var(--fi-border)); background: color-mix(in srgb, var(--fi-primary) 7%, var(--fi-surface)); font-size: 13px; line-height: 1.8; color: var(--fi-text); }
@@ -90,7 +90,7 @@
 .wpm-el-slug { font-size: 12px; color: var(--fi-muted); direction: ltr; text-align: right; }
 .wpm-el-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.wpm-delta-card { padding: 16px 20px; background: color-mix(in srgb, var(--fi-primary) 6%, var(--fi-surface)); border: 1px solid color-mix(in srgb, var(--fi-primary) 35%, var(--fi-border)); border-radius: var(--fi-radius, 12px); }
+.wpm-delta-card { padding: 16px 20px; background: color-mix(in srgb, var(--fi-primary) 6%, var(--fi-surface)); border: 1px solid color-mix(in srgb, var(--fi-primary) 35%, var(--fi-border)); border-radius: 24px; }
 .wpm-delta-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .wpm-delta-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .wpm-delta-controls .fi-input { min-width: 210px; }
@@ -133,3 +133,5 @@
 .wpm-adv-details summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--fi-text); }
 .wpm-adv-details[open] summary { margin-bottom: 12px; }
 .wpm-run-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.wpm-kpi strong, .wpm-progress-meta, .wpm-table td { font-variant-numeric: tabular-nums; }

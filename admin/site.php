@@ -18,6 +18,7 @@ usort($managedPages, fn($a, $b) => strcmp((string)($a['slug'] ?? ''), (string)($
 $dupSources = function_exists('fi_page_list_duplicable_sources') ? fi_page_list_duplicable_sources(FASTILIE_ROOT) : [];
 
 $hasZipExt = class_exists(ZipArchive::class);
+$siteHost = preg_replace('/[^a-zA-Z0-9.\-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'fastilie.ir')) ?: 'fastilie.ir';
 $maxMb = round(FASTILIE_MAX_ZIP_BYTES / (1024 * 1024), 1);
 $hasSlugQuery = trim((string)($_GET['slug'] ?? '')) !== '';
 $openPageDrawer = $hasSlugQuery || empty($managedPages);
@@ -44,17 +45,12 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => 'مدیریت برگه‌ها، قالب فعال، نسخه‌های قبلی و پرامپت‌های اتصال AI']);
 ?>
 <div class="wrap site-page">
-    <?php require_once __DIR__ . '/views/design-tabs.php'; fi_render_design_tabs('site'); ?>
-    <div class="site-subbar-actions" id="siteTabBar">
-      <div class="site-subbar-group">
-        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm site-tab active" data-stab="upload"><?= fi_icon('upload-cloud', 14) ?><span>قالب سایت و نسخه‌ها</span></button>
-        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm site-tab" data-stab="integration"><?= fi_icon('code', 14) ?><span>مرکز طراح و پرامپت AI</span></button>
-        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm site-tab" data-stab="pages"><?= fi_icon('file-text', 14) ?><span>برگه‌های HTML</span></button>
-      </div>
-      <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner'): ?>
-        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/admin/site.php?tab=module-dev">مستندات توسعه‌دهندگان</a>
-      <?php endif; ?>
-    </div>
+    <?php
+      $reqTab = trim((string)($_GET['tab'] ?? ''));
+      $activeDesignTab = ($reqTab === 'integration' || $reqTab === 'module-dev') ? 'integration' : 'site';
+      require_once __DIR__ . '/views/design-tabs.php';
+      fi_render_design_tabs($activeDesignTab);
+    ?>
 
     <!-- Tab 1: Pages -->
     <section class="panel" id="page-manager">
@@ -100,49 +96,96 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
       <?php endif; ?>
 
       <div id="newPageDrawer"<?= $openPageDrawer ? '' : ' hidden' ?> class="fi-drawer-sep">
-        <h2 class="fi-m-0 fi-mb-sm">افزودن یا جایگزینی برگه با HTML</h2>
-        <p class="fi-muted-sm fi-mb-12">خروجی HTML ساخته‌شده با هوش مصنوعی را پیست کنید یا فایل <code>.html</code> را بارگذاری نمایید. هر ذخیره به‌صورت خودکار بکاپ می‌گیرد.</p>
-
         <form id="singlePageForm" class="page-form">
-          <div class="page-form-row" style="grid-template-columns:1fr 1fr">
-            <label>نشانی برگه (برای صفحه اصلی خالی بگذارید)
-              <input type="text" id="pageSlug" name="slug" dir="ltr" placeholder="مثلاً about یا contact">
-            </label>
-            <label>عنوان برگه (اختیاری)
-              <input type="text" id="pageTitle" name="title" placeholder="مثلاً درباره ما">
-            </label>
-          </div>
-
-          <div class="fi-mode-switch" id="pageSourceMode" role="tablist" aria-label="روش ورود کد برگه">
-            <button type="button" class="fi-mode-btn active" data-page-mode="paste" aria-selected="true">پیست کد HTML</button>
-            <button type="button" class="fi-mode-btn" data-page-mode="file" aria-selected="false">آپلود فایل .html</button>
-          </div>
-
-          <div id="pagePasteWrap">
-            <label>کد HTML برگه
-              <textarea id="pageHtmlCode" name="html" class="prompt-box fi-code-input" dir="ltr" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;fa&quot; dir=&quot;rtl&quot;>... کد HTML را اینجا پیست کنید"></textarea>
-            </label>
-          </div>
-
-          <div id="pageFileWrap" hidden>
-            <label>انتخاب فایل HTML از سیستم (.html یا .htm)
-              <input type="file" id="pageHtmlFile" name="html_file" accept=".html,.htm">
-            </label>
-          </div>
-
-          <details class="fi-details-box">
-            <summary>تنظیمات پیشرفته برگه (دسترسی خصوصی و تزریق اسکریپت)</summary>
-            <div class="fi-details-body">
-              <label class="fi-toggle-row fi-m-0"><input type="checkbox" name="auto_inject" id="autoInjectCheck" value="1" checked><span>اتصال خودکار اسکریپت‌های فستی‌لای (فرم‌ها، ویرایشگر و روتر)</span></label>
-              <label class="fi-toggle-row fi-m-0"><input type="checkbox" name="auth_required" value="1"><span>فقط برای کاربران واردشده (برگه خصوصی)</span></label>
-              <label class="fi-field fi-input-max-260">مسیر هدایت کاربران مهمان (اگر برگه خصوصی باشد)
-                <input type="text" name="login_redirect" value="/login/" dir="ltr" placeholder="/login/">
-              </label>
+          <div class="fi-toolbar fi-mb-12">
+            <div class="fi-editor-bc" aria-label="مسیر ویرایشگر برگه">
+              <a href="/admin/site.php" class="fi-bc-back" aria-label="بازگشت به برگه‌های سایت" title="بازگشت به برگه‌های سایت"><?= fi_icon('arrow-right', 15) ?></a>
+              <span>فستی‌لای</span>
+              <span class="fi-editor-bc-sep" aria-hidden="true">/</span>
+              <a href="/admin/site.php">برگه‌های سایت</a>
+              <span class="fi-editor-bc-sep" aria-hidden="true">/</span>
+              <span class="fi-editor-bc-cur">افزودن یا ویرایش برگه</span>
+              <span class="fi-badge fi-badge--ok">منتشرشده</span>
             </div>
-          </details>
+            <div class="fi-row-actions">
+              <button type="submit" id="savePageBtn" class="fi-btn fi-btn--primary"><?= fi_icon('check', 15) ?><span>ذخیره و انتشار برگه</span></button>
+            </div>
+          </div>
 
-          <div class="fi-form-actions">
-            <button type="submit" id="savePageBtn" class="fi-btn fi-btn--primary">ذخیره و انتشار برگه</button>
+          <div class="fi-editor-grid">
+            <div class="fi-card fi-stack-sm">
+              <label class="fi-field fi-m-0">
+                <span>عنوان برگه</span>
+                <input type="text" id="pageTitle" name="title" class="fi-input" placeholder="مثلاً درباره ما">
+              </label>
+
+              <label class="fi-field fi-m-0">
+                <span>نشانی صفحه</span>
+                <div class="fi-url-prefix-wrap" dir="ltr">
+                  <span class="fi-url-prefix" dir="ltr"><?= $e($siteHost) ?>/</span>
+                  <input type="text" id="pageSlug" name="slug" class="fi-input fi-dir-ltr" dir="ltr" placeholder="about">
+                </div>
+                <span class="fi-help">برای صفحه اصلی خالی بگذارید. از حروف انگلیسی کوچک، عدد و خط تیره استفاده کنید.</span>
+              </label>
+
+              <div class="fi-mode-switch" id="pageSourceMode" role="tablist" aria-label="روش ورود کد برگه">
+                <button type="button" class="fi-mode-btn active" data-page-mode="paste" aria-selected="true">پیست کد HTML</button>
+                <button type="button" class="fi-mode-btn" data-page-mode="file" aria-selected="false">آپلود فایل .html</button>
+              </div>
+
+              <div id="pagePasteWrap">
+                <label class="fi-field fi-m-0">
+                  <span>محتوای برگه (HTML)</span>
+                  <textarea id="pageHtmlCode" name="html" class="fi-textarea prompt-box fi-code-input fi-dir-ltr" dir="ltr" rows="12" placeholder="<!DOCTYPE html>&#10;<html lang=&quot;fa&quot; dir=&quot;rtl&quot;>... کد HTML را اینجا پیست کنید"></textarea>
+                </label>
+              </div>
+
+              <div id="pageFileWrap" hidden>
+                <label class="fi-field fi-m-0">
+                  <span>انتخاب فایل HTML از سیستم (.html یا .htm)</span>
+                  <input type="file" id="pageHtmlFile" name="html_file" class="fi-input" accept=".html,.htm">
+                </label>
+              </div>
+            </div>
+
+            <aside class="fi-card fi-stack-sm">
+              <div class="fi-card-hd fi-m-0">
+                <h2 class="fi-card-title">تنظیمات برگه</h2>
+              </div>
+
+              <label class="fi-field fi-m-0">
+                <span>عنوان متا (SEO)</span>
+                <input type="text" id="pageMetaTitle" class="fi-input" maxlength="180" placeholder="مثلاً درباره فروشگاه فستی‌لای">
+              </label>
+
+              <label class="fi-field fi-m-0">
+                <span>توضیحات متا (Meta Description)</span>
+                <textarea id="pageMetaDesc" class="fi-textarea fi-textarea-short" rows="3" maxlength="320" placeholder="توضیح کوتاه برای نمایش در نتایج گوگل…"></textarea>
+                <span class="fi-note-meta-hint">برای ذخیره اختصاصی سئوی هر صفحه، پس از انتشار از بخش «سئو» استفاده کنید.</span>
+              </label>
+
+              <div class="fi-stack-sm fi-divider-top">
+                <label class="fi-switch-row">
+                  <span class="fi-switch-row-label">اتصال خودکار اسکریپت‌های فستی‌لای</span>
+                  <span class="fi-pill-switch">
+                    <input type="checkbox" name="auto_inject" id="autoInjectCheck" value="1" checked>
+                    <span class="fi-pill-track" aria-hidden="true"></span>
+                  </span>
+                </label>
+                <label class="fi-switch-row">
+                  <span class="fi-switch-row-label">فقط برای کاربران واردشده (برگه خصوصی)</span>
+                  <span class="fi-pill-switch">
+                    <input type="checkbox" name="auth_required" value="1">
+                    <span class="fi-pill-track" aria-hidden="true"></span>
+                  </span>
+                </label>
+              </div>
+
+              <label class="fi-field fi-m-0">
+                <span>مسیر هدایت کاربران مهمان</span>
+                <input type="text" name="login_redirect" class="fi-input fi-dir-ltr" value="/login/" dir="ltr" placeholder="/login/">
+              </label>
+            </aside>
           </div>
         </form>
 
@@ -194,34 +237,30 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
       <?php endif; ?>
     </section>
 
-    <!-- Tab 2: Live Theme, ZIP Upload, Staging Preview & Rollback History -->
+    <!-- Tab 2: Live Theme, Staging Preview & Rollback History -->
     <section class="panel" id="site-upload">
-      <div class="fi-flex-between fi-mb-12">
-        <div>
+      <div class="fi-flex-between fi-site-hero-hd">
+        <div class="fi-site-hero-info">
           <div class="fi-flex fi-flex-wrap">
-            <h1 class="fi-m-0">قالب فعال سایت</h1>
+            <h2 class="fi-m-0">قالب فعال سایت</h2>
             <?php if ($active): ?>
               <span class="fi-badge fi-badge--ok">فعال و آماده</span>
             <?php else: ?>
-              <span class="fi-badge fi-badge--neutral">قالب ZIP بارگذاری نشده</span>
+              <span class="fi-badge fi-badge--neutral">قالب بارگذاری نشده</span>
             <?php endif; ?>
           </div>
-          <p class="fi-muted-sm">
+          <p class="fi-muted-sm fi-site-active-name">
             <?php if ($active): ?>
-              نسخه <b><?= $e($active['source_name'] ?? 'سایت فعلی') ?></b> روی سایت منتشر است و تمام متن‌ها و تصاویر آن در ویرایشگر بصری قابل ویرایش هستند.
+              قالب فعلی: <strong dir="ltr"><?= $e($active['source_name'] ?? 'سایت فعلی') ?></strong>
             <?php else: ?>
-              فایل ZIP سایت استاتیک (HTML/CSS/JS) را بارگذاری کنید تا پیش از انتشار در حالت ایزوله بررسی شود.
+              هنوز قالبی بارگذاری نشده است.
             <?php endif; ?>
           </p>
         </div>
-        <div class="actions fi-row-actions">
+        <div class="fi-site-hero-actions">
           <a class="fi-btn fi-btn--primary" href="/admin/visual-editor.php">باز کردن ویرایشگر بصری</a>
-          <?php if ($active): ?>
-            <button type="button" class="btn-secondary" id="toggleZipUploadBtn" aria-expanded="<?= $openZipDrawer ? 'true' : 'false' ?>">
-              <?= $openZipDrawer ? 'بستن بخش آپلود ZIP' : 'جایگزینی قالب (آپلود ZIP)' ?>
-            </button>
-          <?php endif; ?>
-          <button type="button" class="btn-secondary" id="scan">بروزرسانی اسکن محتوا</button>
+          <button type="button" class="fi-btn fi-btn--secondary" id="toggleZipUploadBtn"><?= fi_icon('upload-cloud', 15) ?><span>تغییر قالب</span></button>
+          <button type="button" class="fi-btn fi-btn--secondary" id="scan"><?= fi_icon('refresh-cw', 15) ?><span>اسکن محتوا</span></button>
         </div>
       </div>
 
@@ -230,24 +269,43 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
           <span class="meta-pill">انتشار: <b><?= $e($fmtDate($active['published_at'] ?? null)) ?></b></span>
           <span class="meta-pill">تعداد فایل: <b><?= (int)($active['file_count'] ?? 0) ?></b></span>
         <?php endif; ?>
-        <span class="meta-pill" id="status"><?= count($items) ? 'موارد قابل ویرایش: ' . count($items) . ' مورد' : 'هنوز اسکن انجام نشده است' ?></span>
-        <span class="meta-pill">حداکثر حجم ZIP: <?= $e((string)$maxMb) ?> مگابایت</span>
-      </div>
-
-      <div id="zipUploadDrawer"<?= $openZipDrawer ? '' : ' hidden' ?> class="fi-drawer-sep">
-        <h2 class="fi-m-0 fi-mb-sm">آپلود و جایگزینی یکجای سایت (ZIP)</h2>
-        <p class="fi-muted-sm fi-mb-sm">ابتدا فایل‌ها بررسی امنیتی و برای پیش‌نمایش آماده می‌شوند؛ تا پیش از تأیید شما، سایت اصلی تغییر نمی‌کند.</p>
-        <?php if (!$hasZipExt): ?>
-          <div class="msg-box err" style="display:block">افزونه PHP ZipArchive روی سرور فعال نیست. برای آپلود فایل ZIP آن را از تنظیمات PHP هاست فعال کنید.</div>
-        <?php else: ?>
-          <form id="zipUploadForm" class="upload-form">
-            <input type="file" id="siteZipInput" name="site_zip" accept=".zip,application/zip" required>
-            <button type="submit" id="uploadZipBtn" class="fi-btn fi-btn--primary">آپلود و آماده‌سازی پیش‌نمایش</button>
-          </form>
-        <?php endif; ?>
+        <span class="meta-pill" id="status"><?= count($items) ? 'موارد قابل ویرایش: <b>' . count($items) . ' مورد</b>' : 'هنوز اسکن انجام نشده است' ?></span>
       </div>
       <div id="siteNotice" class="msg-box" role="status" aria-live="polite"></div>
     </section>
+
+    <div class="fi-modal-backdrop" id="zipUploadModal" role="dialog" aria-modal="true" aria-labelledby="zipModalTitle">
+      <div class="fi-modal fi-upd-modal">
+        <div class="fi-flex-between">
+          <h2 id="zipModalTitle" class="fi-m-0">تغییر قالب سایت</h2>
+          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="closeZipModalBtn">بستن ×</button>
+        </div>
+        <p class="fi-muted-sm fi-m-0" id="zipModalSub">فایل ZIP قالب (حداکثر <?= $e((string)$maxMb) ?> مگابایت) را انتخاب کنید؛ تا پیش از تأیید شما، سایت اصلی تغییر نمی‌کند.</p>
+        <?php if (!$hasZipExt): ?>
+          <div class="fi-upd-modal-result err">افزونه PHP ZipArchive روی سرور فعال نیست. برای آپلود فایل ZIP آن را از تنظیمات PHP هاست فعال کنید.</div>
+        <?php else: ?>
+          <form id="zipUploadForm" class="fi-zip-modal-form">
+            <input type="file" id="siteZipInput" name="site_zip" accept=".zip,application/zip" required>
+            <div class="fi-form-actions fi-mt-sm">
+              <button type="submit" id="uploadZipBtn" class="fi-btn fi-btn--primary"><?= fi_icon('upload-cloud', 15) ?><span>آپلود قالب</span></button>
+            </div>
+          </form>
+          <div id="zipModalProgress" hidden>
+            <div class="fi-upd-skel-bar fi-mb-12" id="zipSkelBar" aria-hidden="true"><span></span></div>
+            <ul class="fi-upd-steps" id="zipModalSteps">
+              <li data-step="1"><span class="fi-upd-step-ico"></span><span>آپلود بسته ZIP قالب</span></li>
+              <li data-step="2"><span class="fi-upd-step-ico"></span><span>بررسی امنیتی و استخراج فایل‌ها</span></li>
+              <li data-step="3"><span class="fi-upd-step-ico"></span><span>آماده‌سازی پیش‌نمایش و بسته انتشار</span></li>
+            </ul>
+          </div>
+          <div id="zipModalResult" class="fi-upd-modal-result" hidden></div>
+          <div id="zipModalDoneActions" class="fi-form-actions" hidden>
+            <button type="button" class="fi-btn fi-btn--secondary" id="zipModalPreviewBtn"><?= fi_icon('eye', 15) ?><span>مشاهده پیش‌نمایش</span></button>
+            <button type="button" class="fi-btn fi-btn--primary" id="zipModalPublishBtn"><?= fi_icon('check', 15) ?><span>تأیید و انتشار قالب</span></button>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
 
     <?php if ($staging): ?>
       <section class="panel" id="site-preview">

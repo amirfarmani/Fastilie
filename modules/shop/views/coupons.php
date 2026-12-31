@@ -28,8 +28,7 @@ declare(strict_types=1);
     <?php if (!$coupons): ?>
       <div class="fi-empty">
         <b>هنوز کد تخفیفی نساخته‌اید</b>
-        <p>با ساخت کد تخفیف درصدی یا مبلغی، فروش کمپین‌های خود را افزایش دهید.</p>
-        <button type="button" class="fi-btn fi-btn--primary" id="emptyAddCouponBtn">ساخت اولین کد تخفیف</button>
+        <button type="button" class="fi-btn fi-btn--primary fi-mt-sm" id="emptyAddCouponBtn"><?= fi_icon('plus', 15) ?><span>افزودن کد تخفیف</span></button>
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">

@@ -185,7 +185,10 @@ function fi_media_replace(string $id, array $file, string $root = FASTILIE_ROOT)
   if ($target === null) return ['ok' => false, 'error' => 'not_found', 'message' => 'فایل مقصد پیدا نشد.'];
 
   $rel = ltrim((string)($target['rel_path'] ?? ''), '/');
-  if ($rel === '' || !str_starts_with($rel, 'uploads/media/') || str_contains($rel, '..')) {
+  $isThemeAsset = fi_media_is_theme_asset($target);
+  $validUploadRel = str_starts_with($rel, 'uploads/media/');
+  $validThemeRel = $isThemeAsset && fi_media_is_safe_theme_rel($rel);
+  if ($rel === '' || str_contains($rel, '..') || (!$validUploadRel && !$validThemeRel)) {
     return ['ok' => false, 'error' => 'invalid_path', 'message' => 'مسیر فایل مقصد نامعتبر است.'];
   }
   $rootTrim = rtrim($root, '/');
@@ -281,6 +284,9 @@ function fi_media_update_alt(string $id, string $alt, string $root = FASTILIE_RO
 }
 
 function fi_media_delete(string $id, string $root = FASTILIE_ROOT): array {
+  if (str_starts_with($id, 'th_')) {
+    return ['ok' => false, 'error' => 'theme_protected', 'message' => 'این تصویر بخشی از فایل‌های قالب فعال است و قابل حذف نیست؛ می‌توانید آن را جایگزین کنید.'];
+  }
   $removed = null;
   if (($sqlDel = fi_media_sql_delete($id, $root)) !== null) {
     $removed = empty($sqlDel['_not_found']) ? $sqlDel : null;
@@ -306,4 +312,142 @@ function fi_media_delete(string $id, string $root = FASTILIE_ROOT): array {
   }
   fi_audit_log('media_deleted', $id, [], $root);
   return ['ok' => true, 'message' => 'فایل از کتابخانه رسانه حذف شد.'];
+}
+
+function fi_media_is_theme_asset(array $item): bool {
+  return str_starts_with((string)($item['id'] ?? ''), 'th_');
+}
+
+function fi_media_is_safe_theme_rel(string $rel): bool {
+  $rel = ltrim(str_replace('\\', '/', $rel), '/');
+  if ($rel === '' || str_contains($rel, '..') || str_starts_with($rel, '.')) return false;
+  $first = explode('/', $rel)[0] ?? '';
+  $reserved = ['admin', 'api', 'assets', 'config', 'modules', 'storage', 'tests', 'uploads', 'vendor', 'node_modules'];
+  if (in_array(strtolower($first), $reserved, true)) return false;
+  $ext = strtolower(pathinfo($rel, PATHINFO_EXTENSION));
+  return in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'], true);
+}
+
+/**
+ * Auto-indexes published theme image assets into the Media Library under folder="theme"
+ * without duplicating files, and prunes stale theme entries when themes change.
+ */
+function fi_media_sync_theme_assets(string $root = FASTILIE_ROOT): array {
+  $rootTrim = rtrim($root, '/');
+  if (!is_dir($rootTrim)) return ['ok' => false, 'added' => 0, 'updated' => 0, 'removed' => 0, 'total' => 0];
+  $skipDirs = ['admin', 'api', 'assets', 'config', 'modules', 'storage', 'tests', 'uploads', 'vendor', 'node_modules', '.git'];
+  $allowedExt = [
+    'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png',
+    'webp' => 'image/webp', 'gif' => 'image/gif', 'svg' => 'image/svg+xml', 'avif' => 'image/avif',
+  ];
+
+  $discovered = [];
+  $stack = [''];
+  while ($stack) {
+    $relDir = array_pop($stack);
+    $absDir = $relDir === '' ? $rootTrim : ($rootTrim . '/' . $relDir);
+    $entries = @scandir($absDir);
+    if (!is_array($entries)) continue;
+    foreach ($entries as $entry) {
+      if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.')) continue;
+      $rel = $relDir === '' ? $entry : ($relDir . '/' . $entry);
+      $abs = $rootTrim . '/' . $rel;
+      if (is_dir($abs)) {
+        if ($relDir === '' && in_array(strtolower($entry), $skipDirs, true)) continue;
+        $stack[] = $rel;
+        continue;
+      }
+      if (!is_file($abs)) continue;
+      $ext = strtolower(pathinfo($entry, PATHINFO_EXTENSION));
+      if (!isset($allowedExt[$ext])) continue;
+      $id = 'th_' . substr(sha1($rel), 0, 16);
+      $discovered[$id] = [
+        'id' => $id,
+        'filename' => $entry,
+        'rel_path' => $rel,
+        'url' => '/' . $rel,
+        'abs' => $abs,
+        'mime' => $allowedExt[$ext],
+        'ext' => $ext,
+      ];
+    }
+  }
+
+  $existing = fi_media_read_index($root);
+  $existingById = [];
+  foreach ($existing as $it) {
+    $iid = (string)($it['id'] ?? '');
+    if ($iid !== '') $existingById[$iid] = $it;
+  }
+
+  $added = 0; $updated = 0; $removed = 0;
+  $useSql = fi_media_sql_pdo($root) !== null;
+  $jsonChanged = false;
+  $newJsonList = [];
+
+  foreach ($existing as $it) {
+    $iid = (string)($it['id'] ?? '');
+    if (str_starts_with($iid, 'th_') && !isset($discovered[$iid])) {
+      $removed++;
+      if ($useSql) fi_media_sql_delete($iid, $root);
+      else $jsonChanged = true;
+      continue;
+    }
+    $newJsonList[] = $it;
+  }
+
+  foreach ($discovered as $id => $d) {
+    $size = (int)(@filesize($d['abs']) ?: 0);
+    $mtime = (int)(@filemtime($d['abs']) ?: time());
+    $prev = $existingById[$id] ?? null;
+    if ($prev !== null && (int)($prev['size'] ?? -1) === $size) {
+      continue;
+    }
+    $w = 0; $h = 0;
+    if ($d['ext'] !== 'svg') {
+      $sz = @getimagesize($d['abs']);
+      if (is_array($sz)) { $w = (int)($sz[0] ?? 0); $h = (int)($sz[1] ?? 0); }
+    }
+    $sha = (string)(@hash_file('sha256', $d['abs']) ?: '');
+    $item = [
+      'id' => $id,
+      'filename' => $d['filename'],
+      'rel_path' => $d['rel_path'],
+      'url' => $d['url'],
+      'thumb_rel' => '',
+      'thumb_url' => '',
+      'alt' => (string)($prev['alt'] ?? ''),
+      'mime' => $d['mime'],
+      'size' => $size,
+      'width' => $w,
+      'height' => $h,
+      'webp_converted' => ($d['ext'] === 'webp'),
+      'folder' => 'theme',
+      'sha256' => $sha,
+      'created_at' => (string)($prev['created_at'] ?? gmdate('c', $mtime)),
+    ];
+    if ($prev === null) {
+      $added++;
+      if ($useSql) fi_media_sql_insert($item, $root);
+      else { array_unshift($newJsonList, $item); $jsonChanged = true; }
+    } else {
+      $updated++;
+      if ($useSql) {
+        fi_media_sql_update_file($id, ['size' => $size, 'width' => $w, 'height' => $h, 'mime' => $d['mime'], 'sha256' => $sha], $root);
+      } else {
+        foreach ($newJsonList as &$row) {
+          if ((string)($row['id'] ?? '') === $id) { $row = $item; break; }
+        }
+        unset($row);
+        $jsonChanged = true;
+      }
+    }
+  }
+
+  if (!$useSql && $jsonChanged) {
+    fi_with_lock('media_index', static function () use ($newJsonList, $root): void {
+      fi_media_write_index($newJsonList, $root);
+    }, $root);
+  }
+  return ['ok' => true, 'added' => $added, 'updated' => $updated, 'removed' => $removed, 'total' => count($discovered)];
 }

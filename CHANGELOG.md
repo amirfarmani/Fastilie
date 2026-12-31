@@ -1,3 +1,22 @@
+## [0.9.8.17] - 2026-12-31
+### Changed — Complete Tier C Visual Redesign (7/7 Pages, V3 Light-Mode)
+- **Batch 2 (Remaining 4 Tier C Pages):**
+  - **`admin/setup.php`**: Locked to V3 light-mode centered card (`472px`), removed dark-mode anti-flash script, `#fiThemeToggle`, `data-accent`, and inline styles; cleaned copy to plain Persian («مدیریت سایت»).
+  - **`admin/views/setup-checklist.php`**: Removed all 12 inline `style="..."` declarations using `.fi-cl-*` token classes in `assets/fi-design.css`, moved progress bar width to `data-pct` + JS, added `tabular-nums`, and simplified copy.
+  - **`admin/visual-editor.php`**: Locked toolbar/sidebar chrome to V3 light-mode tokens (`#f3f4f6` / `#ffffff` / `#f5f6f8` / `#18181b` / `#e5e7eb`), removed dark-mode script, `#fiThemeToggle`, `data-accent`, `#4f7cff` purple SERP title, and inline `style="..."` attributes; upgraded `#veSeoNoindex` to a `role="switch"` pill toggle while preserving 100% of JS IDs and iframe canvas logic.
+  - **`admin/onboarding.php`**: Locked to V3 light-mode tokens (`24px` master cards, `999px` pill buttons/inputs, `14px` inner bands, semantic success/warning/danger alerts), replaced dark-purple `.ob-term` (`#161427`/`#2a2744`) with light `#f5f6f8`, removed dark-mode script, `#fiThemeToggle`, `data-accent`, and all inline `style="..."` attributes (progress fills and brand swatch dot initialized via `data-*` + JS), and cleaned copy to plain Persian.
+- **Batch 1 (First 3 Tier C Pages — re-audited clean):**
+  - **`modules/campaigns/admin.php`**: Removed inline `style="..."` attributes and hardcoded purple `#6548dc` fallbacks (replaced with neutral charcoal `#18181b` / `.fi-cm-thumb-text`), upgraded campaign enabled toggle to a `role="switch"` pill switch wired to hidden `#cmEnabled`, added `tabular-nums` on clicks and `nowrap` on row actions, and removed raw HTML jargon.
+  - **`admin/views/theme-integration.php`**: Removed all 16 inline `style="..."` declarations, replaced nested bordered boxes with clean `#f5f6f8` inner bands and semantic status badges (`fi-band-ok`, `fi-ti-*` token classes), switched prompt textarea to crisp `14px` radius, locked explicit `dir="ltr"` on URLs/override hints, and replaced internal `.js` filenames in copy with plain Persian.
+  - **`modules/wp-migrator/admin.php` & `assets/wp-migrator.css`**: Upgraded panels to `24px` V3 master cards, replaced boxed rounded tabs with pure hairline underline tabs, upgraded `#wpmConvertCurrency` and `#wpmPubProductsOnly` to `role="switch"` pill toggles, removed inline `style="width:0%"` from `#wpmProgressFill`, added `tabular-nums` on KPIs/progress/tables, and cleaned raw technical jargon (`REST API`, `Delta Sync`, `JSON`).
+- **Release & Docs Sync**: Bumped `VERSION`, `core.php` (`FASTILIE_VERSION`), `release-manifest.json`, and `tests/run-tests.php` to `0.9.8.17` with all 12 core `.md` docs retained.
+
+## [0.9.8.16] - 2026-12-31
+### Changed — Figma Screen Polish Batch 1
+- **Order Status & Tracking modal** (`modules/shop/views/orders.php`, `assets/shop-admin-ops.js`): Split modal header badge, read-only shipping method, `dir="ltr"` tracking/mobile fields, `14px` note textarea, and `.fi-pill-switch` auto-notify SMS/email toggles.
+- **Blog Post Editor** (`modules/blog/admin.php`, `modules/blog/api.php`): Breadcrumb back arrow + status badge, excerpt helper text, cover hint, explicit `dir="ltr"` slug wrap/input, and optional backward-compatible `allow_comments` / `is_featured` toggles.
+- **Page Editor** (`admin/site.php`, `admin/layout.php`, `assets/fi-design.css`): 2-column editor layout with breadcrumb back arrow, `dir="ltr"` `fastilie.ir/` slug wrap/input, `14px` textarea radius, pill switches for `auto_inject` / `auth_required`, and SEO title/meta description fields.
+
 ## [0.9.8.11] - 2026-12-30
 ### Fixed
 - **Global Custom Dropdown Reset (`.fi-csel-opt`)**: Added full `<button>` reset (`display: flex`, `width: 100%`, `border: 0`, `background: transparent`, right-aligned text, `font-family: inherit`) and vertical flex stacking in `.fi-csel-menu > div` so all custom `<select>` dropdowns across Shop, Blog, Media, Campaigns, Users, SEO, Fonts, and System render as crisp stacked rows instead of bordered inline buttons.

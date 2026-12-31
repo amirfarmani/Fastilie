@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.12 sync: core.php, VERSION & release-manifest.json match 0.9.8.12',
-  FASTILIE_VERSION === '0.9.8.12'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.12'
-  && ($manJson['version'] ?? '') === '0.9.8.12'
+$assert('Version 0.9.8.17 sync: core.php, VERSION & release-manifest.json match 0.9.8.17',
+  FASTILIE_VERSION === '0.9.8.17'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.17'
+  && ($manJson['version'] ?? '') === '0.9.8.17'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -630,12 +630,14 @@ if (is_file($root . '/fonts-manager.php')) {
   $tmpAccDir = sys_get_temp_dir() . '/fi_acc_test_' . bin2hex(random_bytes(4));
   @mkdir($tmpAccDir . '/storage', 0755, true);
   $defAcc = fi_admin_accent_read($tmpAccDir);
+  fi_fonts_save(['admin_accent' => 'charcoal'], $tmpAccDir);
+  $savedCharcoal = fi_admin_accent_read($tmpAccDir);
   fi_fonts_save(['admin_accent' => 'violet'], $tmpAccDir);
-  $savedViolet = fi_admin_accent_read($tmpAccDir);
+  $mappedLegacyViolet = fi_admin_accent_read($tmpAccDir);
   fi_fonts_save(['admin_accent' => 'hacked_color'], $tmpAccDir);
-  $fallbackCharcoal = fi_admin_accent_read($tmpAccDir);
-  $assert('0.9.8.6 admin_accent persistence: defaults to charcoal, saves violet, rejects invalid values',
-    $defAcc === 'charcoal' && $savedViolet === 'violet' && $fallbackCharcoal === 'charcoal');
+  $fallbackCoral = fi_admin_accent_read($tmpAccDir);
+  $assert('0.9.8.13 admin_accent persistence: defaults to coral, saves charcoal, maps legacy violet->coral, rejects invalid',
+    $defAcc === 'coral' && $savedCharcoal === 'charcoal' && $mappedLegacyViolet === 'coral' && $fallbackCoral === 'coral');
   @unlink($tmpAccDir . '/storage/fonts.json');
   @rmdir($tmpAccDir . '/storage');
   @rmdir($tmpAccDir);
@@ -658,10 +660,61 @@ $assert('0.9.8.11 IA & Links: no stale system.php?tab=database/admins/maintenanc
   && !str_contains($lay11, 'system.php?tab=maintenance')
   && !str_contains($set11, 'data-set-theme')
   && !str_contains($set11, 'id="shop-settings"')
-  && str_contains($set11, 'fi-set-advanced')
   && str_contains($aud11, "header('Location: /modules/forms/admin.php')")
   && is_file($root . '/admin/views/audience-tabs.php')
 );
+
+
+// 0.9.8.13 SSOT, Topbar View-Site & Dashboard Dedup Regression Tests
+$seo13 = (string)file_get_contents($root . '/admin/seo.php');
+$idx13 = (string)file_get_contents($root . '/admin/index.php');
+$mu13 = (string)file_get_contents($root . '/modules/media/media-usage.php');
+$apiSite13 = (string)file_get_contents($root . '/api/site.php');
+$assert('0.9.8.13 SSOT & UI Polish: topbar view-site icon, single favicon in settings, single maintenance in system, deduped dashboard KPIs',
+  !str_contains($lay11, 'fi-sidebar-store')
+  && str_contains($lay11, 'id="fiViewSiteBtn"')
+  && !str_contains($seo13, 'id="seoFavCard"')
+  && str_contains($set11, 'id="fiFavUploadBtn"')
+  && !str_contains($set11, 'id="fiMaintToggle"')
+  && str_contains($apiSite13, "array_key_exists('maintenance_enabled'")
+  && !str_contains($mu13, 'system.php?tab=seo')
+  && str_contains($idx13, '$secondaryKpis')
+  && !str_contains($css11, '#6d28d9')
+  && !str_contains($css11, '#7c3aed')
+  && str_contains($css11, '[data-accent="coral"]')
+  && str_contains((string)file_get_contents($root . '/assets/logo.svg'), '#FF5A1F')
+  && str_contains((string)file_get_contents($root . '/assets/favicon.svg'), '#FF5A1F')
+  && is_file($root . '/favicon.ico')
+  && !str_contains($lay11, '>ف<')
+);
+
+
+// 0.9.8.13 Theme Media Auto-Indexing & Delete Protection
+require_once $root . '/modules/media/media-core.php';
+$tmRoot = sys_get_temp_dir() . '/fi_tmedia_' . bin2hex(random_bytes(4));
+@mkdir($tmRoot . '/images', 0755, true);
+@mkdir($tmRoot . '/assets', 0755, true);
+@mkdir($tmRoot . '/storage/modules/media', 0755, true);
+$tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+file_put_contents($tmRoot . '/images/hero.png', $tinyPng);
+file_put_contents($tmRoot . '/assets/core-ignore.png', $tinyPng);
+$sync1 = fi_media_sync_theme_assets($tmRoot);
+$idx1 = fi_media_read_index($tmRoot);
+$heroItem = $idx1[0] ?? null;
+$delRes = $heroItem ? fi_media_delete((string)$heroItem['id'], $tmRoot) : ['ok' => true];
+@unlink($tmRoot . '/images/hero.png');
+$sync2 = fi_media_sync_theme_assets($tmRoot);
+$idx2 = fi_media_read_index($tmRoot);
+$tmOk = !empty($sync1['ok'])
+  && (int)$sync1['added'] === 1
+  && (int)$sync1['total'] === 1
+  && is_array($heroItem)
+  && ($heroItem['folder'] ?? '') === 'theme'
+  && ($heroItem['url'] ?? '') === '/images/hero.png'
+  && empty($delRes['ok']) && ($delRes['error'] ?? '') === 'theme_protected'
+  && (int)$sync2['removed'] === 1
+  && count($idx2) === 0;
+$assert('0.9.8.13 Theme Media Auto-Indexing: indexes theme images, ignores core assets, blocks delete & prunes stale', $tmOk);
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

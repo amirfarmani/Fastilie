@@ -66,70 +66,65 @@ fi_admin_shell_start($pageHeading, 'blog', [
 
   <!-- TAB 1: Articles Table -->
   <section class="fi-card <?= $initialTab === 'posts' ? '' : 'fi-tab-hidden' ?>" id="tab-posts">
-    <div class="fi-toolbar">
-      <div class="fi-toolbar-group">
-        <input type="search" id="blogSearch" class="fi-search" placeholder="جست‌وجو در عنوان یا نشانی مقاله…">
-        <select id="blogCatFilter" class="fi-input fi-select-sm" aria-label="فیلتر دسته‌بندی"><option value="">همه دسته‌ها</option><?php foreach ($categories as $cat): ?><option value="<?= $e($cat) ?>"><?= $e($cat) ?></option><?php endforeach; ?></select>
-        <div class="fi-filter-pills" id="blogStatusFilter">
-          <button type="button" class="fi-pill active" data-st="all">همه (<?= count($posts) ?>)</button>
-          <button type="button" class="fi-pill" data-st="published">منتشرشده (<?= $publishedCount ?>)</button>
-          <button type="button" class="fi-pill" data-st="draft">پیش‌نویس (<?= $draftCount ?>)</button>
-        </div>
+    <div class="fi-seg-toolbar">
+      <div class="fi-seg-pills" id="blogStatusFilter" role="group" aria-label="فیلتر وضعیت مقالات">
+        <button type="button" class="fi-pill fi-seg-pill active" data-st="all">همه (<?= count($posts) ?>)</button>
+        <button type="button" class="fi-pill fi-seg-pill" data-st="published">منتشرشده (<?= $publishedCount ?>)</button>
+        <button type="button" class="fi-pill fi-seg-pill" data-st="draft">پیش‌نویس (<?= $draftCount ?>)</button>
       </div>
-      <a href="admin.php?new=1" class="fi-btn fi-btn--primary" id="newPostBtn"><?= fi_icon('plus', 15) ?><span>نوشتن مقاله جدید</span></a>
+      <div class="fi-row-gap">
+        <span class="fi-pill-search">
+          <?= fi_icon('search', 15) ?>
+          <input type="search" id="blogSearch" class="fi-search" placeholder="جستجوی عنوان یا نویسنده…">
+        </span>
+        <select id="blogCatFilter" class="fi-input fi-select-sm" aria-label="فیلتر دسته‌بندی"><option value="">همه دسته‌ها</option><?php foreach ($categories as $cat): ?><option value="<?= $e($cat) ?>"><?= $e($cat) ?></option><?php endforeach; ?></select>
+        <a href="admin.php?new=1" class="fi-btn fi-btn--primary" id="newPostBtn"><?= fi_icon('plus', 15) ?><span>مقاله جدید</span></a>
+      </div>
     </div>
 
     <?php if (!$posts): ?>
       <div class="fi-empty">
         <b>هنوز مقاله‌ای منتشر نکرده‌اید</b>
-        <p>اولین مقاله وبلاگ خود را بنویسید تا به‌صورت خودکار در مسیر <code>/blog/</code> منتشر شود.</p>
-        <a href="admin.php?new=1" class="fi-btn fi-btn--primary" id="emptyNewPostBtn">شروع نوشتن اولین مقاله</a>
+        <a href="admin.php?new=1" class="fi-btn fi-btn--primary fi-mt-sm" id="emptyNewPostBtn"><?= fi_icon('plus', 15) ?><span>مقاله جدید</span></a>
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">
         <table class="fi-table fi-zebra" id="blogPostsTable">
           <thead>
             <tr>
-              <th class="fi-col-60">تصویر</th>
-              <th>عنوان و نشانی مقاله</th>
+              <th>عنوان مقاله</th>
               <th class="fi-col-130">دسته‌بندی</th>
+              <th class="fi-col-130">نویسنده</th>
+              <th class="fi-col-140">تاریخ انتشار</th>
               <th class="fi-col-110">وضعیت</th>
-              <th class="fi-col-140">آخرین تغییر</th>
-              <th class="fi-col-235">عملیات</th>
+              <th class="fi-col-235">اقدام</th>
             </tr>
           </thead>
           <tbody>
             <?php foreach ($posts as $p):
               $st = ($p['status'] ?? 'draft') === 'published' ? 'published' : 'draft';
               $slug = (string)($p['slug'] ?? '');
-              $cover = (string)($p['cover'] ?? '');
+              $author = trim((string)($p['author'] ?? '')) ?: 'مدیر سایت';
             ?>
-              <tr data-status="<?= $e($st) ?>" data-cat="<?= $e((string)($p['category'] ?? '')) ?>" data-search="<?= $e(mb_strtolower(($p['title'] ?? '') . ' ' . $slug . ' ' . ($p['category'] ?? ''))) ?>">
-                <td>
-                  <?php if ($cover !== ''): ?>
-                    <img class="fi-table-thumb" src="<?= $e($cover) ?>" alt="" loading="lazy">
-                  <?php else: ?>
-                    <div class="fi-table-thumb-empty"><?= function_exists('fi_icon') ? fi_icon('pen-tool', 16) : '' ?></div>
-                  <?php endif; ?>
-                </td>
+              <tr data-status="<?= $e($st) ?>" data-cat="<?= $e((string)($p['category'] ?? '')) ?>" data-search="<?= $e(mb_strtolower(($p['title'] ?? '') . ' ' . $slug . ' ' . ($p['category'] ?? '') . ' ' . $author)) ?>">
                 <td>
                   <div class="fi-cell-title"><?= $e($p['title'] ?? 'بدون عنوان') ?></div>
-                  <div class="fi-muted-xs" dir="ltr">/blog/<?= $e($slug) ?>/</div>
                 </td>
-                <td><?= !empty($p['category']) ? '<span class="fi-badge fi-badge--neutral">' . $e($p['category']) . '</span>' : '<span class="fi-cell-muted">—</span>' ?></td>
+                <td class="fi-cell-muted"><?= !empty($p['category']) ? $e($p['category']) : '—' ?></td>
+                <td class="fi-cell-muted"><?= $e($author) ?></td>
+                <td class="fi-cell-muted fi-nowrap"><?= $e($fmtDate($p['published_at'] ?? $p['updated_at'] ?? $p['created_at'] ?? null)) ?></td>
                 <td>
                   <span class="fi-badge <?= $st === 'published' ? 'fi-badge--ok' : 'fi-badge--warn' ?>">
                     <?= $st === 'published' ? 'منتشرشده' : 'پیش‌نویس' ?>
                   </span>
                 </td>
-                <td class="fi-cell-muted"><?= $e($fmtDate($p['updated_at'] ?? $p['created_at'] ?? null)) ?></td>
                 <td>
                   <div class="fi-row-actions">
                     <?php if ($st === 'published'): ?>
-                      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/blog/<?= $e(rawurlencode($slug)) ?>/" target="_blank" rel="noopener"><?= fi_icon('external-link', 14) ?><span>مشاهده</span></a>
+                      <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/blog/<?= $e(rawurlencode($slug)) ?>/" target="_blank" rel="noopener">مشاهده</a>
                     <?php endif; ?>
-                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="?edit=<?= $e($p['id'] ?? '') ?>"><?= fi_icon('edit-3', 14) ?><span>ویرایش</span></a>
-                    <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" data-delete="<?= $e($p['id'] ?? '') ?>"><?= fi_icon('trash', 14) ?><span>حذف</span></button>
+                    <a class="fi-btn fi-btn--secondary fi-btn--sm" href="?edit=<?= $e($p['id'] ?? '') ?>">ویرایش</a>
+                    <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" data-delete="<?= $e($p['id'] ?? '') ?>">حذف</button>
                   </div>
                 </td>
               </tr>
@@ -155,7 +150,15 @@ fi_admin_shell_start($pageHeading, 'blog', [
       <input type="hidden" name="status" id="postStatusHidden" value="<?= $e(($editing['status'] ?? 'draft') === 'published' ? 'published' : 'draft') ?>">
 
       <div class="fi-toolbar fi-mb-12">
-        <a href="admin.php" class="fi-btn fi-btn--secondary fi-btn--sm">← بازگشت به مقالات</a>
+        <div class="fi-editor-bc" aria-label="مسیر ویرایشگر مقاله">
+          <a href="admin.php" class="fi-bc-back" aria-label="بازگشت به مقالات" title="بازگشت به مقالات"><?= fi_icon('arrow-right', 15) ?></a>
+          <span>فستی‌لای</span>
+          <span class="fi-editor-bc-sep" aria-hidden="true">/</span>
+          <a href="admin.php">مقاله‌ها و نوشته‌ها</a>
+          <span class="fi-editor-bc-sep" aria-hidden="true">/</span>
+          <span class="fi-editor-bc-cur"><?= $editing ? 'ویرایش مقاله' : 'نوشتن مقاله جدید' ?></span>
+          <span class="fi-badge <?= ($editing['status'] ?? 'draft') === 'published' ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= ($editing['status'] ?? 'draft') === 'published' ? 'منتشرشده' : 'پیش‌نویس' ?></span>
+        </div>
         <div class="fi-row-actions">
           <button type="button" class="fi-btn fi-btn--secondary" id="saveDraftBtn">ذخیره پیش‌نویس</button>
           <button type="button" class="fi-btn fi-btn--primary" id="publishPostBtn"><?= fi_icon('check', 15) ?><span><?= ($editing['status'] ?? '') === 'published' ? 'به‌روزرسانی مقاله' : 'انتشار مقاله' ?></span></button>
@@ -170,8 +173,9 @@ fi_admin_shell_start($pageHeading, 'blog', [
           </label>
 
           <label class="fi-field">
-            <span>خلاصه مقاله</span>
+            <span>خلاصه کوتاه مقاله</span>
             <textarea name="excerpt" class="fi-textarea fi-textarea-short" rows="2" maxlength="500" placeholder="توضیح کوتاه ۱ تا ۲ خطی برای نمایش در کارت‌های وبلاگ…"><?= $e($editing['excerpt'] ?? '') ?></textarea>
+            <span class="fi-help">این متن در کارت‌های پیش‌نمایش مجله زیر عنوان مقاله دیده می‌شود.</span>
           </label>
 
           <label class="fi-field fi-m-0">
@@ -199,11 +203,16 @@ fi_admin_shell_start($pageHeading, 'blog', [
           </div>
 
           <label class="fi-field fi-m-0">
-            <span>تصویر شاخص</span>
-            <input name="cover" id="postCoverInput" type="text" class="fi-input" dir="ltr" data-fi-media-picker value="<?= $e($editing['cover'] ?? '') ?>" placeholder="/uploads/media/...">
+            <span>تصویر شاخص مقاله</span>
+            <input name="cover" id="postCoverInput" type="text" class="fi-input fi-dir-ltr" dir="ltr" data-fi-media-picker value="<?= $e($editing['cover'] ?? '') ?>" placeholder="/uploads/media/...">
           </label>
           <div id="postCoverPreview" class="fi-cover-preview<?= empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>">
             <img src="<?= $e($editing['cover'] ?? '') ?>" alt="">
+          </div>
+          <div id="postCoverEmptyHint" class="fi-cover-empty-hint<?= !empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>">
+            <?= fi_icon('image', 18) ?>
+            <strong>بارگذاری تصویر مقاله</strong>
+            <span>پیشنهاد: ۱۲۰۰×۶۳۰ پیکسل</span>
           </div>
 
           <div class="fi-field fi-m-0">
@@ -234,11 +243,28 @@ fi_admin_shell_start($pageHeading, 'blog', [
 
           <label class="fi-field fi-m-0">
             <span>نشانی مقاله</span>
-            <div class="fi-url-prefix-wrap">
-              <span class="fi-url-prefix"><?= $e($siteHost) ?>/blog/</span>
-              <input name="slug" id="postSlugInput" class="fi-input" dir="ltr" maxlength="180" required value="<?= $e($editing['slug'] ?? '') ?>" placeholder="article-slug">
+            <div class="fi-url-prefix-wrap" dir="ltr">
+              <span class="fi-url-prefix" dir="ltr"><?= $e($siteHost) ?>/blog/</span>
+              <input name="slug" id="postSlugInput" class="fi-input fi-dir-ltr" dir="ltr" maxlength="180" required value="<?= $e($editing['slug'] ?? '') ?>" placeholder="article-slug">
             </div>
           </label>
+
+          <div class="fi-stack-sm fi-divider-top">
+            <label class="fi-switch-row">
+              <span class="fi-switch-row-label">اجازه ثبت دیدگاه</span>
+              <span class="fi-pill-switch">
+                <input type="checkbox" name="allow_comments" id="postAllowComments" value="1"<?= !array_key_exists('allow_comments', (array)($editing ?? [])) || !empty($editing['allow_comments']) ? ' checked' : '' ?>>
+                <span class="fi-pill-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <label class="fi-switch-row">
+              <span class="fi-switch-row-label">نمایش در مقالات ویژه</span>
+              <span class="fi-pill-switch">
+                <input type="checkbox" name="is_featured" id="postIsFeatured" value="1"<?= !empty($editing['is_featured']) ? ' checked' : '' ?>>
+                <span class="fi-pill-track" aria-hidden="true"></span>
+              </span>
+            </label>
+          </div>
 
           <details class="fi-details-box fi-m-0">
             <summary>تنظیمات سئو و متا (اختیاری)</summary>
@@ -268,7 +294,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
             <input type="search" id="taxCatSearch" class="fi-search" placeholder="جستجوی دسته‌بندی…">
             <span class="fi-help" id="taxCatCount">نمایش <?= count($categories) ?> دسته‌بندی</span>
           </div>
-          <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" id="toggleNewCatBox"><?= fi_icon('plus', 14) ?><span>افزودن دسته‌بندی جدید</span></button>
+          <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" id="toggleNewCatBox"><?= fi_icon('plus', 14) ?><span>دسته‌بندی جدید</span></button>
         </div>
 
         <div id="taxNewCatBox" class="fi-cat-add-row fi-mb-12 fi-tab-hidden">
@@ -279,7 +305,6 @@ fi_admin_shell_start($pageHeading, 'blog', [
         <?php if (!$categories): ?>
           <div class="fi-empty">
             <b>هنوز دسته‌بندی ثبت نشده است</b>
-            <p>برای نظم‌دهی به مقالات وبلاگ، اولین دسته‌بندی موضوعی را بسازید.</p>
           </div>
         <?php else: ?>
           <div class="fi-table-wrap">
@@ -550,6 +575,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
     const v = e.target.value.trim();
     if (!wrap) return;
     wrap.classList.toggle('fi-tab-hidden', !v);
+    document.getElementById('postCoverEmptyHint')?.classList.toggle('fi-tab-hidden', !!v);
     if (v) wrap.querySelector('img').src = v;
   });
 
@@ -672,6 +698,8 @@ fi_admin_shell_start($pageHeading, 'blog', [
     const d = Object.fromEntries(new FormData(form).entries());
     d.status = targetStatus;
     d.tags = postTags;
+    d.allow_comments = !!document.getElementById('postAllowComments')?.checked;
+    d.is_featured = !!document.getElementById('postIsFeatured')?.checked;
     try {
       const res = await call({ action: 'save_post', ...d });
       const slug = (res.post?.slug || d.slug || '').trim();

@@ -32,8 +32,9 @@ if ($action === 'upload_font') {
 }
 
 if ($action === 'save_accent') {
-  $acc = (string)($in['admin_accent'] ?? 'charcoal');
-  if (!in_array($acc, ['charcoal', 'violet'], true)) {
+  $acc = (string)($in['admin_accent'] ?? 'coral');
+  if ($acc === 'violet') $acc = 'coral';
+  if (!in_array($acc, ['coral', 'charcoal'], true)) {
     fi_json(['ok' => false, 'error' => 'invalid_accent', 'message' => 'پالت رنگی نامعتبر است.'], 422);
   }
   $cfg = fi_fonts_save(['admin_accent' => $acc], FASTILIE_ROOT);

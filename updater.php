@@ -466,6 +466,18 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
     if (function_exists('fi_emit')) {
       try { fi_emit('seo.sync_all', ['root' => $root]); $postNotes[] = 'seo_synced'; } catch (\Throwable $e) {}
     }
+    if (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && is_file(rtrim($root, '/') . '/modules/shop/ssr.php')) {
+      try {
+        require_once rtrim($root, '/') . '/modules/shop/ssr.php';
+        if (function_exists('fi_shop_bake_all_products')) { fi_shop_bake_all_products($root); $postNotes[] = 'shop_rebaked'; }
+      } catch (\Throwable $e) {}
+    }
+    if (is_file(rtrim($root, '/') . '/modules/blog/lib.php')) {
+      try {
+        require_once rtrim($root, '/') . '/modules/blog/lib.php';
+        if (function_exists('blog_bake_all')) { blog_bake_all($root); $postNotes[] = 'blog_rebaked'; }
+      } catch (\Throwable $e) {}
+    }
     if (function_exists('fi_audit_log')) {
       try { fi_audit_log('core_update', 'updated ' . $updated . ' files', ['new_version' => $newVersion, 'backup' => $bkp['file'], 'created_count' => count($createdFiles), 'post' => $postNotes], $root); } catch (\Throwable $e) {}
     }

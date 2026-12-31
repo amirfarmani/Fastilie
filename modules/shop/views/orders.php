@@ -49,6 +49,7 @@ $payStatusLabels = [
       'customer_name' => (string)($od['customer_name'] ?? ''),
       'customer_mobile' => (string)($od['customer_mobile'] ?? ''),
       'address' => $odAddr,
+      'shipping_title' => (string)($od['shipping_title'] ?? ''),
     ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
     $custInitial = mb_substr(trim((string)($od['customer_name'] ?? 'م')), 0, 1) ?: 'م';
   ?>
@@ -206,34 +207,48 @@ $payStatusLabels = [
       </div>
     </div>
   <?php else: ?>
+    <div class="fi-kpi-strip">
+      <div class="fi-kpi-tile">
+        <span class="fi-kpi-label">در انتظار تأیید و ارسال</span>
+        <div class="fi-kpi-row">
+          <strong class="fi-kpi-val"><?= (int)$ordPendingCount ?> سفارش</strong>
+          <span class="fi-badge <?= $ordPendingCount > 0 ? 'fi-badge--warn' : 'fi-badge--neutral' ?>">اقدام فوری</span>
+        </div>
+      </div>
+      <div class="fi-kpi-tile">
+        <span class="fi-kpi-label">ارسال‌شده امروز</span>
+        <div class="fi-kpi-row">
+          <strong class="fi-kpi-val"><?= (int)$ordShippedToday ?> سفارش</strong>
+          <span class="fi-badge fi-badge--neutral">پست پیشتاز</span>
+        </div>
+      </div>
+      <div class="fi-kpi-tile">
+        <span class="fi-kpi-label">تکمیل‌شده این هفته</span>
+        <div class="fi-kpi-row">
+          <strong class="fi-kpi-val"><?= (int)$ordCompletedWeek ?> سفارش</strong>
+          <span class="fi-badge fi-badge--ok">تحویل موفق</span>
+        </div>
+      </div>
+    </div>
+
     <div class="fi-card">
-      <div class="fi-card-hd">
-        <div>
-          <h2 class="fi-card-title">مدیریت سفارش‌ها</h2>
-          <p class="fi-card-sub">بررسی پرداخت‌ها، تغییر وضعیت ارسال، ثبت کد رهگیری و چاپ فاکتور</p>
+      <div class="fi-seg-toolbar">
+        <div class="fi-seg-pills" role="group" aria-label="فیلتر وضعیت سفارش‌ها">
+          <a class="fi-seg-pill<?= $ostatus === '' ? ' active' : '' ?>" href="?tab=orders<?= $oq !== '' ? '&amp;oq=' . urlencode($oq) : '' ?>">همه سفارش‌ها</a>
+          <a class="fi-seg-pill<?= $ostatus === 'pending_action' ? ' active' : '' ?>" href="?tab=orders&amp;ostatus=pending_action<?= $oq !== '' ? '&amp;oq=' . urlencode($oq) : '' ?>">در انتظار اقدام (<?= (int)$ordPendingCount ?>)</a>
+          <a class="fi-seg-pill<?= $ostatus === 'shipped' ? ' active' : '' ?>" href="?tab=orders&amp;ostatus=shipped<?= $oq !== '' ? '&amp;oq=' . urlencode($oq) : '' ?>">ارسال‌شده</a>
+          <a class="fi-seg-pill<?= $ostatus === 'completed' ? ' active' : '' ?>" href="?tab=orders&amp;ostatus=completed<?= $oq !== '' ? '&amp;oq=' . urlencode($oq) : '' ?>">تکمیل‌شده</a>
         </div>
         <div class="fi-row-gap">
-          <span class="fi-badge fi-badge--neutral"><?= $ordTotal ?> سفارش</span>
+          <form method="get" class="fi-pill-search">
+            <input type="hidden" name="tab" value="orders">
+            <?php if ($ostatus !== ''): ?><input type="hidden" name="ostatus" value="<?= $e($ostatus) ?>"><?php endif; ?>
+            <?= fi_icon('search', 15) ?>
+            <input type="search" name="oq" value="<?= $e($oq) ?>" class="fi-search" placeholder="جستجوی کد سفارش یا نام مشتری…">
+          </form>
           <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/api.php?action=orders_export_csv&amp;q=<?= urlencode($oq) ?>&amp;order_status=<?= urlencode($ostatus) ?>"><?= fi_icon('download', 14) ?><span>خروجی اکسل</span></a>
         </div>
       </div>
-
-      <form method="get" class="fi-toolbar">
-        <input type="hidden" name="tab" value="orders">
-        <div class="fi-toolbar-group">
-          <input type="search" name="oq" value="<?= $e($oq) ?>" class="fi-search" placeholder="جست‌وجو در شماره سفارش، نام یا موبایل…">
-          <select name="ostatus" class="fi-input fi-prod-filter-sel" aria-label="فیلتر وضعیت سفارش">
-            <option value="">همه وضعیت‌ها</option>
-            <option value="pending_payment" <?= $ostatus === 'pending_payment' ? 'selected' : '' ?>>در انتظار پرداخت</option>
-            <option value="verify_pending" <?= $ostatus === 'verify_pending' ? 'selected' : '' ?>>در انتظار تأیید نهایی درگاه</option>
-            <option value="processing" <?= $ostatus === 'processing' ? 'selected' : '' ?>>در حال پردازش</option>
-            <option value="shipped" <?= $ostatus === 'shipped' ? 'selected' : '' ?>>در حال ارسال</option>
-            <option value="completed" <?= $ostatus === 'completed' ? 'selected' : '' ?>>تحویل‌شده</option>
-            <option value="cancelled" <?= $ostatus === 'cancelled' ? 'selected' : '' ?>>لغو شده</option>
-          </select>
-          <button type="submit" class="fi-btn fi-btn--secondary">اعمال فیلتر</button>
-        </div>
-      </form>
 
       <?php if ($orders): ?>
       <div class="fi-ord-bulk" id="ordBulkBar">
@@ -254,7 +269,6 @@ $payStatusLabels = [
       <?php if (!$orders): ?>
         <div class="fi-empty">
           <b>هنوز سفارشی ثبت نشده است</b>
-          <p>به محض ثبت اولین سفارش در فروشگاه، جزئیات پرداخت و وضعیت ارسال اینجا نمایش داده می‌شود.</p>
         </div>
       <?php else: ?>
         <div class="fi-table-wrap">
@@ -262,12 +276,12 @@ $payStatusLabels = [
             <thead>
               <tr>
                 <th class="fi-col-chk"></th>
-                <th>شماره سفارش</th>
+                <th>کد سفارش</th>
                 <th>مشتری</th>
+                <th>تاریخ ثبت</th>
                 <th>مبلغ کل</th>
-                <th>پرداخت / فیش</th>
-                <th>وضعیت سفارش</th>
-                <th>عملیات</th>
+                <th>وضعیت</th>
+                <th class="fi-col-actions">عملیات</th>
               </tr>
             </thead>
             <tbody>
@@ -281,48 +295,38 @@ $payStatusLabels = [
                   'order_status' => $oSt,
                   'order_status_label' => $oStLbl,
                   'tracking_code' => (string)($o['tracking_code'] ?? ''),
-                  'customer_name' => (string)($o['customer_name'] ?? ''),
-                  'customer_mobile' => (string)($o['customer_mobile'] ?? ''),
+                  'customer_name' => (string)$o['customer_name'],
+                  'customer_mobile' => (string)$o['customer_mobile'],
                   'address' => $oAddr,
+                  'shipping_title' => (string)($o['shipping_title'] ?? ''),
                 ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
-                $pmLbl = $payMethodLabels[(string)$o['payment_method']] ?? (string)$o['payment_method'];
-                $psLbl = $payStatusLabels[(string)$o['payment_status']] ?? (string)$o['payment_status'];
+                $oItems = is_array($o['items'] ?? null) ? $o['items'] : [];
+                $firstItemTitle = !empty($oItems[0]['title']) ? (string)$oItems[0]['title'] : (string)($o['customer_mobile'] ?? '');
+                if (count($oItems) > 1) $firstItemTitle .= ' (+' . (count($oItems) - 1) . ')';
+                $oDateStr = function_exists('fi_jalali_date') ? trim(explode('—', fi_jalali_date((string)$o['created_at']))[0]) : substr((string)$o['created_at'], 0, 10);
+                $badgeCls = $oSt === 'completed' ? 'fi-badge--ok' : ($oSt === 'cancelled' ? 'fi-badge--danger' : ($oSt === 'shipped' ? 'fi-badge--neutral' : 'fi-badge--warn'));
               ?>
                 <tr>
                   <td class="fi-mc-check" data-label="انتخاب"><input type="checkbox" class="ord-chk" value="<?= (int)$o['id'] ?>" aria-label="انتخاب سفارش"></td>
-                  <td class="fi-mc-title" data-label="شماره سفارش">
-                    <div>
-                      <a href="/modules/shop/admin.php?tab=orders&amp;order_id=<?= (int)$o['id'] ?>"><b dir="ltr"><?= $e($o['order_number']) ?></b></a><br>
-                      <small class="fi-ord-meta-sub"><?= $e(function_exists('fi_jalali_date') ? fi_jalali_date((string)$o['created_at']) : substr((string)$o['created_at'], 0, 16)) ?></small>
-                    </div>
+                  <td class="fi-mc-title" data-label="کد سفارش">
+                    <a href="/modules/shop/admin.php?tab=orders&amp;order_id=<?= (int)$o['id'] ?>"><b dir="ltr"><?= $e($o['order_number']) ?></b></a>
                   </td>
                   <td data-label="مشتری">
-                    <div>
-                      <?= $e($o['customer_name']) ?><br>
-                      <a href="tel:<?= $e(preg_replace('/[^0-9+]/', '', (string)$o['customer_mobile'])) ?>" dir="ltr" class="fi-ord-tel"><?= $e($o['customer_mobile']) ?></a>
-                    </div>
+                    <div class="fi-cell-title"><?= $e($o['customer_name']) ?></div>
+                    <div class="fi-muted-xs"><?= $e($firstItemTitle) ?></div>
                   </td>
-                  <td data-label="مبلغ کل"><b><?= $e($fmtPrice((int)$o['total'])) ?></b></td>
-                  <td data-label="پرداخت / فیش">
-                    <div>
-                      <span class="fi-badge <?= $o['payment_status'] === 'paid' ? 'fi-badge--ok' : 'fi-badge--warn' ?>"><?= $e($pmLbl) ?> · <?= $e($psLbl) ?></span>
-                      <?php if (!empty($o['has_receipt'])): ?>
-                        <br><a href="/modules/shop/api.php?action=receipt_image&amp;order_id=<?= (int)$o['id'] ?>" target="_blank" rel="noopener" class="fi-ord-tel">مشاهده فیش واریزی ↗</a>
-                      <?php endif; ?>
-                    </div>
-                  </td>
-                  <td data-label="وضعیت سفارش">
-                    <div>
-                      <span class="fi-badge <?= $oSt === 'completed' ? 'fi-badge--ok' : ($oSt === 'cancelled' ? 'fi-badge--danger' : 'fi-badge--warn') ?>"><?= $e($oStLbl) ?></span>
-                      <?php if (!empty($o['tracking_code'])): ?>
-                        <div class="fi-muted-xs" dir="ltr"><?= $e($o['tracking_code']) ?></div>
-                      <?php endif; ?>
-                    </div>
+                  <td data-label="تاریخ ثبت" class="fi-cell-muted fi-nowrap"><?= $e($oDateStr) ?></td>
+                  <td data-label="مبلغ کل" class="fi-nowrap"><b><?= $e($fmtPrice((int)$o['total'])) ?></b></td>
+                  <td data-label="وضعیت">
+                    <span class="fi-badge <?= $badgeCls ?>"><?= $e($oStLbl) ?></span>
+                    <?php if (!empty($o['has_receipt'])): ?>
+                      <div class="fi-muted-xs"><a href="/modules/shop/api.php?action=receipt_image&amp;order_id=<?= (int)$o['id'] ?>" target="_blank" rel="noopener">فیش واریزی ↗</a></div>
+                    <?php endif; ?>
                   </td>
                   <td class="fi-mc-actions" data-label="عملیات">
                     <div class="fi-row-actions">
-                      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=orders&amp;order_id=<?= (int)$o['id'] ?>">جزئیات</a>
-                      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm open-ord-modal-btn" data-order="<?= $oJson ?>">وضعیت و رهگیری</button>
+                      <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/shop/admin.php?tab=orders&amp;order_id=<?= (int)$o['id'] ?>">جزئیات</a>
+                      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm open-ord-modal-btn" data-order="<?= $oJson ?>">وضعیت</button>
                       <?php if ($o['payment_status'] !== 'paid'): ?>
                         <button type="button" class="fi-btn fi-btn--primary fi-btn--sm approve-ord-btn" data-id="<?= (int)$o['id'] ?>">تأیید پرداخت</button>
                       <?php endif; ?>
@@ -352,32 +356,41 @@ $payStatusLabels = [
       <input type="hidden" name="order_id" id="omOrderId" value="0">
       <div class="fi-modal-split-hd">
         <div>
-          <h3 id="ordModalTitle">تغییر وضعیت و کد رهگیری سفارش</h3>
+          <div class="fi-modal-split-title-row">
+            <h3 id="ordModalTitle">تغییر وضعیت و کد رهگیری</h3>
+            <span class="fi-badge fi-badge--neutral fi-dir-ltr" id="omOrderBadge" dir="ltr">—</span>
+          </div>
           <p id="omOrderSub">وضعیت سفارش و کد رهگیری پستی را به‌روزرسانی کنید.</p>
         </div>
-        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="closeOrdModalBtn" aria-label="بستن">×</button>
+        <button type="button" class="fi-btn fi-btn--secondary fi-modal-split-close" id="closeOrdModalBtn" aria-label="بستن">×</button>
       </div>
       <div class="fi-modal-split-body">
         <div class="fi-modal-split-main">
-          <label class="fi-field fi-m-0">
-            <span>وضعیت سفارش</span>
-            <select name="order_status" id="omOrderStatus" class="fi-input">
-              <option value="pending_payment">در انتظار پرداخت</option>
-              <option value="verify_pending">در انتظار تأیید نهایی درگاه</option>
-              <option value="processing">در حال پردازش</option>
-              <option value="shipped">در حال ارسال</option>
-              <option value="completed">تحویل‌شده</option>
-              <option value="cancelled">لغو شده (بازگشت موجودی)</option>
-            </select>
-          </label>
+          <div class="fi-grid-2">
+            <label class="fi-field fi-m-0">
+              <span>وضعیت سفارش</span>
+              <select name="order_status" id="omOrderStatus" class="fi-input">
+                <option value="pending_payment">در انتظار پرداخت</option>
+                <option value="verify_pending">در انتظار تأیید نهایی درگاه</option>
+                <option value="processing">در حال پردازش</option>
+                <option value="shipped">در حال ارسال</option>
+                <option value="completed">تحویل‌شده</option>
+                <option value="cancelled">لغو شده (بازگشت موجودی)</option>
+              </select>
+            </label>
+            <div class="fi-field fi-m-0">
+              <span>روش ارسال</span>
+              <div class="fi-readonly-pill" id="omShippingMethod">پست پیشتاز</div>
+            </div>
+          </div>
           <label class="fi-field fi-m-0">
             <span>کد رهگیری مرسوله</span>
-            <input type="text" name="tracking_code" id="omTrackingCode" class="fi-input" dir="ltr" placeholder="2489 1034 5123 0912">
-            <span class="fi-help">خریدار می‌تواند با این کد وضعیت مرسوله را در سامانه رهگیری پستی پیگیری کند.</span>
+            <input type="text" name="tracking_code" id="omTrackingCode" class="fi-input fi-dir-ltr" dir="ltr" placeholder="2489 1034 5123 0912">
+            <span class="fi-help">خریدار می‌تواند با این کد وضعیت مرسوله را در سامانه پستی پیگیری کند.</span>
           </label>
           <label class="fi-field fi-m-0">
             <span>توضیح برای مشتری (اختیاری)</span>
-            <textarea name="customer_note" id="omCustomerNote" class="fi-textarea fi-textarea-short" rows="3" placeholder="مثلاً: مرسوله شما تحویل پست پیشتاز شد و طی ۲ تا ۳ روز کاری تحویل داده می‌شود."></textarea>
+            <textarea name="customer_note" id="omCustomerNote" class="fi-textarea fi-textarea-short" rows="3" placeholder="مثلاً: مرسوله شما تحویل پست پیشتاز شد و طی ۲ تا ۳ روز کاری به نشانی ثبت‌شده تحویل داده می‌شود."></textarea>
           </label>
         </div>
         <div class="fi-modal-split-side">
@@ -387,25 +400,31 @@ $payStatusLabels = [
           </div>
           <div>
             <div class="fi-cell-title" id="omSummaryName">—</div>
-            <div class="fi-muted-sm" dir="ltr" id="omSummaryMobile">—</div>
+            <div class="fi-muted-sm fi-dir-ltr" dir="ltr" id="omSummaryMobile">—</div>
             <div class="fi-help fi-mt-sm" id="omSummaryAddress">—</div>
           </div>
-          <div class="fi-stack-sm fi-mt-sm">
+          <div class="fi-stack-sm fi-divider-top">
             <strong>اطلاع‌رسانی خودکار</strong>
-            <label class="fi-toggle-row">
-              <input type="checkbox" id="omNotifySms" <?= !empty($shopCfg['notifications']['notify_customer_sms']) ? 'checked' : '' ?>>
-              <span>ارسال پیامک وضعیت جدید و کد رهگیری به خریدار</span>
+            <label class="fi-switch-row">
+              <span class="fi-switch-row-label">ارسال پیامک وضعیت جدید و کد رهگیری به خریدار</span>
+              <span class="fi-pill-switch">
+                <input type="checkbox" id="omNotifySms" <?= !empty($shopCfg['notifications']['notify_customer_sms']) ? 'checked' : '' ?>>
+                <span class="fi-pill-track" aria-hidden="true"></span>
+              </span>
             </label>
-            <label class="fi-toggle-row">
-              <input type="checkbox" id="omNotifyEmail" <?= !empty($shopCfg['notifications']['notify_customer_email']) ? 'checked' : '' ?>>
-              <span>ارسال ایمیل به‌روزرسانی سفارش</span>
+            <label class="fi-switch-row">
+              <span class="fi-switch-row-label">ارسال ایمیل به‌روزرسانی سفارش</span>
+              <span class="fi-pill-switch">
+                <input type="checkbox" id="omNotifyEmail" <?= !empty($shopCfg['notifications']['notify_customer_email']) ? 'checked' : '' ?>>
+                <span class="fi-pill-track" aria-hidden="true"></span>
+              </span>
             </label>
           </div>
         </div>
       </div>
       <div class="fi-modal-split-foot">
         <button type="button" class="fi-btn fi-btn--secondary" id="cancelOrdModalBtn">انصراف</button>
-        <button type="submit" class="fi-btn fi-btn--primary">ذخیره تغییرات</button>
+        <button type="submit" class="fi-btn fi-btn--primary"><?= fi_icon('check', 15) ?><span>ثبت وضعیت جدید</span></button>
       </div>
     </form>
   </div>

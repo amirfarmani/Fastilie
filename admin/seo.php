@@ -4,7 +4,6 @@ require dirname(__DIR__) . '/core.php';
 fi_require_perm_page('seo');
 
 $seoState = fi_seo_read(FASTILIE_ROOT);
-$curFavicon = trim((string)((fi_read()['images']['favicon'] ?? '') ?: '/assets/favicon.svg'));
 $managedPages = array_values(fi_pages_read(FASTILIE_ROOT)['pages']);
 $discoveredHtml = function_exists('fi_seo_discover_html_pages') ? fi_seo_discover_html_pages(FASTILIE_ROOT) : [];
 $discoveredByUrl = [];
@@ -93,23 +92,6 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
           <button type="submit" class="s-btn">ذخیره و تولید sitemap.xml و robots.txt</button>
         </div>
       </form>
-    </section>
-
-    <!-- 2A. Site Favicon (Separate Clean Card) -->
-    <section class="s-card" data-fi-tab-group="seo" data-fi-tab-panel="pages" id="seoFavCard">
-      <div class="fi-fav-box fi-m0">
-        <div class="fi-row-gap">
-          <img id="seoFavPreview" src="<?= $e($curFavicon) ?>" alt="Favicon" class="fi-fav-img">
-          <div>
-            <b class="fi-fav-title">فاوآیکون سایت (آیکون تب مرورگر)</b>
-            <small id="seoFavPath" class="fi-fav-path" dir="ltr"><?= $e($curFavicon) ?></small>
-          </div>
-        </div>
-        <div class="fi-row-gap">
-          <input type="file" id="seoFavInput" accept="image/png,image/webp,image/x-icon,image/vnd.microsoft.icon,image/jpeg,image/gif" style="display:none">
-          <button type="button" class="s-btn sec" id="seoFavBtn">آپلود فاوآیکون جدید</button>
-        </div>
-      </div>
     </section>
 
     <!-- 2B. Per-Page Google SEO + Collapsible Social / Advanced -->
@@ -423,26 +405,6 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         } catch (err) { showMsg(err.message, true); }
       });
 
-      const favBtn = document.getElementById('seoFavBtn');
-      const favInp = document.getElementById('seoFavInput');
-      favBtn?.addEventListener('click', () => favInp?.click());
-      favInp?.addEventListener('change', async () => {
-        const file = favInp.files?.[0];
-        if (!file) return;
-        favBtn.disabled = true;
-        try {
-          const fd = new FormData();
-          fd.append('key', 'favicon');
-          fd.append('file', file);
-          const r = await fetch('/api/upload.php', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, body: fd });
-          const j = await r.json();
-          if (!r.ok || !j.ok) throw new Error(j.error || 'آپلود فاوآیکون ناموفق بود.');
-          document.getElementById('seoFavPreview').src = j.url + '?t=' + Date.now();
-          document.getElementById('seoFavPath').textContent = j.url;
-          showMsg('فاوآیکون سایت با موفقیت بروزرسانی شد.');
-        } catch (err) { showMsg(err.message || 'خطا در آپلود فاوآیکون', true); }
-        finally { favBtn.disabled = false; favInp.value = ''; }
-      });
     })();
   </script>
 <?php fi_admin_shell_end(); ?>

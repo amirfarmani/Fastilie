@@ -37,33 +37,17 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs('campaigns'); ?>
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
-  <div class="fi-toolbar fi-mb-14" id="cmTabBar">
-    <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm active" data-ctab="list">
-      کمپین‌ها و بنرها <span class="fi-badge fi-badge--neutral"><?= count($items) ?></span>
-    </button>
-    <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" data-ctab="form" id="cmFormTabBtn"><?= fi_icon('plus', 15) ?><span>ساخت کمپین جدید</span></button>
-  </div>
-
   <!-- TAB 1: Campaigns Zebra Table -->
   <section class="fi-card" id="cm-tab-list">
-    <div class="fi-card-hd">
-      <div>
-        <h2 class="fi-card-title">کمپین‌های ثبت‌شده</h2>
-        <p class="fi-card-sub">
-          <?php if ($hasTemplateSlots): ?>
-            جایگاه‌های بنر شناسایی‌شده در قالب شما: <code><?= $e(implode(', ', array_keys($detectedSlots))) ?></code>
-          <?php else: ?>
-            نوار اطلاع‌رسانی بالا و پاپ‌آپ روی همه سایت‌ها فعال هستند؛ اسلایدر و بنر تبلیغاتی مخصوص قالب‌های فروشگاهی دارای <code>data-fi-banner</code> است.
-          <?php endif; ?>
-        </p>
-      </div>
+    <div class="fi-card-hd fi-flex-between">
+      <h2 class="fi-card-title">کمپین‌های ثبت‌شده</h2>
+      <button type="button" class="fi-btn fi-btn--primary fi-btn--sm" data-ctab="form" id="cmFormTabBtn"><?= fi_icon('plus', 15) ?><span>ساخت کمپین جدید</span></button>
     </div>
 
     <?php if (!$items): ?>
       <div class="fi-empty">
         <b>هنوز کمپین یا بنری ثبت نشده است</b>
-        <p>می‌توانید نوار اطلاع‌رسانی بالای سایت یا پاپ‌آپ تخفیف بسازید.</p>
-        <button type="button" class="fi-btn fi-btn--primary" id="emptyNewCmBtn">ساخت اولین کمپین</button>
+        <button type="button" class="fi-btn fi-btn--primary fi-mt-sm" id="emptyNewCmBtn"><?= fi_icon('plus', 15) ?><span>ساخت کمپین جدید</span></button>
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">
@@ -87,7 +71,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
                   <?php if (!empty($it['image_desktop'])): ?>
                     <img class="fi-table-thumb" src="<?= $e($it['image_desktop']) ?>" alt="" loading="lazy">
                   <?php else: ?>
-                    <div class="fi-table-thumb-empty" style="background:<?= $e($it['bg_color'] ?? '#6548dc') ?>;color:<?= $e($it['text_color'] ?? '#fff') ?>">متنی</div>
+                    <div class="fi-table-thumb-empty fi-cm-thumb-text">متنی</div>
                   <?php endif; ?>
                 </td>
                 <td>
@@ -103,9 +87,9 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
                     </div>
                   <?php endif; ?>
                 </td>
-                <td><b><?= (int)($it['clicks'] ?? 0) ?></b></td>
+                <td class="fi-tabular"><b><?= (int)($it['clicks'] ?? 0) ?></b></td>
                 <td>
-                  <div class="fi-row-actions">
+                  <div class="fi-row-actions fi-nowrap-actions">
                     <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm edit-cm-btn" data-json="<?= $e(json_encode($it, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"><?= fi_icon('edit-3', 14) ?><span>ویرایش</span></button>
                     <button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-cm-btn" data-id="<?= $e($it['id']) ?>">حذف</button>
                   </div>
@@ -150,18 +134,18 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       </div>
 
       <!-- Locked Template Warning + Copyable Code & AI Prompt -->
-      <div id="cmSlotLockedBox" class="fi-locked-box" style="display:none">
+      <div id="cmSlotLockedBox" class="fi-locked-box fi-is-hidden">
         <div class="fi-locked-hd">
           <?= function_exists('fi_icon') ? fi_icon('lock', 18) : '' ?>
           <span>این بخش مخصوص سایت‌های فروشگاهی است و در قالب فعلی شما قفل شده</span>
         </div>
         <p class="fi-muted-sm fi-mb-12">
-          اسکنر فستی‌لای در فایل‌های HTML فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو روش زیر را انجام دهید:
+          اسکنر فستی‌لای در فایل‌های قالب فعلی شما هیچ جایگاه بنری (<code>data-fi-banner</code>) پیدا نکرد. برای فعال شدن اسلایدر یا بنر، یکی از دو روش زیر را انجام دهید:
         </p>
         <div class="fi-grid-2">
           <div class="fi-locked-card">
             <div class="fi-flex-between fi-mb-sm">
-              <b>تکه‌کد HTML برای قرار دادن در قالب</b>
+              <b>کد آماده برای قرار دادن در قالب</b>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm copy-snippet-btn" data-copy='<div data-fi-banner="hero-slider"></div>'>کپی کد</button>
             </div>
             <code class="fi-locked-code">&lt;div data-fi-banner="hero-slider"&gt;&lt;/div&gt;</code>
@@ -171,12 +155,12 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
               <b>پرامپت آماده برای هوش مصنوعی</b>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm copy-snippet-btn" data-copy="<?= $e($aiPromptText) ?>">کپی پرامپت</button>
             </div>
-            <div class="fi-muted-sm">این پرامپت را همراه فایل HTML قالبتان به هوش مصنوعی بدهید تا جایگاه بنرها را دقیق اضافه کند.</div>
+            <div class="fi-muted-sm">این پرامپت را همراه فایل قالبتان به هوش مصنوعی بدهید تا جایگاه بنرها را دقیق اضافه کند.</div>
           </div>
         </div>
       </div>
 
-      <div id="cmSlotFieldWrap" style="display:none">
+      <div id="cmSlotFieldWrap" class="fi-is-hidden">
         <label class="fi-field">
           <span>جایگاه نمایش در قالب</span>
           <input type="text" name="placement" id="cmPlacement" class="fi-input" dir="ltr" value="<?= $e($hasTemplateSlots ? array_key_first($detectedSlots) : 'announcement-bar') ?>">
@@ -198,10 +182,10 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       <div id="cmLivePreviewWrap" class="fi-live-preview-wrap">
         <div class="fi-live-preview-label">پیش‌نمایش زنده بنر</div>
         <div id="cmLivePreview" class="fi-live-preview-bar">
-          <span id="cmPvBadge" class="fi-live-preview-badge" style="display:none"></span>
+          <span id="cmPvBadge" class="fi-live-preview-badge fi-is-hidden"></span>
           <span id="cmPvTitle">عنوان کمپین اینجا نمایش داده می‌شود</span>
-          <span id="cmPvSub" class="fi-live-preview-sub" style="display:none"></span>
-          <span id="cmPvCta" class="fi-live-preview-cta" style="display:none"></span>
+          <span id="cmPvSub" class="fi-live-preview-sub fi-is-hidden"></span>
+          <span id="cmPvCta" class="fi-live-preview-cta fi-is-hidden"></span>
         </div>
       </div>
 
@@ -209,8 +193,8 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       <div id="cmColorsSection" class="fi-grid-2">
         <label class="fi-field"><span>رنگ پس‌زمینه</span>
           <div class="fi-flex">
-            <input type="color" name="bg_color" id="cmBgColor" value="#6548dc" class="fi-input fi-color-swatch-inp">
-            <input type="text" id="cmBgHex" value="#6548dc" class="fi-input fi-flex-1" dir="ltr" maxlength="7" placeholder="#6548dc">
+            <input type="color" name="bg_color" id="cmBgColor" value="#18181b" class="fi-input fi-color-swatch-inp">
+            <input type="text" id="cmBgHex" value="#18181b" class="fi-input fi-flex-1" dir="ltr" maxlength="7" placeholder="#18181b">
           </div>
         </label>
         <label class="fi-field"><span>رنگ متن</span>
@@ -222,7 +206,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       </div>
 
       <!-- Conditional: Media Upload (for Slider, Banner, Popup) -->
-      <div id="cmMediaSection" style="display:none">
+      <div id="cmMediaSection" class="fi-is-hidden">
         <div class="fi-grid-2">
           <div class="fi-field">
             <span>تصویر دسکتاپ (بکشید و رها کنید)</span>
@@ -247,12 +231,19 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
 
       <div class="fi-grid-2">
         <label class="fi-field"><span>ترتیب نمایش</span><input type="number" name="sort_order" id="cmSort" class="fi-input" value="0" dir="ltr"></label>
-        <label class="fi-field"><span>وضعیت</span>
-          <select name="enabled" id="cmEnabled" class="fi-input">
-            <option value="1">فعال</option>
-            <option value="0">غیرفعال</option>
-          </select>
-        </label>
+        <div class="fi-field">
+          <span>وضعیت نمایش کمپین</span>
+          <div class="fi-inner-band">
+            <label class="fi-switch-row">
+              <span class="fi-switch-row-label">فعال و قابل نمایش در سایت</span>
+              <span class="fi-pill-switch">
+                <input type="checkbox" id="cmEnabledSwitch" role="switch" checked>
+                <span class="fi-pill-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <input type="hidden" name="enabled" id="cmEnabled" value="1">
+          </div>
+        </div>
       </div>
 
       <div class="fi-form-actions">
@@ -282,6 +273,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   };
   document.querySelectorAll('#cmTabBar .fi-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.ctab)));
   document.getElementById('openNewCmBtn')?.addEventListener('click', () => switchTab('form'));
+  document.getElementById('cmFormTabBtn')?.addEventListener('click', () => switchTab('form'));
   document.getElementById('emptyNewCmBtn')?.addEventListener('click', () => switchTab('form'));
   document.getElementById('cmBackListBtn')?.addEventListener('click', () => switchTab('list'));
 
@@ -303,7 +295,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   const syncPreview = () => {
     const pv = document.getElementById('cmLivePreview');
     if (!pv) return;
-    const bg = document.getElementById('cmBgColor')?.value || '#6548dc';
+    const bg = document.getElementById('cmBgColor')?.value || '#18181b';
     const fg = document.getElementById('cmTextColor')?.value || '#ffffff';
     pv.style.background = bg;
     pv.style.color = fg;
@@ -329,6 +321,10 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
   bindHex('cmTextColor', 'cmTextHex');
   ['cmTitle', 'cmSubtitle', 'cmBadge', 'cmCtaText'].forEach((id) => document.getElementById(id)?.addEventListener('input', syncPreview));
   kindSel.addEventListener('change', () => { syncKindUI(); syncPreview(); });
+  document.getElementById('cmEnabledSwitch')?.addEventListener('change', (e) => {
+    const h = document.getElementById('cmEnabled');
+    if (h) h.value = e.currentTarget.checked ? '1' : '0';
+  });
   syncKindUI();
   syncPreview();
 
@@ -379,7 +375,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
           cta_url: fd.get('cta_url') || '',
           image_desktop: fd.get('image_desktop') || '',
           image_mobile: fd.get('image_mobile') || '',
-          bg_color: fd.get('bg_color') || '#6548dc',
+          bg_color: fd.get('bg_color') || '#18181b',
           text_color: fd.get('text_color') || '#ffffff',
           start_at: fd.get('start_at') || '',
           end_at: fd.get('end_at') || '',
@@ -398,7 +394,9 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
     document.getElementById('cmId').value = '';
     document.getElementById('cmFormTitle').textContent = 'ساخت کمپین یا بنر جدید';
     window.FastilieWidgets?.syncSelects?.(document.getElementById('cmForm'));
-    document.getElementById('cmBgHex').value = '#6548dc';
+    document.getElementById('cmEnabled').value = '1';
+    const enSwR = document.getElementById('cmEnabledSwitch'); if (enSwR) enSwR.checked = true;
+    document.getElementById('cmBgHex').value = '#18181b';
     document.getElementById('cmTextHex').value = '#ffffff';
     syncKindUI();
     syncPreview();
@@ -417,14 +415,15 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       document.getElementById('cmCtaUrl').value = it.cta_url || '';
       document.getElementById('cmImgDesktop').value = it.image_desktop || '';
       document.getElementById('cmImgMobile').value = it.image_mobile || '';
-      document.getElementById('cmBgColor').value = it.bg_color || '#6548dc';
-      document.getElementById('cmBgHex').value = it.bg_color || '#6548dc';
+      document.getElementById('cmBgColor').value = it.bg_color || '#18181b';
+      document.getElementById('cmBgHex').value = it.bg_color || '#18181b';
       document.getElementById('cmTextColor').value = it.text_color || '#ffffff';
       document.getElementById('cmTextHex').value = it.text_color || '#ffffff';
       const stEl = document.getElementById('cmStartAt'); stEl.value = (it.start_at || '').slice(0, 16); stEl.dispatchEvent(new Event('fi:sync'));
       const enEl = document.getElementById('cmEndAt'); enEl.value = (it.end_at || '').slice(0, 16); enEl.dispatchEvent(new Event('fi:sync'));
       document.getElementById('cmSort').value = it.sort_order ?? 0;
       document.getElementById('cmEnabled').value = it.enabled ? '1' : '0';
+      const enSwE = document.getElementById('cmEnabledSwitch'); if (enSwE) enSwE.checked = !!it.enabled;
       document.getElementById('cmFormTitle').textContent = 'ویرایش کمپین: ' + (it.title || '');
       window.FastilieWidgets?.syncSelects?.(document.getElementById('cmForm'));
       syncKindUI();

@@ -449,7 +449,7 @@
       const activate = (target) => {
         btns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-fi-tab-target') === target));
         document.querySelectorAll(`[data-fi-tab-group="${grp}"]`).forEach((el) => {
-          el.classList.toggle('fi-tab-hidden', el.getAttribute('data-fi-tab-panel') !== target);
+          el.classList.toggle('fi-tab-hidden', !String(el.getAttribute('data-fi-tab-panel') || '').split(/\s+/).includes(target));
         });
       };
       btns.forEach((b) => b.addEventListener('click', () => activate(b.getAttribute('data-fi-tab-target'))));

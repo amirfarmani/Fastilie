@@ -80,10 +80,10 @@ if (!fi_logged_in()):
 ?>
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به پنل | Fastilie</title><link rel="icon" href="../assets/favicon.svg"><script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script><link rel="stylesheet" href="../assets/fi-design.css?v=<?= rawurlencode(FASTILIE_VERSION) ?>">
 </head>
-<body class="fi-admin-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
+<body class="fi-admin-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'coral') ?>">
 <button type="button" class="fi-theme-btn su-theme-pos" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز"><span class="fi-ico-moon"><?= function_exists('fi_icon') ? fi_icon('moon', 16) : '☾' ?></span><span class="fi-ico-sun"><?= function_exists('fi_icon') ? fi_icon('sun', 16) : '☀' ?></span></button>
 <main class="fi-auth"><form method="post" action="<?= $e($loginAction) ?>" class="fi-auth-card"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
-<div class="fi-auth-head"><div class="fi-auth-mark"><span class="fi-brand-mark" aria-hidden="true">ف</span></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
+<div class="fi-auth-head"><div class="fi-auth-mark"><span class="fi-brand-mark" aria-hidden="true"><img src="../assets/logo.svg" alt="فستی‌لای" width="34" height="34"></span></div><h1>ورود به پنل مدیریت</h1><p>اطلاعات حساب مدیریت خود را وارد کنید</p></div>
 <?php if($error):?><div class="fi-notice err fi-notice-block"><?=$e($error)?></div><?php endif;?>
 <label class="fi-field"><span>نام کاربری</span><input type="text" name="username" class="fi-input" dir="ltr" required autofocus autocomplete="username" placeholder="username"></label>
 <label class="fi-field"><span>رمز عبور</span><div class="fi-pw-row"><input type="password" id="fiLoginPw" name="password" class="fi-input" dir="ltr" required autocomplete="current-password" placeholder="••••••••" style="padding-left:40px"><button type="button" class="fi-pw-toggle" id="fiPwBtn" aria-label="نمایش رمز"><?= function_exists('fi_icon') ? fi_icon('eye', 16) : '👁' ?></button></div></label>
@@ -272,46 +272,32 @@ $mintHref = ($canShop && $kpi['has_shop']) ? '/modules/shop/admin.php?tab=produc
   </div>
 </section>
 
-<section class="kpi-grid" aria-label="آمار کلیدی">
-  <?php if ($canShop && $kpi['has_shop']): ?>
-    <a class="kpi-card" href="/modules/shop/admin.php?tab=orders">
-      <div class="kpi-card-body"><small>فروش کل پرداخت‌شده</small><strong><?= number_format($kpi['revenue']) ?> تومان</strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('shopping-bag', 17) ?></span>
+<?php
+$hasShopHero = ($canShop && $kpi['has_shop']);
+$secondaryKpis = [];
+if ($canForms && $hasShopHero) {
+  $secondaryKpis[] = ['href' => '/modules/forms/admin.php', 'label' => 'پیام‌های جدید', 'val' => number_format($kpi['unread_forms']), 'icon' => 'inbox', 'warn' => $kpi['unread_forms'] > 0];
+}
+if ($canReviews) {
+  $secondaryKpis[] = ['href' => '/modules/reviews/admin.php', 'label' => 'دیدگاه‌های باز', 'val' => number_format($kpi['pending_reviews']), 'icon' => 'star', 'warn' => $kpi['pending_reviews'] > 0];
+}
+if ($canBlog && $hasShopHero) {
+  $secondaryKpis[] = ['href' => '/modules/blog/admin.php', 'label' => 'مقالات وبلاگ', 'val' => number_format($kpi['blog_posts']), 'icon' => 'pen-tool', 'warn' => false];
+}
+if ($canCampaigns) {
+  $secondaryKpis[] = ['href' => '/modules/campaigns/admin.php', 'label' => 'کمپین‌های فعال', 'val' => number_format($kpi['campaigns']), 'icon' => 'megaphone', 'warn' => false];
+}
+?>
+<?php if ($secondaryKpis): ?>
+<section class="kpi-grid" aria-label="آمار تکمیلی">
+  <?php foreach ($secondaryKpis as $sk): ?>
+    <a class="kpi-card<?= $sk['warn'] ? ' warn' : '' ?>" href="<?= $e($sk['href']) ?>">
+      <div class="kpi-card-body"><small><?= $e($sk['label']) ?></small><strong><?= $e($sk['val']) ?></strong></div>
+      <span class="kpi-card-ico"><?= fi_icon($sk['icon'], 17) ?></span>
     </a>
-    <a class="kpi-card<?= $kpi['pending_orders'] > 0 ? ' warn' : '' ?>" href="/modules/shop/admin.php?tab=orders">
-      <div class="kpi-card-body"><small>سفارش‌های باز</small><strong><?= number_format($kpi['pending_orders']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('activity', 17) ?></span>
-    </a>
-    <a class="kpi-card<?= $kpi['low_stock'] > 0 ? ' warn' : '' ?>" href="/modules/shop/admin.php?tab=products">
-      <div class="kpi-card-body"><small>محصولات</small><strong><?= number_format($kpi['products']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('tag', 17) ?></span>
-    </a>
-  <?php endif; ?>
-  <?php if ($canForms): ?>
-    <a class="kpi-card<?= $kpi['unread_forms'] > 0 ? ' warn' : '' ?>" href="/modules/forms/admin.php">
-      <div class="kpi-card-body"><small>پیام‌های جدید</small><strong><?= number_format($kpi['unread_forms']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('inbox', 17) ?></span>
-    </a>
-  <?php endif; ?>
-  <?php if ($canReviews): ?>
-    <a class="kpi-card<?= $kpi['pending_reviews'] > 0 ? ' warn' : '' ?>" href="/modules/reviews/admin.php">
-      <div class="kpi-card-body"><small>دیدگاه‌های باز</small><strong><?= number_format($kpi['pending_reviews']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('star', 17) ?></span>
-    </a>
-  <?php endif; ?>
-  <?php if ($canBlog): ?>
-    <a class="kpi-card" href="/modules/blog/admin.php">
-      <div class="kpi-card-body"><small>مقالات وبلاگ</small><strong><?= number_format($kpi['blog_posts']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('pen-tool', 17) ?></span>
-    </a>
-  <?php endif; ?>
-  <?php if ($canCampaigns): ?>
-    <a class="kpi-card" href="/modules/campaigns/admin.php">
-      <div class="kpi-card-body"><small>کمپین‌های فعال</small><strong><?= number_format($kpi['campaigns']) ?></strong></div>
-      <span class="kpi-card-ico"><?= fi_icon('megaphone', 17) ?></span>
-    </a>
-  <?php endif; ?>
+  <?php endforeach; ?>
 </section>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/views/setup-checklist.php'; fi_dashboard_render_setup_checklist(FASTILIE_ROOT); ?>
 

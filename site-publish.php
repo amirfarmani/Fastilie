@@ -242,6 +242,12 @@ function fi_site_publish_staging(
   }
 
   $rBase = rtrim($root, '/');
+  if (is_file(__DIR__ . '/modules/media/media-core.php')) {
+    require_once __DIR__ . '/modules/media/media-core.php';
+    if (function_exists('fi_media_sync_theme_assets')) {
+      try { fi_media_sync_theme_assets($root); } catch (Throwable $e) {}
+    }
+  }
   $hasBlogTpl = in_array('blog.html', $applyRes['files'], true) || in_array('post.html', $applyRes['files'], true) || is_file($rBase . '/blog/.fastilie-generated') || (is_file($rBase . '/index.html') && str_contains((string)file_get_contents($rBase . '/index.html'), 'data-fi-blog'));
   if ($hasBlogTpl && is_file($rBase . '/storage/modules/blog/data.json') && (!function_exists('fi_module_enabled') || fi_module_enabled('blog', $root))) {
     try {
@@ -335,6 +341,12 @@ function fi_site_rollback(
   }
 
   $rBase = rtrim($root, '/');
+  if (is_file(__DIR__ . '/modules/media/media-core.php')) {
+    require_once __DIR__ . '/modules/media/media-core.php';
+    if (function_exists('fi_media_sync_theme_assets')) {
+      try { fi_media_sync_theme_assets($root); } catch (Throwable $e) {}
+    }
+  }
   $hasBlogTpl = in_array('blog.html', $applyRes['files'], true) || in_array('post.html', $applyRes['files'], true) || is_file($rBase . '/blog/.fastilie-generated') || (is_file($rBase . '/index.html') && str_contains((string)file_get_contents($rBase . '/index.html'), 'data-fi-blog'));
   if ($hasBlogTpl && is_file($rBase . '/storage/modules/blog/data.json') && (!function_exists('fi_module_enabled') || fi_module_enabled('blog', $root))) {
     try {

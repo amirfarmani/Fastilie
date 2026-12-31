@@ -124,7 +124,6 @@ fi_admin_shell_start('فونت پنل و سایت', 'fonts', [
     <?php if (!$uploaded): ?>
       <div class="fi-empty">
         <b>هنوز فونت اختصاصی آپلود نشده است</b>
-        <p>فایل با فرمت WOFF2 (پیشنهادی و سبک) یا TTF را انتخاب و آپلود کنید.</p>
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">

@@ -1,51 +1,76 @@
 <?php
 declare(strict_types=1);
-// View: Shop Products & Shopify-Style Centered 2-Column Product Editor Modal (Unified fi-ui.css)
+// View: Shop Products & Centered 2-Column Product Editor Modal
 $prodTypeLabels = [
-  'simple' => 'فیزیکی ساده',
+  'simple' => 'فیزیکی',
   'variable' => 'متغیر',
-  'digital' => 'فایل دانلودی',
+  'digital' => 'دیجیتال',
 ];
 ?>
 <section class="sh-pane<?= $activeTab === 'products' ? ' active' : '' ?>" id="pane-products">
+  <div class="fi-kpi-strip">
+    <div class="fi-kpi-tile">
+      <span class="fi-kpi-label">کل محصولات فعال</span>
+      <div class="fi-kpi-row">
+        <strong class="fi-kpi-val"><?= (int)$prodActiveCount ?> محصول</strong>
+        <span class="fi-badge fi-badge--ok"><?= (int)$prodDigitalCount ?> دیجیتال · <?= (int)$prodPhysicalCount ?> فیزیکی</span>
+      </div>
+    </div>
+    <div class="fi-kpi-tile">
+      <span class="fi-kpi-label">رو به اتمام موجودی</span>
+      <div class="fi-kpi-row">
+        <strong class="fi-kpi-val"><?= (int)$prodLowStockCount ?> کالا</strong>
+        <span class="fi-badge <?= $prodLowStockCount > 0 ? 'fi-badge--warn' : 'fi-badge--neutral' ?>">کمتر از ۵ عدد</span>
+      </div>
+    </div>
+    <div class="fi-kpi-tile">
+      <span class="fi-kpi-label">پرفروش‌ترین هفته</span>
+      <div class="fi-kpi-row">
+        <strong class="fi-kpi-val--title" title="<?= $e($prodTopTitle) ?>"><?= $e($prodTopTitle) ?></strong>
+        <span class="fi-kpi-meta"><?= (int)$prodTopSales ?> فروش</span>
+      </div>
+    </div>
+  </div>
+
   <div class="fi-card">
-    <div class="fi-card-hd">
-      <div>
-        <h2 class="fi-card-title">لیست محصولات</h2>
-        <p class="fi-card-sub">مدیریت کالاهای فیزیکی، متغیر و فایل‌های دانلودی فروشگاه</p>
+    <div class="fi-seg-toolbar">
+      <div class="fi-seg-pills" role="group" aria-label="فیلتر محصولات">
+        <a class="fi-seg-pill<?= $ptype === '' ? ' active' : '' ?>" href="?tab=products<?= $pq !== '' ? '&amp;pq=' . urlencode($pq) : '' ?><?= $pcat > 0 ? '&amp;pcat=' . (int)$pcat : '' ?>">همه (<?= (int)$prodAllCount ?>)</a>
+        <a class="fi-seg-pill<?= $ptype === 'digital' ? ' active' : '' ?>" href="?tab=products&amp;ptype=digital<?= $pq !== '' ? '&amp;pq=' . urlencode($pq) : '' ?>">دیجیتال</a>
+        <a class="fi-seg-pill<?= $ptype === 'physical' ? ' active' : '' ?>" href="?tab=products&amp;ptype=physical<?= $pq !== '' ? '&amp;pq=' . urlencode($pq) : '' ?>">فیزیکی</a>
+        <a class="fi-seg-pill<?= $ptype === 'low_stock' ? ' active' : '' ?>" href="?tab=products&amp;ptype=low_stock<?= $pq !== '' ? '&amp;pq=' . urlencode($pq) : '' ?>">موجودی کم</a>
       </div>
       <div class="fi-row-gap">
-        <span class="fi-badge fi-badge--neutral"><?= $prodTotal ?> محصول</span>
+        <form method="get" class="fi-row-gap">
+          <input type="hidden" name="tab" value="products">
+          <?php if ($ptype !== ''): ?><input type="hidden" name="ptype" value="<?= $e($ptype) ?>"><?php endif; ?>
+          <span class="fi-pill-search">
+            <?= fi_icon('search', 15) ?>
+            <input type="search" name="pq" value="<?= $e($pq) ?>" class="fi-search" placeholder="جستجوی نام یا شناسه محصول…">
+          </span>
+          <select name="pstatus" class="fi-input fi-prod-filter-sel" aria-label="فیلتر وضعیت" onchange="this.form.submit()">
+            <option value="">همه وضعیت‌ها</option>
+            <option value="published"<?= $pstatus === 'published' ? ' selected' : '' ?>>منتشرشده</option>
+            <option value="draft"<?= $pstatus === 'draft' ? ' selected' : '' ?>>پیش‌نویس</option>
+          </select>
+          <?php if ($categories): ?>
+            <select name="pcat" class="fi-input fi-prod-filter-sel" aria-label="فیلتر دسته‌بندی" onchange="this.form.submit()">
+              <option value="0">همه دسته‌ها</option>
+              <?php foreach ($categories as $c): ?>
+                <option value="<?= (int)$c['id'] ?>"<?= $pcat === (int)$c['id'] ? ' selected' : '' ?>><?= $e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          <?php endif; ?>
+        </form>
         <button type="button" class="fi-btn fi-btn--primary" id="openProductDrawerBtn"><?= fi_icon('plus', 15) ?><span>افزودن محصول</span></button>
       </div>
     </div>
 
-    <form method="get" class="fi-toolbar">
-      <input type="hidden" name="tab" value="products">
-      <div class="fi-toolbar-group">
-        <input type="search" name="pq" value="<?= $e($pq) ?>" class="fi-search" placeholder="جست‌وجو در عنوان، کد کالا یا نشانی…">
-        <select name="pstatus" class="fi-input fi-prod-filter-sel" aria-label="فیلتر وضعیت">
-          <option value="">همه وضعیت‌ها</option>
-          <option value="published"<?= $pstatus === 'published' ? ' selected' : '' ?>>منتشرشده</option>
-          <option value="draft"<?= $pstatus === 'draft' ? ' selected' : '' ?>>پیش‌نویس</option>
-        </select>
-        <select name="pcat" class="fi-input fi-prod-filter-sel" aria-label="فیلتر دسته‌بندی">
-          <option value="0">همه دسته‌بندی‌ها</option>
-          <?php foreach ($categories as $c): ?>
-            <option value="<?= (int)$c['id'] ?>"<?= $pcat === (int)$c['id'] ? ' selected' : '' ?>><?= $e($c['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
-        <button type="submit" class="fi-btn fi-btn--secondary">اعمال فیلتر</button>
-        <?php if ($pq !== '' || $pstatus !== '' || $pcat > 0): ?><a class="fi-btn fi-btn--ghost" href="admin.php?tab=products">پاک کردن فیلترها</a><?php endif; ?>
-      </div>
-    </form>
-
     <?php if (!$products): ?>
       <div class="fi-empty">
-        <b><?= ($pq !== '' || $pstatus !== '' || $pcat > 0) ? 'محصولی با این فیلتر پیدا نشد' : 'هنوز محصولی ثبت نشده است' ?></b>
-        <p><?= ($pq !== '' || $pstatus !== '' || $pcat > 0) ? 'فیلترها را تغییر دهید یا پاک کنید تا همه محصولات نمایش داده شوند.' : 'اولین محصول خود را اضافه کنید یا محصولات فروشگاه قبلی را با چند کلیک وارد کنید.' ?></p>
+        <b><?= ($pq !== '' || $pstatus !== '' || $pcat > 0 || $ptype !== '') ? 'محصولی با این فیلتر پیدا نشد' : 'هنوز محصولی ثبت نشده است' ?></b>
         <div class="fi-row-gap fi-mt-sm">
-          <button type="button" class="fi-btn fi-btn--primary" id="emptyAddProdBtn"><?= fi_icon('plus', 15) ?><span>افزودن اولین محصول</span></button>
+          <button type="button" class="fi-btn fi-btn--primary" id="emptyAddProdBtn"><?= fi_icon('plus', 15) ?><span>افزودن محصول جدید</span></button>
           <a class="fi-btn fi-btn--secondary" href="/admin/ai-sync.php">تولید محتوای محصول با هوش مصنوعی</a>
           <?php if (!function_exists('fi_module_enabled') || fi_module_enabled('wp-migrator', FASTILIE_ROOT)): ?>
             <a class="fi-btn fi-btn--secondary" href="/modules/wp-migrator/admin.php">انتقال از ووکامرس / وردپرس</a>
@@ -76,59 +101,66 @@ $prodTypeLabels = [
         <table class="fi-table fi-zebra fi-mobile-cards">
           <thead>
             <tr>
-              <th><input type="checkbox" id="prodCheckAll" aria-label="انتخاب همه"></th>
-              <th>تصویر</th>
-              <th>عنوان محصول</th>
-              <th>نوع</th>
+              <th class="fi-col-chk"><input type="checkbox" id="prodCheckAll" aria-label="انتخاب همه"></th>
+              <th>محصول</th>
+              <th>دسته‌بندی</th>
               <th>قیمت</th>
               <th>موجودی</th>
               <th>وضعیت</th>
-              <th class="fi-col-actions">عملیات</th>
+              <th class="fi-col-actions">اقدام</th>
             </tr>
           </thead>
           <tbody>
             <?php foreach ($products as $p):
               $pTypeKey = (string)($p['type'] ?? 'simple');
-              $pTypeLbl = $prodTypeLabels[$pTypeKey] ?? $pTypeKey;
               $pUrl = '/product/' . rawurlencode((string)$p['slug']) . '/';
+              $pSku = trim((string)($p['sku'] ?? ''));
+              $pCatLabel = trim((string)($p['category_name'] ?? '')) ?: ($prodTypeLabels[$pTypeKey] ?? 'عمومی');
+              $isLowStock = $pTypeKey !== 'digital' && (int)$p['stock'] < 5;
+              $statusBadgeCls = $p['status'] !== 'published' ? 'fi-badge--neutral' : ($isLowStock ? 'fi-badge--warn' : 'fi-badge--ok');
+              $statusBadgeText = $p['status'] !== 'published' ? 'پیش‌نویس' : ($isLowStock ? 'موجودی کم' : 'منتشرشده');
             ?>
               <tr>
                 <td class="fi-mc-check" data-label="انتخاب"><input type="checkbox" class="prod-chk" value="<?= (int)$p['id'] ?>" aria-label="انتخاب محصول"></td>
-                <td class="fi-mc-thumb" data-label="تصویر">
-                  <?php if (!empty($p['image'])): ?>
-                    <img class="fi-table-thumb" src="<?= $e($p['image']) ?>" alt="" loading="lazy">
+                <td class="fi-mc-title" data-label="محصول">
+                  <div class="fi-prod-cell">
+                    <?php if (!empty($p['image'])): ?>
+                      <img class="fi-table-thumb" src="<?= $e($p['image']) ?>" alt="" loading="lazy">
+                    <?php else: ?>
+                      <img class="fi-table-thumb" src="/assets/placeholder.svg" alt="" loading="lazy">
+                    <?php endif; ?>
+                    <div>
+                      <a href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" class="fi-prod-title-link"><?= $e($p['title']) ?></a>
+                      <div class="fi-muted-xs"><?= $pSku !== '' ? 'شناسه: ' . $e($pSku) : $e($pUrl) ?></div>
+                    </div>
+                  </div>
+                </td>
+                <td data-label="دسته‌بندی" class="fi-cell-muted"><?= $e($pCatLabel) ?></td>
+                <td data-label="قیمت" class="fi-nowrap">
+                  <?php if (!empty($p['sale_price'])): ?>
+                    <s class="fi-prod-old-price"><?= $e($fmtPrice((int)$p['price'])) ?></s><br>
+                    <b><?= $e($fmtPrice((int)$p['sale_price'])) ?></b>
                   <?php else: ?>
-                    <div class="fi-table-thumb-empty">—</div>
+                    <b><?= $e($fmtPrice((int)$p['price'])) ?></b>
                   <?php endif; ?>
                 </td>
-                <td class="fi-mc-title" data-label="عنوان محصول">
-                  <div>
-                    <a href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" class="fi-prod-title-link"><?= $e($p['title']) ?></a>
-                    <div dir="ltr"><a href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" class="fi-prod-slug-link"><?= $e($pUrl) ?> ↗</a></div>
-                  </div>
+                <td data-label="موجودی" class="fi-nowrap">
+                  <?php if ($pTypeKey === 'digital'): ?>
+                    <span class="fi-cell-muted">نامحدود (دیجیتال)</span>
+                  <?php elseif ($isLowStock): ?>
+                    <span class="fi-stock-low"><?= (int)$p['stock'] ?> عدد باقی‌مانده</span>
+                  <?php else: ?>
+                    <span><?= (int)$p['stock'] ?> عدد</span>
+                  <?php endif; ?>
                 </td>
-                <td data-label="نوع"><span class="fi-badge fi-badge--neutral"><?= $e($pTypeLbl) ?></span></td>
-                <td data-label="قیمت" class="fi-nowrap">
-                  <div>
-                    <?php if (!empty($p['sale_price'])): ?>
-                      <s class="fi-prod-old-price"><?= $e($fmtPrice((int)$p['price'])) ?></s><br>
-                      <b><?= $e($fmtPrice((int)$p['sale_price'])) ?></b>
-                    <?php else: ?>
-                      <b><?= $e($fmtPrice((int)$p['price'])) ?></b>
-                    <?php endif; ?>
-                  </div>
-                </td>
-                <td data-label="موجودی"><?= $pTypeKey === 'digital' ? 'نامحدود' : (int)$p['stock'] ?></td>
                 <td data-label="وضعیت">
-                  <span class="fi-badge <?= $p['status'] === 'published' ? 'fi-badge--ok' : 'fi-badge--warn' ?>">
-                    <?= $p['status'] === 'published' ? 'منتشرشده' : 'پیش‌نویس' ?>
-                  </span>
+                  <span class="fi-badge <?= $statusBadgeCls ?>"><?= $e($statusBadgeText) ?></span>
                 </td>
-                <td class="fi-mc-actions" data-label="عملیات">
+                <td class="fi-mc-actions" data-label="اقدام">
                   <div class="fi-mc-btn-row fi-row-actions">
+                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" title="مشاهده صفحه محصول">مشاهده</a>
                     <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm edit-prod-btn" data-json="<?= $e(json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">ویرایش</button>
                     <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm prod-quick-toggle" data-id="<?= (int)$p['id'] ?>" data-next-op="<?= $p['status'] === 'published' ? 'draft' : 'publish' ?>"><?= $p['status'] === 'published' ? 'پیش‌نویس' : 'انتشار' ?></button>
-                    <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" title="مشاهده صفحه محصول">مشاهده ↗</a>
                     <button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-prod-btn" data-id="<?= (int)$p['id'] ?>">حذف</button>
                   </div>
                 </td>
@@ -142,7 +174,7 @@ $prodTypeLabels = [
         <div class="fi-toolbar fi-mt-sm">
           <span class="fi-help">صفحه <?= $ppage ?> از <?= $prodTotalPages ?> (کل: <?= $prodTotal ?>)</span>
           <div class="fi-row-gap">
-            <?php $pBaseQs = '?tab=products&pq=' . urlencode($pq) . '&pstatus=' . urlencode($pstatus) . '&pcat=' . (int)$pcat; ?>
+            <?php $pBaseQs = '?tab=products&pq=' . urlencode($pq) . '&pstatus=' . urlencode($pstatus) . '&pcat=' . (int)$pcat . '&ptype=' . urlencode($ptype); ?>
             <?php if ($ppage > 1): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($pBaseQs) ?>&ppage=<?= $ppage - 1 ?>">قبلی</a><?php endif; ?>
             <?php if ($ppage < $prodTotalPages): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="<?= $e($pBaseQs) ?>&ppage=<?= $ppage + 1 ?>">بعدی</a><?php endif; ?>
           </div>
@@ -235,8 +267,8 @@ $prodTypeLabels = [
             <h3 class="fi-prod-panel-title">انتشار و دسته‌بندی</h3>
             <label class="fi-field"><span>وضعیت انتشار</span>
               <select name="status" id="prodStatus">
-                <option value="published">منتشر شده (قابل خرید)</option>
-                <option value="draft">پیش‌نویس (مخفی)</option>
+                <option value="published">منتشرشده</option>
+                <option value="draft">پیش‌نویس</option>
               </select>
             </label>
             <label class="fi-field"><span>نوع محصول</span>

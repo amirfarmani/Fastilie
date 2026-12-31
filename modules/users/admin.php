@@ -137,7 +137,6 @@ fi_admin_shell_start(
           <?php if (!$viewOrders): ?>
             <div class="fi-empty">
               <b>هنوز سفارشی ثبت نشده است</b>
-              <p>سفارش‌هایی که این کاربر با حساب کاربری خود ثبت کند به‌صورت خودکار اینجا نمایش داده می‌شود.</p>
             </div>
           <?php else: ?>
             <div class="fi-table-wrap">
@@ -212,8 +211,11 @@ fi_admin_shell_start(
     </div>
   <?php else: ?>
     <?php if (!$channels['any']): ?>
-      <div class="u-warn">
-        <b>هشدار بازیابی رمز عبور:</b> هنوز هیچ کانال ایمیل یا پنل پیامکی فعال نشده است. اگر کاربری رمز عبور خود را فراموش کند، نمی‌تواند به‌صورت خودکار رمز را بازیابی کند و فقط می‌توانید از دکمه <b>«لینک بازیابی دستی»</b> در لیست کاربران زیر برای او لینک یک‌بارمصرف ۱ ساعته بسازید.
+      <div class="u-warn" role="alert">
+        <span class="u-warn-txt"><?= fi_icon('alert-triangle', 16) ?><span>کانال ایمیل یا پیامک فعال نیست؛ بازیابی خودکار رمز عبور کار نمی‌کند.</span></span>
+        <?php if (!$isRecoveryMode && $canUserSiteCfg): ?>
+          <a class="u-warn-link" href="/modules/users/admin.php?tab=recovery">تنظیم ایمیل و پیامک ←</a>
+        <?php endif; ?>
       </div>
     <?php else: ?>
       <div class="u-ok-banner">
@@ -222,28 +224,14 @@ fi_admin_shell_start(
       </div>
     <?php endif; ?>
 
-    <?php if (!$isRecoveryMode && $canUserSiteCfg): ?>
-    <div class="fi-toolbar fi-mb-12" data-fi-tabs="users">
-      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-tab active" data-fi-tab-target="list">لیست کاربران و مشتریان</button>
-      <div class="fi-row-actions">
-        <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/modules/users/admin.php?tab=recovery"><?= fi_icon('settings', 14) ?><span>تنظیمات ایمیل و پیامک</span></a>
-        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm fi-tab" data-fi-tab-target="guide"><?= fi_icon('code', 14) ?><span>راهنمای اتصال قالب</span></button>
-      </div>
-    </div>
-    <?php endif; ?>
-
     <!-- 1. Users list -->
     <section class="fi-card<?= $isRecoveryMode ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="users" data-fi-tab-panel="list">
       <div class="fi-card-hd">
-        <div>
-          <h2 class="fi-card-title">کاربران ثبت‌نام‌شده (<?= count($users) ?>)</h2>
-          <p class="fi-card-sub">کاربران می‌توانند با ایمیل یا شماره موبایل ثبت‌نام و وارد شوند و پروفایل خود را ویرایش کنند.</p>
-        </div>
+        <h2 class="fi-card-title">کاربران ثبت‌نام‌شده (<?= count($users) ?>)</h2>
       </div>
       <?php if (!$users): ?>
         <div class="fi-empty">
           <b>هنوز کاربری ثبت‌نام نکرده است</b>
-          <p>پس از ثبت‌نام اولین مشتری در سایت، اطلاعات حساب او در این بخش نمایش داده می‌شود.</p>
         </div>
       <?php else: ?>
         <div class="u-list">

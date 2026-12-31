@@ -85,7 +85,6 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
       <?php if (!$forms): ?>
         <div class="fi-empty">
           <b>هنوز پیامی دریافت نشده است</b>
-          <p>پس از ارسال اولین فرم توسط بازدیدکنندگان، پیام‌ها در این جدول نمایش داده می‌شوند.</p>
         </div>
       <?php else: ?>
         <div class="fi-toolbar fi-flex-between fi-mb-14">

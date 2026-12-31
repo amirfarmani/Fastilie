@@ -11,37 +11,45 @@
 </style>
 <link rel="stylesheet" href="/assets/storefront.css">
 <style>
-.bl-wrap{max-width:1080px;margin:0 auto;padding:34px 20px 64px}
-.bl-head{margin-bottom:32px}
-.bl-eyebrow{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;background:var(--st-pri-soft);color:var(--st-pri);font-size:12px;font-weight:700;margin-bottom:10px}
-.bl-title{font-size:clamp(26px,4vw,40px);line-height:1.35;margin:0 0 10px;font-weight:800;letter-spacing:-.3px}
-.bl-intro{color:var(--st-muted);max-width:640px;margin:0;font-size:15px;line-height:1.85}
-.bl-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:20px}
-.post{display:flex;flex-direction:column;background:var(--st-card);border:1px solid var(--st-bd);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--st-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
-.post:hover{transform:translateY(-3px);box-shadow:var(--st-shadow-h);border-color:var(--st-bd-strong)}
+.bl-wrap{max-width:1180px;margin:0 auto;padding:24px 20px 64px;flex:1 0 auto;width:100%}
+.bl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.bl-title{font-size:clamp(22px,3vw,30px);line-height:1.35;margin:4px 0 0;font-weight:800;letter-spacing:-.3px;color:var(--st-text)}
+.bl-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:920px){.bl-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.bl-posts{grid-template-columns:1fr}}
+.post{display:flex;flex-direction:column;background:var(--st-card);border:1px solid var(--st-bd);border-radius:var(--st-rad);overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--st-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.post:hover{transform:translateY(-2px);box-shadow:var(--st-shadow-h);border-color:var(--st-bd-strong)}
 .post img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--st-alt);display:block}
-.post-content{padding:18px 20px 20px;display:flex;flex-direction:column;gap:8px;flex:1}
+.post-content{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
 .post h2{font-size:17px;line-height:1.5;margin:0;font-weight:800;color:var(--st-text)}
-.post p{font-size:13.5px;color:var(--st-muted);margin:0;line-height:1.8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.date{font-size:12px;color:var(--st-muted);margin-top:auto;padding-top:10px;border-top:1px solid var(--st-bd)}
-.empty{grid-column:1/-1;padding:44px 20px;text-align:center;background:var(--st-card);border:1px dashed var(--st-bd-strong);border-radius:14px;color:var(--st-muted);font-size:14px}
+.post p{font-size:13.5px;color:var(--st-muted);margin:0;line-height:1.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.date{font-size:12px;color:var(--st-muted);margin-top:auto;padding-top:10px;border-top:1px solid var(--st-bd);display:flex;align-items:center;justify-content:space-between}
+@media(min-width:921px){
+  .bl-posts .post:first-child{grid-column:1/-1;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;padding:20px;gap:28px}
+  .bl-posts .post:first-child img{border-radius:14px;height:100%;max-height:320px}
+  .bl-posts .post:first-child .post-content{padding:8px 4px}
+  .bl-posts .post:first-child h2{font-size:24px;line-height:1.45}
+}
+.empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:var(--st-card);border:1px solid var(--st-bd);border-radius:var(--st-rad);color:var(--st-muted);font-size:14px}
 </style>
 </head>
 <body>
 <header data-fi-partial="header"></header>
 <div class="st-bar"><div class="st-bar-in">
   <a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a>
-  <nav class="st-nav" aria-label="منوی وبلاگ"><a href="/">صفحه اصلی</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop">فروشگاه</a></nav>
+  <nav class="st-site-nav" aria-label="منوی اصلی"><a href="/">صفحه اصلی</a><a href="/shop">فروشگاه</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop/track.php">پیگیری سفارش</a></nav>
+  <nav class="st-nav" aria-label="حساب و سبد"><a href="/shop/account.php">حساب کاربری</a><a href="/shop/checkout.php" class="st-cart-link">سبد خرید</a></nav>
 </div></div>
 <main class="bl-wrap">
   <div class="bl-head">
-    <span class="bl-eyebrow">{{BLOG_LABEL}}</span>
-    <h1 class="bl-title">{{BLOG_TITLE}}</h1>
-    <p class="bl-intro">{{BLOG_DESCRIPTION}}</p>
+    <div>
+      <nav class="st-bc" aria-label="مسیر صفحه"><a href="/">خانه</a><span>/</span><span>وبلاگ</span></nav>
+      <h1 class="bl-title">{{BLOG_TITLE}}</h1>
+    </div>
   </div>
   <section class="bl-posts">{{POST_LIST}}</section>
 </main>
-<footer class="st-footer"><div class="st-footer-in"><nav class="st-footer-nav"><a href="/">صفحه اصلی</a><a href="/blog/">وبلاگ</a><a href="/shop">فروشگاه</a></nav><div class="st-footer-meta"><p class="st-footer-copy">© {{SITE_NAME}}</p>{{POWERED_BY}}</div></div></footer>
+<footer class="st-footer"><div class="st-footer-in"><div class="st-footer-grid"><div class="st-footer-brand"><a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a><p class="st-footer-desc">{{BLOG_DESCRIPTION}}</p><div class="st-footer-meta"><span class="st-footer-meta-item"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span dir="ltr">۰۲۱-۸۸۴۴۱۲۰۰</span></span><span class="st-footer-meta-item"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>شنبه تا پنج‌شنبه ۹ تا ۱۸</span></span></div></div><div class="st-footer-col"><h3>دسترسی سریع</h3><nav class="st-footer-links"><a href="/">صفحه اصلی</a><a href="/shop">فروشگاه</a><a href="/blog/">وبلاگ و راهنما</a></nav></div><div class="st-footer-col"><h3>خدمات مشتریان</h3><nav class="st-footer-links"><a href="/track">پیگیری سفارش</a><a href="/account">حساب کاربری</a><a href="/checkout">سبد خرید و تسویه‌حساب</a></nav></div><div class="st-footer-col st-footer-trust-col"><h3>نمادهای اعتماد</h3><div class="st-trust-badges"><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><span>اینماد</span></div><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/><path d="M14.2 11v.8a1.4 1.4 0 0 0 2.8 0V11a5 5 0 1 0-2 4"/></svg></span><span>ساماندهی</span></div><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span><span>شاپرک</span></div></div></div></div><div class="st-footer-bottom"><p class="st-footer-copy">© ۱۴۰۵ {{SITE_NAME}} — تمامی حقوق محفوظ است.</p><div class="st-footer-perks"><span class="st-footer-perk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>ضمانت بازگشت ۷ روزه</span></span><span class="st-footer-perk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>ارسال سریع به سراسر کشور</span></span>{{POWERED_BY}}</div></div></div></footer>
 <footer data-fi-partial="footer"></footer>
 <script src="/assets/client.js" defer></script>
 <script src="/assets/router.js" defer></script>

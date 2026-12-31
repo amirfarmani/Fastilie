@@ -148,17 +148,14 @@ fi_store_breadcrumb($crumbs);
         ?>
           <article class="sh-prod">
             <a class="sh-thumb" href="<?= $e($pUrl) ?>">
-              <?php if (!empty($p['image'])): ?>
-                <img src="<?= $e($p['image']) ?>" alt="<?= $e($p['title']) ?>" loading="lazy">
-              <?php else: ?>
-                <div class="sh-thumb-ph" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div>
-              <?php endif; ?>
+              <img src="<?= $e(!empty($p['image']) ? $p['image'] : '/assets/placeholder.svg') ?>" alt="<?= $e($p['title']) ?>" loading="lazy">
               <?php if ($offPct > 0): ?><span class="sh-off"><?= fi_store_fa_num($offPct) ?>٪</span><?php endif; ?>
             </a>
             <div class="sh-body">
-              <?php if (!empty($p['category_name'])): ?>
-                <div class="sh-cat-tag"><?= $e($p['category_name']) ?></div>
-              <?php endif; ?>
+              <div class="sh-card-top">
+                <span class="sh-cat-tag"><?= $e(!empty($p['category_name']) ? $p['category_name'] : 'فروشگاه') ?></span>
+                <span class="st-badge <?= $inStock ? 'ok' : '' ?>"><?= $inStock ? 'موجود' : 'ناموجود' ?></span>
+              </div>
               <a class="sh-title" href="<?= $e($pUrl) ?>"><?= $e($p['title']) ?></a>
               <div class="sh-price">
                 <?php if ($sale > 0 && $price > $sale): ?><s><?= $e(fi_store_fmt_price($price)) ?></s><?php else: ?><span></span><?php endif; ?>

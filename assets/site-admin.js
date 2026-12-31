@@ -24,16 +24,48 @@
     });
   }
 
-  const zipUploadDrawer = document.getElementById('zipUploadDrawer');
+  const zipUploadModal = document.getElementById('zipUploadModal');
   const toggleZipUploadBtn = document.getElementById('toggleZipUploadBtn');
-  if (toggleZipUploadBtn && zipUploadDrawer) {
-    toggleZipUploadBtn.addEventListener('click', () => {
-      const opening = zipUploadDrawer.hidden;
-      zipUploadDrawer.hidden = !opening;
-      toggleZipUploadBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
-      toggleZipUploadBtn.textContent = opening ? 'بستن بخش آپلود ZIP' : 'جایگزینی قالب (آپلود ZIP)';
+  const closeZipModalBtn = document.getElementById('closeZipModalBtn');
+  const zipModalProgress = document.getElementById('zipModalProgress');
+  const zipSkelBar = document.getElementById('zipSkelBar');
+  const zipModalSteps = document.getElementById('zipModalSteps');
+  const zipModalResult = document.getElementById('zipModalResult');
+  const zipModalDoneActions = document.getElementById('zipModalDoneActions');
+  const zipModalPreviewBtn = document.getElementById('zipModalPreviewBtn');
+  const zipModalPublishBtn = document.getElementById('zipModalPublishBtn');
+  let zipModalBusy = false;
+
+  const resetZipModal = () => {
+    const formEl = document.getElementById('zipUploadForm');
+    if (formEl) formEl.hidden = false;
+    if (zipModalProgress) zipModalProgress.hidden = true;
+    if (zipSkelBar) zipSkelBar.hidden = false;
+    if (zipModalResult) { zipModalResult.hidden = true; zipModalResult.className = 'fi-upd-modal-result'; zipModalResult.textContent = ''; }
+    if (zipModalDoneActions) zipModalDoneActions.hidden = true;
+    if (closeZipModalBtn) closeZipModalBtn.hidden = false;
+    zipModalSteps?.querySelectorAll('li').forEach((li) => li.classList.remove('is-active', 'is-done', 'is-err'));
+  };
+  const setZipStep = (activeNum) => {
+    zipModalSteps?.querySelectorAll('li').forEach((li) => {
+      const n = Number(li.dataset.step || 0);
+      li.classList.toggle('is-done', n < activeNum);
+      li.classList.toggle('is-active', n === activeNum);
+      li.classList.remove('is-err');
     });
-  }
+  };
+  const openZipModal = () => {
+    resetZipModal();
+    zipUploadModal?.classList.add('is-open');
+  };
+  const closeZipModal = () => {
+    if (zipModalBusy) return;
+    zipUploadModal?.classList.remove('is-open');
+  };
+  toggleZipUploadBtn?.addEventListener('click', openZipModal);
+  closeZipModalBtn?.addEventListener('click', closeZipModal);
+  zipUploadModal?.addEventListener('click', (e) => { if (e.target === zipUploadModal) closeZipModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && zipUploadModal?.classList.contains('is-open')) closeZipModal(); });
 
   // 0. Single-page HTML Paste + Sandboxed Live Preview & Upload
   const singlePageForm = document.getElementById('singlePageForm');
@@ -194,7 +226,7 @@
     });
   }
 
-  // 1. ZIP Upload
+  // 1. Step-by-Step ZIP Upload inside Modal
   const uploadForm = document.getElementById('zipUploadForm');
   if (uploadForm) {
     uploadForm.addEventListener('submit', async (e) => {
@@ -203,27 +235,94 @@
       const btn = document.getElementById('uploadZipBtn');
       const file = input?.files?.[0];
       if (!file) {
-        showBox(siteNotice, 'لطفاً یک فایل ZIP انتخاب کنید.', true);
+        if (zipModalResult) {
+          zipModalResult.className = 'fi-upd-modal-result err';
+          zipModalResult.textContent = 'لطفاً یک فایل ZIP انتخاب کنید.';
+          zipModalResult.hidden = false;
+        }
         return;
       }
-      btn.disabled = true;
-      btn.textContent = 'در حال بررسی و استخراج…';
+      zipModalBusy = true;
+      if (btn) btn.disabled = true;
+      if (closeZipModalBtn) closeZipModalBtn.hidden = true;
+      if (zipModalResult) { zipModalResult.hidden = true; zipModalResult.textContent = ''; }
+      if (zipModalDoneActions) zipModalDoneActions.hidden = true;
+      uploadForm.hidden = true;
+      if (zipModalProgress) zipModalProgress.hidden = false;
+      if (zipSkelBar) zipSkelBar.hidden = false;
+      setZipStep(1);
+      const stepTimer = setTimeout(() => setZipStep(2), 900);
+
       try {
         const fd = new FormData();
         fd.append('action', 'upload');
         fd.append('site_zip', file);
-        const j = window.FastilieWidgets?.upload
-          ? await window.FastilieWidgets.upload('/api/site.php', fd, { csrf: token, anchor: uploadForm, label: 'در حال آپلود و بررسی بسته ZIP…' })
-          : await window.FastilieAPI.upload('/api/site.php', fd);
-        showBox(siteNotice, j.message || 'پیش‌نمایش آماده شد.');
-        location.href = '/admin/site.php?tab=upload';
+        const j = await window.FastilieAPI.upload('/api/site.php', fd);
+        clearTimeout(stepTimer);
+        setZipStep(4); // All 3 steps done
+        if (zipSkelBar) zipSkelBar.hidden = true;
+        const fCount = j?.staging?.file_count ? ` (${j.staging.file_count} فایل بررسی شد)` : '';
+        if (zipModalResult) {
+          zipModalResult.className = 'fi-upd-modal-result ok';
+          zipModalResult.textContent = (j.message || 'قالب با موفقیت آپلود و آماده انتشار شد.') + fCount;
+          zipModalResult.hidden = false;
+        }
+        if (zipModalDoneActions) zipModalDoneActions.hidden = false;
+        if (closeZipModalBtn) closeZipModalBtn.hidden = false;
+        zipModalBusy = false;
       } catch (err) {
-        showBox(siteNotice, err.message || 'خطا در آپلود فایل ZIP', true);
-        btn.disabled = false;
-        btn.textContent = 'آپلود و آماده‌سازی پیش‌نمایش';
+        clearTimeout(stepTimer);
+        if (zipSkelBar) zipSkelBar.hidden = true;
+        const cur = zipModalSteps?.querySelector('li.is-active');
+        if (cur) { cur.classList.remove('is-active'); cur.classList.add('is-err'); }
+        if (zipModalResult) {
+          zipModalResult.className = 'fi-upd-modal-result err';
+          zipModalResult.textContent = err.message || 'خطا در آپلود فایل ZIP';
+          zipModalResult.hidden = false;
+        }
+        uploadForm.hidden = false;
+        if (btn) btn.disabled = false;
+        if (closeZipModalBtn) closeZipModalBtn.hidden = false;
+        zipModalBusy = false;
       }
     });
   }
+
+  zipModalPreviewBtn?.addEventListener('click', () => {
+    location.href = '/admin/site.php?tab=upload#site-preview';
+  });
+
+  zipModalPublishBtn?.addEventListener('click', async () => {
+    if (!zipModalPublishBtn || zipModalBusy) return;
+    zipModalBusy = true;
+    zipModalPublishBtn.disabled = true;
+    if (zipModalPreviewBtn) zipModalPreviewBtn.disabled = true;
+    if (closeZipModalBtn) closeZipModalBtn.hidden = true;
+    zipModalPublishBtn.textContent = 'در حال بکاپ‌گیری و انتشار…';
+    if (zipSkelBar) zipSkelBar.hidden = false;
+    try {
+      const j = await window.FastilieAPI.post('/api/site.php', { action: 'publish' });
+      if (zipSkelBar) zipSkelBar.hidden = true;
+      if (zipModalResult) {
+        zipModalResult.className = 'fi-upd-modal-result ok';
+        zipModalResult.textContent = j.message || 'قالب جدید با موفقیت منتشر شد.';
+        zipModalResult.hidden = false;
+      }
+      setTimeout(() => { location.href = '/admin/site.php?tab=upload'; }, 600);
+    } catch (err) {
+      zipModalBusy = false;
+      if (zipSkelBar) zipSkelBar.hidden = true;
+      if (zipModalResult) {
+        zipModalResult.className = 'fi-upd-modal-result err';
+        zipModalResult.textContent = err.message || 'خطا در انتشار قالب جدید';
+        zipModalResult.hidden = false;
+      }
+      zipModalPublishBtn.disabled = false;
+      zipModalPublishBtn.textContent = 'تأیید و انتشار قالب';
+      if (zipModalPreviewBtn) zipModalPreviewBtn.disabled = false;
+      if (closeZipModalBtn) closeZipModalBtn.hidden = false;
+    }
+  });
 
   // 2. Preview page switcher, Publish & Discard
   const pageSelect = document.getElementById('previewPageSelect');

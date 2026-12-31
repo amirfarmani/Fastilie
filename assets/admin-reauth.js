@@ -1,8 +1,8 @@
 /**
- * Fastilie Admin Re-Authentication Modal (RTL Persian).
+ * Fastilie Admin Re-Authentication Modal (RTL Persian — Editorial v2).
  * Automatically intercepts any 403 JSON response with error === 'reauth_required',
- * prompts for current password or TOTP code, calls /api/system.php?action=reauth,
- * and seamlessly retries the original failed fetch request.
+ * renders the floating-avatar verification modal wired to window.FASTILIE_ADMIN_USER,
+ * calls /api/system.php?action=reauth, and seamlessly retries the original request.
  */
 (() => {
   'use strict';
@@ -12,93 +12,181 @@
   const nativeFetch = window.fetch.bind(window);
   let activePromise = null;
 
-  function buildModal() {
+  function resolveAdminProfile() {
+    const u = (window.FASTILIE_ADMIN_USER && typeof window.FASTILIE_ADMIN_USER === 'object')
+      ? window.FASTILIE_ADMIN_USER
+      : {};
+    const name = String(u.name || u.username || 'مالک کل').trim() || 'مالک کل';
+    const avatar = String(u.avatar || '').trim();
+    const initial = String(u.initial || name.charAt(0) || 'م').trim() || 'م';
+    return { name, avatar, initial };
+  }
+
+  function inferTitleFromRequest(urlStr, init, explicitTitle) {
+    if (explicitTitle && String(explicitTitle).trim()) return String(explicitTitle).trim();
+    const rawUrl = String(urlStr || '');
+    const rawBody = (init && typeof init.body === 'string') ? init.body : '';
+    if (rawUrl.includes('updater') || rawBody.includes('manual_update') || rawBody.includes('apply_update')) {
+      return 'تأیید هویت برای نصب دستی';
+    }
+    if (rawBody.includes('github_update') || rawBody.includes('install_github')) {
+      return 'تأیید هویت برای به‌روزرسانی هسته';
+    }
+    if (rawBody.includes('module') || rawUrl.includes('module')) {
+      return 'تأیید هویت برای مدیریت ماژول‌ها';
+    }
+    if (rawBody.includes('backup') || rawBody.includes('database') || rawBody.includes('save_db')) {
+      return 'تأیید هویت برای تنظیمات سیستم';
+    }
+    return 'تأیید هویت مالک';
+  }
+
+  function buildModal(titleText, descText) {
     const existing = document.getElementById('fiReauthModal');
     if (existing) existing.remove();
 
+    const user = resolveAdminProfile();
+
     const backdrop = document.createElement('div');
     backdrop.id = 'fiReauthModal';
+    backdrop.className = 'fi-reauth-backdrop';
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-labelledby', 'fiReauthTitle');
     backdrop.dir = 'rtl';
-    backdrop.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:16px';
 
     const card = document.createElement('div');
-    card.style.cssText = 'width:min(420px,100%);background:var(--fi-surface,#fff);color:var(--fi-text,#111827);border:1px solid var(--fi-border,#e5e7eb);border-radius:16px;padding:22px 24px;box-shadow:0 24px 60px rgba(0,0,0,.28);font-family:inherit';
+    card.className = 'fi-reauth-card';
+
+    const avatarWrap = document.createElement('div');
+    avatarWrap.className = 'fi-reauth-avatar';
+    avatarWrap.setAttribute('aria-hidden', 'true');
+    if (user.avatar) {
+      avatarWrap.classList.add('has-img');
+      const img = document.createElement('img');
+      img.src = user.avatar;
+      img.alt = user.name;
+      img.className = 'fi-reauth-avatar-img';
+      img.onerror = () => {
+        img.remove();
+        const fb = document.createElement('span');
+        fb.className = 'fi-reauth-avatar-init';
+        fb.textContent = user.initial;
+        avatarWrap.prepend(fb);
+      };
+      avatarWrap.appendChild(img);
+    } else {
+      const fb = document.createElement('span');
+      fb.className = 'fi-reauth-avatar-init';
+      fb.textContent = user.initial;
+      avatarWrap.appendChild(fb);
+    }
+    const dot = document.createElement('span');
+    dot.className = 'fi-reauth-avatar-dot';
+    avatarWrap.appendChild(dot);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'fi-reauth-close';
+    closeBtn.setAttribute('aria-label', 'بستن');
+    closeBtn.textContent = '×';
+
+    const head = document.createElement('div');
+    head.className = 'fi-reauth-head';
+
+    const userNameEl = document.createElement('div');
+    userNameEl.className = 'fi-reauth-user';
+    userNameEl.textContent = user.name;
 
     const title = document.createElement('h3');
     title.id = 'fiReauthTitle';
-    title.style.cssText = 'margin:0 0 8px;font-size:17px;font-weight:800';
-    title.textContent = 'تأیید هویت مجدد برای عملیات حساس';
+    title.className = 'fi-reauth-title';
+    title.textContent = titleText || 'تأیید هویت مالک';
 
     const desc = document.createElement('p');
-    desc.style.cssText = 'margin:0 0 14px;font-size:13px;line-height:1.7;color:var(--fi-muted,#64748b)';
-    desc.textContent = 'برای ادامه، رمز عبور فعلی یا کد تأیید دو مرحله‌ای (TOTP) خود را وارد کنید.';
+    desc.className = 'fi-reauth-desc';
+    desc.textContent = descText || 'برای اجرای این عملیات حساس، رمز عبور حساب خود را وارد کنید.';
+
+    head.append(userNameEl, title, desc);
 
     const form = document.createElement('form');
-    form.style.cssText = 'display:grid;gap:10px';
+    form.className = 'fi-reauth-form';
+
+    const body = document.createElement('div');
+    body.className = 'fi-reauth-body';
 
     const passLbl = document.createElement('label');
-    passLbl.style.cssText = 'display:grid;gap:4px;font-size:12.5px;font-weight:600';
-    passLbl.textContent = 'رمز عبور فعلی';
+    passLbl.className = 'fi-reauth-field';
+    const passTxt = document.createElement('span');
+    passTxt.textContent = 'رمز عبور فعلی';
     const passInp = document.createElement('input');
     passInp.type = 'password';
+    passInp.className = 'fi-reauth-input';
     passInp.autocomplete = 'current-password';
-    passInp.placeholder = 'رمز عبور پنل مدیریت';
-    passInp.style.cssText = 'width:100%;padding:9px 12px;border:1px solid var(--fi-border,#cbd5e1);border-radius:9px;font:inherit;background:var(--fi-bg,#fff);color:inherit';
-    passLbl.appendChild(passInp);
+    passInp.placeholder = '••••••••';
+    passLbl.append(passTxt, passInp);
 
     const totpLbl = document.createElement('label');
-    totpLbl.style.cssText = 'display:grid;gap:4px;font-size:12.5px;font-weight:600';
-    totpLbl.textContent = 'کد دو مرحله‌ای TOTP (در صورت فعال بودن)';
+    totpLbl.className = 'fi-reauth-field';
+    const totpTxt = document.createElement('span');
+    totpTxt.textContent = 'کد تأیید دو مرحله‌ای (در صورت فعال بودن)';
     const totpInp = document.createElement('input');
     totpInp.type = 'text';
+    totpInp.className = 'fi-reauth-input fi-reauth-input--otp';
     totpInp.inputMode = 'numeric';
     totpInp.maxLength = 6;
     totpInp.dir = 'ltr';
     totpInp.placeholder = '123456';
-    totpInp.style.cssText = 'width:100%;padding:9px 12px;border:1px solid var(--fi-border,#cbd5e1);border-radius:9px;font:inherit;background:var(--fi-bg,#fff);color:inherit;text-align:center;letter-spacing:3px';
-    totpLbl.appendChild(totpInp);
+    totpLbl.append(totpTxt, totpInp);
 
     const errBox = document.createElement('div');
+    errBox.className = 'fi-reauth-err';
     errBox.setAttribute('role', 'alert');
-    errBox.style.cssText = 'font-size:12.5px;color:#b91c1c;min-height:18px';
+
+    body.append(passLbl, totpLbl, errBox);
 
     const actions = document.createElement('div');
-    actions.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:6px';
-
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'fi-btn fi-btn--secondary';
-    cancelBtn.textContent = 'انصراف';
+    actions.className = 'fi-reauth-foot';
 
     const okBtn = document.createElement('button');
     okBtn.type = 'submit';
-    okBtn.className = 'fi-btn fi-btn--primary';
+    okBtn.className = 'fi-reauth-btn-primary';
     okBtn.textContent = 'تأیید و ادامه';
 
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'fi-reauth-btn-sec';
+    cancelBtn.textContent = 'انصراف';
+
     actions.append(cancelBtn, okBtn);
-    form.append(passLbl, totpLbl, errBox, actions);
-    card.append(title, desc, form);
+    form.append(body, actions);
+    card.append(avatarWrap, closeBtn, head, form);
     backdrop.appendChild(card);
     document.body.appendChild(backdrop);
 
-    return { backdrop, desc, form, passInp, totpInp, errBox, cancelBtn, okBtn };
+    return { backdrop, desc, form, passInp, totpInp, errBox, closeBtn, cancelBtn, okBtn };
   }
 
-  function promptReauth(message) {
+  function promptReauth(message, opts = {}) {
     if (activePromise) return activePromise;
     activePromise = new Promise((resolve) => {
-      const ui = buildModal();
-      if (message && ui.desc) {
-        ui.desc.textContent = String(message);
-      }
+      const titleText = opts && opts.title ? String(opts.title) : 'تأیید هویت مالک';
+      const descText = (message && String(message).trim())
+        ? String(message).trim()
+        : 'برای اجرای این عملیات حساس، رمز عبور حساب خود را وارد کنید.';
+      const ui = buildModal(titleText, descText);
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape') finish(false);
+      };
       const finish = (ok) => {
+        document.removeEventListener('keydown', onKeyDown);
         ui.backdrop.remove();
         activePromise = null;
         resolve(ok);
       };
+      document.addEventListener('keydown', onKeyDown);
+      ui.closeBtn.addEventListener('click', () => finish(false));
       ui.cancelBtn.addEventListener('click', () => finish(false));
       ui.backdrop.addEventListener('click', (e) => {
         if (e.target === ui.backdrop) finish(false);
@@ -163,7 +251,8 @@
     if (!body || body.error !== 'reauth_required') {
       return res;
     }
-    const ok = await promptReauth(body.message || '');
+    const modalTitle = inferTitleFromRequest(urlStr, init, body.title || '');
+    const ok = await promptReauth(body.message || '', { title: modalTitle });
     if (!ok) return res;
     const retryInit = Object.assign({}, init || {}, { _fiReauthRetried: true });
     return nativeFetch(input, retryInit);

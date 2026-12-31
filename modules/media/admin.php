@@ -5,8 +5,16 @@ fi_require_module_enabled('media', 'admin', FASTILIE_ROOT);
 require_once __DIR__ . '/media-core.php';
 fi_require_perm_page('media');
 
+fi_media_sync_theme_assets(FASTILIE_ROOT);
 $folders = fi_media_folders_summary(FASTILIE_ROOT);
 $storage = fi_media_storage_stats(FASTILIE_ROOT);
+$storageBytes = (int)($storage['total_bytes'] ?? 0);
+$storageQuota = 5 * 1024 * 1024 * 1024; // 5 GB display reference
+$storagePct = $storageBytes > 0 ? min(100, max(2, round(($storageBytes / $storageQuota) * 100, 2))) : 0;
+$storageLabel = $storageBytes >= 1048576
+  ? (number_format($storageBytes / 1048576, 1) . ' MB')
+  : (number_format($storageBytes / 1024, 1) . ' KB');
+$faNum = static fn(int $n): string => strtr((string)$n, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
 
@@ -18,28 +26,27 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
   <aside class="fi-card md-sidebar" aria-label="پوشه‌های رسانه">
     <div class="md-sb-hd">
       <strong>پوشه‌های رسانه</strong>
-      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="mdNewFolderBtn">+ پوشه</button>
+      <button type="button" class="md-new-folder-pill" id="mdNewFolderBtn"><?= fi_icon('plus', 14) ?><span>پوشه جدید</span></button>
     </div>
     <nav class="md-folder-list" id="mdFolderList" role="tablist" aria-label="انتخاب پوشه">
       <?php foreach ($folders as $f): ?>
         <div class="md-folder-row">
           <button type="button" class="md-folder-btn<?= $f['slug'] === 'all' ? ' active' : '' ?>" data-folder="<?= $e($f['slug']) ?>">
             <span><?= $e($f['label']) ?></span>
-            <span class="md-folder-cnt"><?= (int)$f['count'] ?></span>
+            <span class="md-folder-cnt"><?= $e($faNum((int)$f['count'])) ?></span>
           </button>
         </div>
       <?php endforeach; ?>
     </nav>
     <div class="md-storage-box" id="mdStorageStat">
       <div class="md-storage-row">
-        <span>فضای مصرفی رسانه</span>
-        <strong id="mdStorageBytes" dir="ltr"><?= number_format(((int)$storage['total_bytes']) / 1048576, 2) ?> MB</strong>
+        <span class="md-storage-lbl"><?= fi_icon('database', 14) ?><span>فضای مصرفی</span></span>
+        <strong id="mdStorageBytes" dir="ltr"><?= $e($storageLabel) ?> / 5 GB</strong>
       </div>
-      <small id="mdStorageFiles"><?= (int)$storage['total_files'] ?> فایل ثبت‌شده</small>
-    </div>
-    <div class="md-sb-foot">
-      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-w-full" id="mdAutoOrganizeBtn">مرتب‌سازی هوشمند فایل‌های قبلی</button>
-      <small>فایل‌های عمومی را بر اساس استفاده در وبلاگ، فروشگاه، کمپین و برگه‌ها دسته‌بندی می‌کند.</small>
+      <div class="md-storage-track" aria-hidden="true">
+        <span class="md-storage-fill" id="mdStorageBar" style="width:<?= $e((string)$storagePct) ?>%"></span>
+      </div>
+      <small id="mdStorageFiles"><?= $e($faNum((int)($storage['total_files'] ?? 0))) ?> فایل در کتابخانه رسانه</small>
     </div>
   </aside>
 
@@ -50,44 +57,48 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
       <form id="mediaUploadForm">
         <div id="mdDropzone" class="md-dropzone" tabindex="0" role="button" aria-label="ناحیه رهاسازی یا انتخاب فایل">
           <input type="file" name="file" id="mdFileInput" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf" multiple hidden>
-          <div class="md-dz-title">فایل‌ها را بکشید و رها کنید، کلیک کنید یا با <kbd>Ctrl+V</kbd> بچسبانید (آپلود خودکار شروع می‌شود)</div>
+          <div class="md-dz-icon" aria-hidden="true"><?= fi_icon('upload-cloud', 26) ?></div>
+          <div class="md-dz-title">فایل‌ها را اینجا بکشید و رها کنید یا با <kbd>Ctrl+V</kbd> بچسبانید</div>
           <div class="md-dz-sub" id="mdDzStatus">پشتیبانی از JPG، PNG، WebP، GIF و PDF (حداکثر ۱۰ مگابایت) — تشخیص خودکار فایل تکراری فعال است</div>
         </div>
-        <div class="fi-toolbar md-upload-opts">
-          <div class="fi-toolbar-group fi-flex-1">
-            <select id="mdUploadFolder" class="fi-input fi-select-md" aria-label="پوشه مقصد آپلود">
-              <?php foreach ($folders as $f): if ($f['slug'] === 'all') continue; ?>
-                <option value="<?= $e($f['slug']) ?>" <?= $f['slug'] === 'general' ? 'selected' : '' ?>><?= $e($f['label']) ?></option>
-              <?php endforeach; ?>
-            </select>
-            <label class="fi-toggle-row fi-m-0">
+        <div class="md-upload-opts">
+          <div class="md-upload-opts-right">
+            <label class="md-webp-check">
               <input type="checkbox" name="convert_webp" id="mdWebpCheck" value="1" checked>
-              <span>تبدیل خودکار به WebP</span>
+              <span>تبدیل خودکار تصاویر به WebP هنگام آپلود</span>
             </label>
           </div>
-          <button type="submit" id="mdUploadBtn" class="fi-btn fi-btn--primary">آپلود فایل(ها)</button>
+          <button type="submit" id="mdUploadBtn" class="md-upload-cta"><?= fi_icon('upload-cloud', 15) ?><span>انتخاب فایل از دستگاه</span></button>
         </div>
       </form>
       <div id="mdUploadProgress" class="fi-up-slot"></div>
     </section>
 
-    <section class="fi-card">
-      <div class="fi-card-hd fi-mb-12">
-        <h2 class="fi-card-title fi-flex"><span>فایل‌ها</span> <span class="fi-badge fi-badge--neutral" id="mdTotalBadge">۰ فایل</span></h2>
-        <div class="fi-mode-switch" id="mdViewSwitch" aria-label="نحوه نمایش">
-          <button type="button" class="fi-mode-btn active" data-view="grid"><?= fi_icon('grid', 14) ?><span>کارتی</span></button>
-          <button type="button" class="fi-mode-btn" data-view="list"><?= fi_icon('list', 14) ?><span>لیستی</span></button>
+    <section class="fi-card md-files-card">
+      <div class="md-files-hd">
+        <div class="md-files-title-wrap">
+          <h2 class="md-files-title">فایل‌ها</h2>
+          <span class="md-count-pill" id="mdTotalBadge"><?= $e($faNum((int)($storage['total_files'] ?? 0))) ?> فایل</span>
+        </div>
+        <div class="md-files-hd-actions">
+          <button type="button" class="md-smart-btn" id="mdAutoOrganizeBtn"><?= fi_icon('sparkles', 14) ?><span>مرتب‌سازی هوشمند فایل‌ها</span></button>
+          <div class="md-view-switch" id="mdViewSwitch" aria-label="نحوه نمایش">
+            <button type="button" class="md-view-btn active" data-view="grid"><?= fi_icon('grid', 14) ?><span>کارتی</span></button>
+            <button type="button" class="md-view-btn" data-view="list"><?= fi_icon('list', 14) ?><span>لیستی</span></button>
+          </div>
         </div>
       </div>
-      <div class="md-filter-bar fi-mb-sm">
-        <input type="search" id="mdSearchInput" class="fi-search" placeholder="جستجو در نام فایل یا متن جایگزین…">
-        <select id="mdSortSelect" class="fi-input" aria-label="مرتب‌سازی">
+
+      <div class="md-filter-bar">
+        <input type="search" id="mdSearchInput" class="md-search-pill" placeholder="جستجو در نام فایل یا متن جایگزین…">
+        <select id="mdSortSelect" class="fi-input md-sort-pill" aria-label="مرتب‌سازی">
           <option value="newest">جدیدترین</option>
           <option value="largest">حجیم‌ترین</option>
           <option value="oldest">قدیمی‌ترین</option>
           <option value="name">نام فایل</option>
         </select>
       </div>
+
       <div class="md-type-chips" id="mdTypeFilter" role="group" aria-label="فیلتر نوع فایل">
         <button type="button" class="md-type-chip active" data-type="">همه</button>
         <button type="button" class="md-type-chip" data-type="image">تصاویر</button>
@@ -159,6 +170,7 @@ fi_admin_shell_start('کتابخانه رسانه', 'media', [
       <a class="fi-btn fi-btn--secondary" id="mdInspOpenBtn" href="#" target="_blank" rel="noopener">باز کردن ↗</a>
       <button type="button" class="fi-btn fi-btn--danger" id="mdInspDeleteBtn">حذف</button>
     </div>
+    <p id="mdInspThemeNote" class="fi-help fi-mt-sm" hidden>این تصویر بخشی از فایل‌های قالب فعال است و قابل حذف نیست؛ می‌توانید آن را درجا جایگزین کنید.</p>
   </div>
 </aside>
 

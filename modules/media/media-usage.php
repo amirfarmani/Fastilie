@@ -194,7 +194,7 @@ function fi_media_usage(string $idOrUrl, string $root = FASTILIE_ROOT): array {
 
   // 6. Site Settings (logo, favicon, OG image)
   if (is_file($root . '/storage/settings.json') && $has((string)@file_get_contents($root . '/storage/settings.json'))) {
-    $refs[] = ['type' => 'settings', 'label' => 'تنظیمات سایت', 'title' => 'لوگو / فاوآیکون / سئو', 'href' => '/admin/system.php?tab=seo'];
+    $refs[] = ['type' => 'settings', 'label' => 'تنظیمات سایت', 'title' => 'لوگو / فاوآیکون / سئو', 'href' => '/admin/settings.php'];
   }
 
   // 7. Visual Editor content.json

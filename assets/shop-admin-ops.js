@@ -55,12 +55,16 @@
       const trEl = document.getElementById('omTrackingCode');
       const subEl = document.getElementById('omOrderSub');
       const bdgEl = document.getElementById('omSummaryBadge');
+      const ordBdgEl = document.getElementById('omOrderBadge');
+      const shipEl = document.getElementById('omShippingMethod');
       const nmEl = document.getElementById('omSummaryName');
       const mbEl = document.getElementById('omSummaryMobile');
       const adEl = document.getElementById('omSummaryAddress');
       if (idEl) idEl.value = String(o.id || 0);
       if (stEl) { stEl.value = o.order_status || 'processing'; stEl.dispatchEvent(new Event('change')); }
       if (trEl) trEl.value = o.tracking_code || '';
+      if (ordBdgEl) ordBdgEl.textContent = o.order_number ? `#${o.order_number}` : '—';
+      if (shipEl) shipEl.textContent = o.shipping_title || 'پست پیشتاز / پیش‌فرض';
       if (subEl) subEl.textContent = `وضعیت سفارش #${o.order_number || ''} و کد رهگیری پستی را به‌روزرسانی کنید.`;
       if (bdgEl) bdgEl.textContent = o.order_status_label || '—';
       if (nmEl) nmEl.textContent = o.customer_name || '—';

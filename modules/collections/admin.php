@@ -103,8 +103,7 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
       <?php if (!$items): ?>
         <div class="fi-empty">
           <b>هنوز <?= $e($activeSchema['singular']) ?> ثبت نشده است</b>
-          <p>اولین مورد را اضافه کنید تا صفحه عمومی <code>/<?= $e($activeSlug) ?>/</code> به‌صورت خودکار ساخته شود.</p>
-          <button type="button" class="fi-btn fi-btn--primary fi-mt-sm" id="emptyNewItemBtn"><?= fi_icon('plus', 15) ?><span>افزودن اولین <?= $e($activeSchema['singular']) ?></span></button>
+          <button type="button" class="fi-btn fi-btn--primary fi-mt-sm" id="emptyNewItemBtn"><?= fi_icon('plus', 15) ?><span><?= $e($activeSchema['singular']) ?> جدید</span></button>
         </div>
       <?php else: ?>
         <div class="fi-table-wrap">
@@ -151,12 +150,13 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
       <?php endif; ?>
     </section>
 
-    <aside class="fi-drawer" id="itemDrawer" aria-label="فرم ویرایش آیتم">
-      <div class="fi-drawer-head">
-        <h2 id="itemDrawerTitle" class="fi-drawer-title">افزودن <?= $e($activeSchema['singular']) ?> جدید</h2>
-        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-close-drawer="itemDrawer">بستن ✕</button>
-      </div>
-      <div class="fi-drawer-body">
+    <div class="fi-modal-backdrop" id="itemDrawer" role="dialog" aria-modal="true" aria-labelledby="itemDrawerTitle">
+      <div class="fi-product-modal">
+        <div class="fi-drawer-head">
+          <h2 id="itemDrawerTitle" class="fi-drawer-title">افزودن <?= $e($activeSchema['singular']) ?> جدید</h2>
+          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-close-drawer="itemDrawer">بستن ✕</button>
+        </div>
+        <div class="fi-drawer-body">
         <form id="itemForm">
           <input type="hidden" name="id" id="itemId" value="">
           <input type="hidden" name="collection" value="<?= $e($activeSlug) ?>">
@@ -169,8 +169,8 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
           <div class="fi-grid-2">
             <label class="fi-field"><span>وضعیت انتشار</span>
               <select name="status" id="itemStatus" class="fi-input">
-                <option value="published">منتشرشده (نمایش عمومی)</option>
-                <option value="draft">پیش‌نویس (مخفی)</option>
+                <option value="published">منتشرشده</option>
+                <option value="draft">پیش‌نویس</option>
               </select>
             </label>
             <label class="fi-field"><span>تاریخ</span><input type="date" name="date" id="itemDate" class="fi-input" dir="ltr" value="<?= $e(gmdate('Y-m-d')) ?>"></label>
@@ -233,17 +233,19 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
             <button type="submit" class="fi-btn fi-btn--primary">ذخیره و انتشار صفحه</button>
           </div>
         </form>
+        </div>
       </div>
-    </aside>
+    </div>
   <?php endif; ?>
 
   <?php if ($canSchema): ?>
-    <aside class="fi-drawer" id="schemaDrawer" aria-label="مدیریت ساختار مجموعه‌ها">
-      <div class="fi-drawer-head">
-        <h2 class="fi-drawer-title">مدیریت مجموعه‌ها (ویژه مالک و طراح)</h2>
-        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-close-drawer="schemaDrawer">بستن ✕</button>
-      </div>
-      <div class="fi-drawer-body">
+    <div class="fi-modal-backdrop" id="schemaDrawer" role="dialog" aria-modal="true" aria-label="مدیریت ساختار مجموعه‌ها">
+      <div class="fi-product-modal">
+        <div class="fi-drawer-head">
+          <h2 class="fi-drawer-title">مدیریت مجموعه‌ها (ویژه مالک و طراح)</h2>
+          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-close-drawer="schemaDrawer">بستن ✕</button>
+        </div>
+        <div class="fi-drawer-body">
         <div class="fi-mb-14">
           <strong class="fi-preset-title">افزودن سریع از الگوهای آماده</strong>
           <div class="fi-flex-sm fi-flex-wrap">
@@ -268,8 +270,9 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
             <button type="submit" class="fi-btn fi-btn--primary">ذخیره ساختار مجموعه</button>
           </div>
         </form>
+        </div>
       </div>
-    </aside>
+    </div>
   <?php endif; ?>
 </div>
 
@@ -299,6 +302,11 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
   const openDrawer = (id) => document.getElementById(id)?.classList.add('is-open');
   const closeDrawer = (id) => document.getElementById(id)?.classList.remove('is-open');
   document.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', () => closeDrawer(b.dataset.closeDrawer)));
+  ['itemDrawer', 'schemaDrawer'].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener('click', (ev) => { if (ev.target === el) closeDrawer(id); });
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { closeDrawer('itemDrawer'); closeDrawer('schemaDrawer'); } });
 
   document.querySelectorAll('.install-preset-btn').forEach((b) => b.addEventListener('click', async () => {
     try {

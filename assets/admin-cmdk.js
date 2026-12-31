@@ -107,6 +107,8 @@
     const escHint = document.createElement('kbd');
     escHint.className = 'fi-cmdk-esc';
     escHint.textContent = 'Esc';
+    escHint.title = 'بستن (Esc)';
+    escHint.addEventListener('click', close);
 
     head.appendChild(inputEl);
     head.appendChild(escHint);
@@ -298,6 +300,8 @@
     prevFocus = document.activeElement;
     isOpen = true;
     backdrop.hidden = false;
+    backdrop.classList.add('open', 'is-open');
+    document.body.classList.add('fi-cmdk-open');
     inputEl.value = '';
     renderList('');
     fetchLive('');
@@ -307,7 +311,9 @@
   function close() {
     if (!isOpen || !backdrop) return;
     isOpen = false;
+    backdrop.classList.remove('open', 'is-open');
     backdrop.hidden = true;
+    document.body.classList.remove('fi-cmdk-open');
     if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
   }
 
@@ -317,7 +323,7 @@
 
   document.addEventListener('keydown', (e) => {
     const key = String(e.key || '').toLowerCase();
-    const isK = key === 'k' || e.code === 'KeyK';
+    const isK = key === 'k' || key === 'ن' || e.code === 'KeyK';
     if ((e.ctrlKey || e.metaKey) && !e.altKey && isK) {
       e.preventDefault();
       if (isOpen) close();

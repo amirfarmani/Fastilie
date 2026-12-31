@@ -138,8 +138,6 @@ $icoSpark = function_exists('fi_icon') ? fi_icon('sparkles', 20) : '';
 $icoCopy = function_exists('fi_icon') ? fi_icon('copy', 15) : '';
 $icoUp = function_exists('fi_icon') ? fi_icon('upload-cloud', 24) : '';
 $icoExt = function_exists('fi_icon') ? fi_icon('external-link', 14) : '';
-$icoSun = function_exists('fi_icon') ? fi_icon('sun', 16) : '';
-$icoMoon = function_exists('fi_icon') ? fi_icon('moon', 16) : '';
 $previewPages = is_array($health['pages'] ?? null) ? $health['pages'] : [];
 $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewPages[0]['preview_url'] : (string)($health['preview_url'] ?? '/');
 ?>
@@ -148,86 +146,154 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>راه‌اندازی سریع | Fastilie</title>
+<title>راه‌اندازی سریع | فستی‌لای</title>
 <link rel="icon" href="/assets/favicon.svg">
 <link rel="stylesheet" href="/assets/fi-design.css?v=<?= $ver ?>">
-<script nonce="<?= fi_csp_nonce() ?>">try{if(localStorage.getItem('fi_admin_theme')==='dark')document.documentElement.dataset.theme='dark';}catch(_){}</script>
 <style>
-  body.ob-body{margin:0;min-height:100vh;background:var(--fi-bg,#f6f6fb);color:var(--fi-text,#181826)} .ob-topbar{position:sticky;top:0;z-index:20;background:var(--fi-surface,#fff);border-bottom:1px solid var(--fi-border)}
-  .ob-topbar-in{max-width:1180px;margin:0 auto;height:62px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:14px} .ob-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--fi-text)}
-  .ob-brand img{width:30px;height:30px;border-radius:8px} .ob-brand strong{font-size:14.5px;font-weight:800} .ob-stepper{display:flex;align-items:center;gap:8px}
-  .ob-st{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;font-size:12px;font-weight:700;color:var(--fi-muted);text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s}
-  .ob-st i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;background:var(--fi-surface-alt);border:1px solid var(--fi-border);color:var(--fi-muted)}
-  .ob-st.active{background:var(--fi-primary-soft);color:var(--fi-primary);border-color:var(--fi-primary-border)} .ob-st.active i{background:var(--fi-primary);border-color:var(--fi-primary);color:var(--fi-on-primary,#fff)}
-  .ob-st.done{color:var(--fi-ok-fg,#15803d)} .ob-st.done i{background:var(--fi-ok-bg);border-color:var(--fi-ok-bd);color:var(--fi-ok-fg,#15803d)}
-  .ob-prog-track{height:3px;background:var(--fi-border);overflow:hidden} .ob-prog-fill{height:100%;background:var(--fi-primary);transition:width .25s ease} .ob-prog-fill.done{background:#16a34a}
-  .ob-wrap{max-width:1180px;margin:0 auto;padding:24px 20px 48px} .ob-wrap.ob-wide{max-width:min(1680px,97vw)}
-  .ob-card{max-width:780px;margin:0 auto;background:var(--fi-surface);border:1px solid var(--fi-border);border-radius:var(--fi-radius-card,24px);padding:28px 30px;box-shadow:var(--fi-shadow-card)}
-  .ob-h1{margin:0 0 6px;font-size:19px;font-weight:800;color:var(--fi-text)} .ob-lead{margin:0 0 22px;font-size:13px;color:var(--fi-muted);line-height:1.75}
-  .ob-sec{padding-top:18px;margin-top:18px;border-top:1px solid var(--fi-border)} .ob-sec:first-of-type{padding-top:0;margin-top:0;border-top:0}
-  .ob-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px} .ob-sec-hd h2{margin:0;font-size:14px;font-weight:800;color:var(--fi-text)} .ob-sec-hd span{font-size:11.5px;color:var(--fi-muted)}
-  .ob-field{margin-bottom:14px} .ob-lbl{display:block;font-size:12.5px;font-weight:700;color:var(--fi-text);margin-bottom:6px}
-  .ob-inp{width:100%;height:42px;border:1.5px solid var(--fi-border-strong);border-radius:10px;padding:0 13px;background:var(--fi-input-bg,#fff);color:var(--fi-text);font:inherit;font-size:13.5px;outline:none}
-  .ob-inp:focus-visible{border-color:var(--fi-border-strong);outline:1px solid var(--fi-primary);outline-offset:2px;box-shadow:none} .ob-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .ob-rcard{position:relative;display:flex;align-items:flex-start;gap:12px;border:1.5px solid var(--fi-border);border-radius:13px;padding:15px 16px;cursor:pointer;background:var(--fi-surface);transition:border-color .15s,background .15s}
-  .ob-rcard:hover{border-color:var(--fi-primary);background:var(--fi-surface-alt)} .ob-rcard:has(input:checked){border-color:var(--fi-primary);background:var(--fi-primary-soft)} .ob-rcard input{position:absolute;opacity:0;pointer-events:none}
-  .ob-rcard-ico{width:40px;height:40px;border-radius:10px;background:var(--fi-surface-alt);color:var(--fi-primary);display:grid;place-items:center;flex:none;border:1px solid var(--fi-border)} .ob-rcard:has(input:checked) .ob-rcard-ico{background:var(--fi-primary);color:var(--fi-on-primary,#fff);border-color:var(--fi-primary)}
-  .ob-rcard-txt{flex:1;min-width:0} .ob-rcard-txt strong{display:block;font-size:13.5px;font-weight:800;color:var(--fi-text);margin-bottom:3px} .ob-rcard-txt p{margin:0;font-size:11.8px;color:var(--fi-muted);line-height:1.65}
-  .ob-rdot{width:18px;height:18px;border-radius:50%;border:2px solid var(--fi-border-strong);flex:none;margin-top:2px} .ob-rcard:has(input:checked) .ob-rdot{border-color:var(--fi-primary);background:var(--fi-primary);box-shadow:inset 0 0 0 3px var(--fi-surface)}
-  .ob-amber{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;border-radius:11px;background:var(--fi-warn-bg);border:1.5px solid var(--fi-warn-bd);color:var(--fi-warn-fg);margin:14px 0 12px;cursor:pointer}
-  .ob-amber input{width:17px;height:17px;margin-top:2px;accent-color:#d97706;flex:none} .ob-amber span{font-size:12.5px;font-weight:700;line-height:1.65}
-  .ob-amber-link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;margin-inline-start:6px}
-  .ob-drop{border:2px dashed var(--fi-border-strong);border-radius:13px;padding:24px 18px;text-align:center;background:var(--fi-surface-alt);cursor:pointer;transition:border-color .15s,background .15s}
-  .ob-drop:hover,.ob-drop.drag{border-color:var(--fi-primary);background:var(--fi-primary-soft)} .ob-drop.is-ready{border-style:solid;border-color:#16a34a;background:var(--fi-ok-bg,#f0fdf4)}
-  .ob-drop-ico{width:44px;height:44px;border-radius:12px;background:var(--fi-primary-soft);color:var(--fi-primary);display:grid;place-items:center;margin:0 auto 10px}
-  .ob-term{margin-top:12px;background:#161427;color:rgba(255,255,255,.94);border:1px solid #2a2744;border-radius:13px;overflow:hidden}
-  .ob-term-hd{padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.09);display:flex;align-items:center;justify-content:space-between;gap:10px} .ob-term-hd strong{font-size:13px;font-weight:800;color:#fff}
-  .ob-copy-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-  .ob-copy-btn:hover{background:var(--fi-primary);border-color:var(--fi-primary);color:var(--fi-on-primary)} .ob-copy-btn.ok{background:#16a34a;border-color:#22c55e}
-  .ob-prompt{width:100%;min-height:210px;border:0;padding:14px 16px;font:inherit;font-size:12px;line-height:1.85;background:transparent;color:rgba(255,255,255,.9);resize:vertical;outline:none}
-  .ob-term-ft{padding:10px 15px;border-top:1px solid rgba(255,255,255,.08);font-size:11.5px;color:#a5a9c7}
-  .ob-footbar{margin-top:22px;padding-top:18px;border-top:1px solid var(--fi-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  .ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 18px;border-radius:10px;border:1px solid var(--fi-border-strong);background:var(--fi-surface);color:var(--fi-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
-  .ob-btn:hover{border-color:var(--fi-primary);background:var(--fi-surface-alt)} .ob-btn.primary{background:var(--fi-primary);border-color:var(--fi-primary);color:var(--fi-on-primary,#fff);padding:10px 22px}
-  .ob-btn.primary:hover{background:var(--fi-primary-hover)} .ob-btn.primary:disabled{opacity:.48;cursor:not-allowed}
-  .ob-btn.ghost{border-color:transparent;background:transparent;color:var(--fi-muted);padding:7px 11px;font-size:12.5px} .ob-btn.ghost:hover{color:var(--fi-text);background:var(--fi-surface-alt)}
-  .ob-notice{max-width:780px;margin:0 auto 16px;padding:11px 15px;border-radius:11px;font-size:13px;line-height:1.7} .ob-notice.err{background:var(--fi-err-bg);color:var(--fi-err-fg);border:1px solid var(--fi-err-bd)}
-  .ob-step2{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start} .ob-side{background:var(--fi-surface,#fff);border:1px solid var(--fi-border);border-radius:16px;padding:20px}
-  .ob-role-list{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px} .ob-role-item{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:10px;background:var(--fi-surface-alt);border:1px solid var(--fi-border);font-size:11.5px;min-width:0}
-  .ob-role-dot{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none} .ob-role-dot.ok{background:var(--fi-ok-bg,#dcfce7);color:var(--fi-ok-fg,#15803d)} .ob-role-dot.neu{background:var(--fi-surface);color:var(--fi-muted);border:1px solid var(--fi-border)}
-  .ob-files-list{list-style:none;margin:0 0 12px;padding:0;max-height:220px;overflow-y:auto;display:grid;gap:5px}
-  .ob-file-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--fi-border);background:var(--fi-surface-alt);color:var(--fi-text);font:inherit;font-size:11.5px;cursor:pointer;text-align:right}
-  .ob-file-btn:hover,.ob-file-btn.active{border-color:var(--fi-primary);background:var(--fi-primary-soft);color:var(--fi-primary)}
-  .ob-seed-box{display:flex;align-items:flex-start;gap:10px;padding:12px 13px;border-radius:11px;background:var(--fi-surface-alt);border:1px solid var(--fi-border);margin:12px 0 14px;cursor:pointer}
-  .ob-seed-box input{width:17px;height:17px;margin-top:2px;accent-color:var(--fi-primary);flex:none} .ob-seed-box span{font-size:12px;line-height:1.65;color:var(--fi-text)}
-  .ob-browser{min-width:0;background:var(--fi-surface,#fff);border:1px solid var(--fi-border);border-radius:16px;overflow:hidden}
-  .ob-browser-bar{padding:10px 14px;border-bottom:1px solid var(--fi-border);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--fi-surface-alt)}
-  .ob-ptabs{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
-  .ob-ptab{white-space:nowrap;flex:none;padding:6px 12px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--fi-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-  .ob-ptab.active{background:var(--fi-surface);color:var(--fi-primary);border-color:var(--fi-border)} .ob-vp-wrap{padding:12px;background:var(--fi-bg);overflow:auto}
-  .ob-iframe{width:100%;max-width:100%;height:680px;display:block;margin-inline:auto;border:1px solid var(--fi-border);border-radius:11px;background:var(--fi-surface);transition:width .2s ease}
-  .ob-iframe.tablet{width:768px;max-width:100%} .ob-iframe.mobile{width:390px;max-width:100%}
-  .ob-up-prog{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--fi-surface-alt);border:1px solid var(--fi-border)} .ob-up-prog.show{display:block}
-  .ob-up-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:var(--fi-text);margin-bottom:6px}
-  .ob-pub-prog{display:none;background:var(--fi-primary-soft);border:1.5px solid var(--fi-primary);border-radius:12px;padding:14px;margin-top:12px} .ob-hide{display:none!important}
-  @media(max-width:920px){.ob-step2,.ob-grid2{grid-template-columns:1fr}.ob-stepper{display:none}.ob-card{padding:20px 18px}}
+  body.ob-body{margin:0;min-height:100vh;background:#f3f4f6;color:#18181b;font-feature-settings:"tnum" 1}
+  .ob-topbar{position:sticky;top:0;z-index:20;background:#ffffff;border-bottom:1px solid #e5e7eb}
+  .ob-topbar-in{max-width:1180px;margin:0 auto;height:64px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .ob-topbar-actions{display:flex;align-items:center;gap:8px}
+  .ob-form-reset{margin:0}
+  .ob-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#18181b}
+  .ob-brand img{width:32px;height:32px;border-radius:10px}
+  .ob-brand strong{font-size:14.5px;font-weight:800}
+  .ob-stepper{display:flex;align-items:center;gap:8px}
+  .ob-st{display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;color:#64748b;text-decoration:none;border:1px solid transparent;transition:background .15s,border-color .15s,color .15s}
+  .ob-st i{width:20px;height:20px;border-radius:999px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;background:#f5f6f8;color:#64748b;font-variant-numeric:tabular-nums}
+  .ob-st.active{background:#f4f4f5;color:#18181b;border-color:#e5e7eb}
+  .ob-st.active i{background:#18181b;color:#ffffff}
+  .ob-st.done{color:#065f46;background:#ecfdf5;border-color:#a7f3d0}
+  .ob-st.done i{background:#065f46;color:#ffffff}
+  .ob-prog-track{height:3px;background:#e5e7eb;overflow:hidden;border-radius:999px}
+  .ob-prog-fill{height:100%;width:0%;background:#18181b;transition:width .25s ease}
+  .ob-prog-fill.done{background:#065f46}
+  .ob-wrap{max-width:1180px;margin:0 auto;padding:28px 20px 52px}
+  .ob-wrap.ob-wide{max-width:min(1640px,97vw)}
+  .ob-card{max-width:780px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:24px;padding:30px 32px}
+  .ob-h1{margin:0 0 6px;font-size:20px;font-weight:800;color:#18181b}
+  .ob-h1-sm{font-size:17px;margin:0}
+  .ob-lead{margin:0 0 22px;font-size:13px;color:#64748b;line-height:1.75}
+  .ob-lead-compact{margin-bottom:12px}
+  .ob-sec{padding-top:20px;margin-top:20px;border-top:1px solid #e5e7eb}
+  .ob-sec:first-of-type{padding-top:0;margin-top:0;border-top:0}
+  .ob-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .ob-sec-hd h2{margin:0;font-size:14px;font-weight:800;color:#18181b}
+  .ob-sec-hd span{font-size:11.5px;color:#64748b}
+  .ob-field{margin-bottom:14px}
+  .ob-field-spaced{margin:14px 0 12px}
+  .ob-lbl{display:block;font-size:12.5px;font-weight:700;color:#18181b;margin-bottom:6px}
+  .ob-inp{width:100%;height:42px;border:1px solid #e5e7eb;border-radius:999px;padding:0 16px;background:#ffffff;color:#18181b;font:inherit;font-size:13.5px;outline:none}
+  .ob-inp:focus-visible{border-color:#18181b;outline:1px solid #18181b;outline-offset:2px}
+  .ob-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ob-rcard{position:relative;display:flex;align-items:flex-start;gap:12px;border:1px solid transparent;border-radius:16px;padding:16px;cursor:pointer;background:#f5f6f8;transition:border-color .15s,background .15s}
+  .ob-rcard:hover{border-color:#d4d4d8;background:#f4f4f5}
+  .ob-rcard:has(input:checked){border-color:#18181b;background:#ffffff}
+  .ob-rcard input{position:absolute;opacity:0;pointer-events:none}
+  .ob-rcard-ico{width:40px;height:40px;border-radius:12px;background:#ffffff;color:#18181b;display:grid;place-items:center;flex:none}
+  .ob-rcard:has(input:checked) .ob-rcard-ico{background:#18181b;color:#ffffff}
+  .ob-rcard-txt{flex:1;min-width:0}
+  .ob-rcard-txt strong{display:block;font-size:13.5px;font-weight:800;color:#18181b;margin-bottom:3px}
+  .ob-rcard-txt p{margin:0;font-size:12px;color:#64748b;line-height:1.65}
+  .ob-rdot{width:18px;height:18px;border-radius:999px;border:1.5px solid #cbd5e1;flex:none;margin-top:2px;background:#ffffff}
+  .ob-rcard:has(input:checked) .ob-rdot{border-color:#18181b;background:#18181b;box-shadow:inset 0 0 0 3px #ffffff}
+  .ob-amber{display:flex;align-items:flex-start;gap:10px;padding:13px 16px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;margin:14px 0 12px;cursor:pointer}
+  .ob-amber input{width:17px;height:17px;margin-top:3px;accent-color:#18181b;flex:none}
+  .ob-amber span{font-size:12.5px;font-weight:700;line-height:1.65}
+  .ob-amber-link{background:none;border:0;padding:0;color:#92400e;text-decoration:underline;font:inherit;font-weight:800;cursor:pointer;margin-inline-start:6px}
+  .ob-drop{border:1.5px dashed #cbd5e1;border-radius:16px;padding:24px 18px;text-align:center;background:#f5f6f8;cursor:pointer;transition:border-color .15s,background .15s}
+  .ob-drop-compact{margin-top:12px;padding:18px 16px}
+  .ob-drop:hover,.ob-drop.drag{border-color:#18181b;background:#f4f4f5}
+  .ob-drop:focus-visible{outline:1px solid #18181b;outline-offset:2px}
+  .ob-drop.is-ready{border-style:solid;border-color:#a7f3d0;background:#ecfdf5}
+  .ob-drop-ico{width:44px;height:44px;border-radius:14px;background:#ffffff;color:#18181b;display:grid;place-items:center;margin:0 auto 10px}
+  .ob-drop-title{display:block;font-size:13.5px;color:#18181b;margin-bottom:4px}
+  .ob-drop-title-sm{font-size:13px;margin-bottom:3px}
+  .ob-drop-hint{color:#64748b;font-size:12px}
+  .ob-starter-form{margin-top:10px;text-align:center}
+  .ob-term{background:#f5f6f8;color:#18181b;border-radius:14px;overflow:hidden}
+  .ob-term-hd{padding:11px 16px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ob-term-hd strong{font-size:13px;font-weight:800;color:#18181b}
+  .ob-copy-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #e5e7eb;background:#ffffff;color:#18181b;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ob-copy-btn:hover{border-color:#18181b;background:#f4f4f5}
+  .ob-copy-btn.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+  .ob-prompt{width:100%;min-height:210px;border:0;padding:14px 16px;font:inherit;font-size:12.5px;line-height:1.85;background:transparent;color:#18181b;resize:vertical;outline:none;border-radius:0 0 14px 14px}
+  .ob-prompt:focus-visible{outline:1px solid #18181b;outline-offset:-2px}
+  .ob-term-ft{padding:10px 16px;border-top:1px solid #e5e7eb;font-size:11.5px;color:#64748b}
+  .ob-footbar{margin-top:22px;padding-top:18px;border-top:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .ob-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 20px;border-radius:999px;border:1px solid #e5e7eb;background:#ffffff;color:#18181b;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .ob-btn:hover{background:#f5f6f8;border-color:#d4d4d8}
+  .ob-btn:focus-visible{outline:1px solid #18181b;outline-offset:2px}
+  .ob-btn.primary{background:#18181b;border-color:#18181b;color:#ffffff;padding:0 24px}
+  .ob-btn.primary:hover{opacity:.9}
+  .ob-btn.primary:disabled{opacity:.45;cursor:not-allowed}
+  .ob-btn.full{width:100%}
+  .ob-btn.ghost{border-color:transparent;background:transparent;color:#64748b;height:38px;padding:0 12px;font-size:12.5px}
+  .ob-btn.ghost:hover{color:#18181b;background:#f5f6f8}
+  .ob-btn.ghost-sm{height:32px;padding:0 10px;font-size:11.5px}
+  .ob-notice{max-width:780px;margin:0 auto 16px;padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.7}
+  .ob-notice.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+  .ob-upload-status{margin-top:8px;font-size:12.5px;color:#64748b;min-height:18px}
+  .ob-step2{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+  .ob-side{background:#ffffff;border:1px solid #e5e7eb;border-radius:24px;padding:22px}
+  .ob-side-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .ob-brand-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#f5f6f8;font-size:11px;font-weight:700;color:#18181b;font-variant-numeric:tabular-nums}
+  .ob-brand-dot{width:10px;height:10px;border-radius:999px;display:inline-block;background:#18181b;border:1px solid #e5e7eb}
+  .ob-role-list{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .ob-role-item{display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;background:#f5f6f8;font-size:11.5px;min-width:0}
+  .ob-role-txt{min-width:0}
+  .ob-role-txt strong{display:block;font-size:11.5px;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ob-role-txt small{font-size:10.5px;color:#64748b}
+  .ob-role-dot{width:20px;height:20px;border-radius:999px;display:grid;place-items:center;font-size:10.5px;font-weight:800;flex:none}
+  .ob-role-dot.ok{background:#ecfdf5;color:#065f46}
+  .ob-role-dot.neu{background:#ffffff;color:#64748b}
+  .ob-files-hd{font-size:11.5px;font-weight:700;color:#64748b;margin:8px 0 6px}
+  .ob-files-list{list-style:none;margin:0 0 12px;padding:0;max-height:220px;overflow-y:auto;display:grid;gap:6px}
+  .ob-file-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid transparent;background:#f5f6f8;color:#18181b;font:inherit;font-size:11.5px;cursor:pointer;text-align:right;white-space:nowrap}
+  .ob-file-btn:hover,.ob-file-btn.active{border-color:#18181b;background:#ffffff}
+  .ob-file-code{font-size:10.5px;color:#64748b;overflow:hidden;text-overflow:ellipsis}
+  .ob-warn-band{padding:11px 14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:12px;line-height:1.65;margin-bottom:12px}
+  .ob-seed-box{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;background:#f5f6f8;margin:12px 0 14px;cursor:pointer}
+  .ob-seed-box input{width:17px;height:17px;margin-top:3px;accent-color:#18181b;flex:none}
+  .ob-seed-box span{font-size:12px;line-height:1.65;color:#18181b}
+  .ob-back-wrap{margin-top:14px;text-align:center}
+  .ob-browser{min-width:0;background:#ffffff;border:1px solid #e5e7eb;border-radius:24px;overflow:hidden}
+  .ob-browser-bar{padding:10px 16px;border-bottom:1px solid #e5e7eb;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f5f6f8;flex-wrap:wrap}
+  .ob-ptabs{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}
+  .ob-ptab{white-space:nowrap;flex:none;height:34px;padding:0 13px;border-radius:999px;border:1px solid transparent;background:transparent;color:#64748b;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .ob-ptab:hover{color:#18181b;background:#ffffff}
+  .ob-ptab.active{background:#18181b;color:#ffffff}
+  .ob-ptab-muted{font-size:12px;color:#64748b}
+  .ob-vp-tools{display:flex;align-items:center;gap:4px;flex:none;border-inline-start:1px solid #e5e7eb;padding-inline-start:10px}
+  .ob-vp-wrap{padding:14px;background:#f3f4f6;overflow:auto}
+  .ob-iframe{width:100%;max-width:100%;height:680px;display:block;margin-inline:auto;border:1px solid #e5e7eb;border-radius:14px;background:#ffffff;transition:width .2s ease}
+  .ob-iframe.tablet{width:768px;max-width:100%}
+  .ob-iframe.mobile{width:390px;max-width:100%}
+  .ob-up-prog{display:none;margin-top:12px;padding:12px 14px;border-radius:14px;background:#f5f6f8}
+  .ob-up-prog.show{display:block}
+  .ob-up-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;color:#18181b;margin-bottom:6px;font-variant-numeric:tabular-nums}
+  .ob-pub-prog{display:none;background:#f5f6f8;border-radius:14px;padding:14px;margin-top:12px}
+  .ob-pub-prog.show{display:block}
+  .ob-pub-msg{display:block;font-size:12.5px;color:#18181b;margin-bottom:8px}
+  .ob-hide{display:none!important}
+  .fi-tabular{font-variant-numeric:tabular-nums}
+  @media(max-width:920px){.ob-step2,.ob-grid2{grid-template-columns:1fr}.ob-stepper{display:none}.ob-card{padding:22px 18px}}
 </style>
 </head>
-<body class="ob-body" data-accent="<?= $e(function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal') ?>">
+<body class="ob-body">
 <header class="ob-topbar">
   <div class="ob-topbar-in">
-    <a class="ob-brand" href="/admin/"><span class="fi-brand-mark" aria-hidden="true">ف</span><strong>راه‌اندازی سریع Fastilie</strong></a>
+    <a class="ob-brand" href="/admin/"><span class="fi-brand-mark" aria-hidden="true"><img src="/assets/logo.svg" alt="فستی‌لای" width="32" height="32"></span><strong>راه‌اندازی سریع فستی‌لای</strong></a>
     <nav class="ob-stepper" aria-label="مراحل راه‌اندازی">
       <?php for ($i = 1; $i <= 2; $i++): $cls = ($i < $step) ? 'done' : ($i === $step ? 'active' : ''); ?>
         <a class="ob-st <?= $cls ?>" href="/admin/onboarding.php?step=<?= $i ?>"><i><?= ($i < $step) ? '✓' : $i ?></i><span><?= $e($stepTitles[$i]) ?></span></a>
       <?php endfor; ?>
     </nav>
-    <div style="display:flex;align-items:center;gap:6px">
-      <button type="button" class="fi-theme-btn" id="fiThemeToggle" title="تغییر تم شب و روز" aria-label="تغییر تم شب و روز"><span class="fi-ico-moon"><?= $icoMoon ?></span><span class="fi-ico-sun"><?= $icoSun ?></span></button>
-      <form method="post" style="margin:0"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>"><input type="hidden" name="action" value="skip"><button type="submit" class="ob-btn ghost">رد شدن</button></form>
+    <div class="ob-topbar-actions">
+      <form method="post" class="ob-form-reset"><input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>"><input type="hidden" name="action" value="skip"><button type="submit" class="ob-btn ghost">رد شدن</button></form>
     </div>
   </div>
-  <div class="ob-prog-track"><div class="ob-prog-fill" style="width:<?= $progressPct ?>%"></div></div>
+  <div class="ob-prog-track"><div class="ob-prog-fill" id="obTopProgFill" data-pct="<?= (int)$progressPct ?>"></div></div>
 </header>
 
 <main class="ob-wrap<?= $step === 2 ? ' ob-wide' : '' ?>">
@@ -236,21 +302,21 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
   <?php if ($step === 1): ?>
     <section class="ob-card">
       <h1 class="ob-h1">راه‌اندازی سایت در ۲ مرحله ساده</h1>
-      <p class="ob-lead">ابتدا نوع سایت و سپس وضعیت قالب HTML خود را مشخص کنید تا فستی‌لای ساختار آن را خودکار متصل کند.</p>
+      <p class="ob-lead">ابتدا نوع سایت و سپس وضعیت قالب را مشخص کنید تا فستی‌لای ساختار آن را به‌صورت خودکار متصل کند.</p>
 
       <div class="ob-sec">
         <div class="ob-sec-hd"><h2>۱. نوع سایت شما چیست؟</h2><span>در صورت نیاز به پرداخت آنلاین، فروش دوره یا رزرو، حالت فروشگاهی را انتخاب کنید</span></div>
         <div class="ob-grid2" role="radiogroup" aria-label="نوع سایت">
           <label class="ob-rcard"><input type="radio" name="site_type" value="shop" <?= $siteType === 'shop' ? 'checked' : '' ?>><span class="ob-rcard-ico"><?= $icoBag ?></span><span class="ob-rcard-txt"><strong>فروشگاهی / دارای پرداخت</strong><p>فروش محصول، دوره آموزشی، رزرو نوبت و درگاه پرداخت آنلاین (فعال‌سازی خودکار زیرساخت فروشگاه).</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
-          <label class="ob-rcard"><input type="radio" name="site_type" value="personal" <?= $siteType !== 'shop' ? 'checked' : '' ?>><span class="ob-rcard-ico"><?= $icoGlobe ?></span><span class="ob-rcard-txt"><strong>شرکتی / شخصی / وبلاگ</strong><p>معرفی خدمات، نمونه‌کار، لندینگ، فرم تماس و وبلاگ استاتیک فوق‌سریع بدون بخش فروشگاه.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
+          <label class="ob-rcard"><input type="radio" name="site_type" value="personal" <?= $siteType !== 'shop' ? 'checked' : '' ?>><span class="ob-rcard-ico"><?= $icoGlobe ?></span><span class="ob-rcard-txt"><strong>شرکتی / شخصی / وبلاگ</strong><p>معرفی خدمات، نمونه‌کار، صفحه فرود، فرم تماس و وبلاگ سریع بدون بخش فروشگاه.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
         </div>
       </div>
 
       <div class="ob-sec">
-        <div class="ob-sec-hd"><h2>۲. وضعیت قالب HTML شما</h2><span>قالب آماده دارید یا می‌خواهید با هوش مصنوعی بسازید؟</span></div>
+        <div class="ob-sec-hd"><h2>۲. وضعیت قالب سایت شما</h2><span>قالب آماده دارید یا می‌خواهید با هوش مصنوعی بسازید؟</span></div>
         <div class="ob-grid2" role="radiogroup" aria-label="وضعیت قالب">
-          <label class="ob-rcard"><input type="radio" name="theme_source" value="have" checked><span class="ob-rcard-ico"><?= $icoCode ?></span><span class="ob-rcard-txt"><strong>قالب HTML را از قبل آماده دارم</strong><p>بسته ZIP قالب HTML آماده است و می‌خواهم برای بررسی و پیش‌نمایش آپلود کنم.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
-          <label class="ob-rcard"><input type="radio" name="theme_source" value="ai"><span class="ob-rcard-ico"><?= $icoSpark ?></span><span class="ob-rcard-txt"><strong>قالب ندارم (ساخت با هوش مصنوعی)</strong><p>پرامپت استاندارد فستی‌لای را کپی کن تا ChatGPT، Claude یا Gemini قالب آماده برایت بسازد.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
+          <label class="ob-rcard"><input type="radio" name="theme_source" value="have" checked><span class="ob-rcard-ico"><?= $icoCode ?></span><span class="ob-rcard-txt"><strong>قالب را از قبل آماده دارم</strong><p>بسته ZIP قالب آماده است و می‌خواهم برای بررسی و پیش‌نمایش آپلود کنم.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
+          <label class="ob-rcard"><input type="radio" name="theme_source" value="ai"><span class="ob-rcard-ico"><?= $icoSpark ?></span><span class="ob-rcard-txt"><strong>قالب ندارم (ساخت با هوش مصنوعی)</strong><p>راهنمای استاندارد فستی‌لای را کپی کنید تا ابزار هوش مصنوعی قالب آماده برایتان بسازد.</p></span><span class="ob-rdot" aria-hidden="true"></span></label>
         </div>
 
         <input type="file" id="obZipInput" accept=".zip" class="ob-hide">
@@ -258,16 +324,16 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
         <div id="obPanelHave">
           <label class="ob-amber">
             <input type="checkbox" id="obContractCheck" <?= $hasStaged ? 'checked' : '' ?>>
-            <span>تأیید می‌کنم قالب HTML من مطابق قرارداد استاندارد فستی‌لای آماده شده است.<button type="button" class="ob-amber-link" id="obShowPromptLink">مشاهده پرامپت قرارداد</button></span>
+            <span>تأیید می‌کنم قالب من مطابق استاندارد طراحی فستی‌لای آماده شده است.<button type="button" class="ob-amber-link" id="obShowPromptLink">مشاهده راهنمای استاندارد</button></span>
           </label>
           <div class="ob-drop<?= $hasStaged ? ' is-ready' : '' ?>" id="obDropZone" role="button" tabindex="0">
             <div class="ob-drop-ico"><?= $icoUp ?></div>
-            <strong id="obZipName" style="display:block;font-size:13.5px;margin-bottom:4px">
+            <strong id="obZipName" class="ob-drop-title fi-tabular">
               <?= $hasStaged ? ('✓ قالب آماده پیش‌نمایش شناسایی شد (' . (int)$health['page_count'] . ' صفحه) — برای تعویض کلیک کنید') : 'فایل ZIP قالب را اینجا بکشید یا کلیک کنید (آپلود خودکار)' ?>
             </strong>
-            <small style="color:var(--fi-muted)">فرمت مجاز: .zip شامل index.html و فایل‌های استایل و تصاویر</small>
+            <small class="ob-drop-hint">فرمت مجاز: فایل فشرده ZIP شامل صفحه اصلی و فایل‌های استایل و تصاویر</small>
           </div>
-          <form method="post" id="obStarterForm" style="margin-top:8px;text-align:center">
+          <form method="post" id="obStarterForm" class="ob-starter-form">
             <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
             <input type="hidden" name="action" value="install_starter">
             <input type="hidden" name="site_name" id="obStarterName" value="<?= $e($siteName) ?>">
@@ -277,32 +343,32 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
         </div>
 
         <div id="obPanelAi" class="ob-hide">
-          <div class="ob-field" style="margin:14px 0 10px">
-            <label class="ob-lbl" for="obSiteName">نام سایت یا برند (اختیاری — برای شخصی‌سازی پرامپت)</label>
+          <div class="ob-field ob-field-spaced">
+            <label class="ob-lbl" for="obSiteName">نام سایت یا برند (اختیاری — برای شخصی‌سازی راهنما)</label>
             <input type="text" name="site_name" id="obSiteName" value="<?= $e($siteName) ?>" class="ob-inp" placeholder="مثلاً: استودیو طراحی آریا">
           </div>
-          <div class="ob-term" style="margin-top:0">
-            <div class="ob-term-hd"><strong>پرامپت آماده قرارداد قالب Fastilie</strong><button type="button" class="ob-copy-btn" id="obCopyPromptBtn"><?= $icoCopy ?><span>کپی پرامپت در ۱ کلیک</span></button></div>
+          <div class="ob-term">
+            <div class="ob-term-hd"><strong>راهنمای آماده ساخت قالب فستی‌لای</strong><button type="button" class="ob-copy-btn" id="obCopyPromptBtn"><?= $icoCopy ?><span>کپی راهنما با ۱ کلیک</span></button></div>
             <textarea id="obAiPrompt" class="ob-prompt" readonly><?= $e($aiPrompt) ?></textarea>
-            <div class="ob-term-ft">این پرامپت را به ChatGPT، Claude یا Gemini بدهید و فایل ZIP خروجی را همین پایین بیندازید تا خودکار آپلود شود.</div>
+            <div class="ob-term-ft">این متن را به ابزار هوش مصنوعی بدهید و فایل ZIP خروجی را همین پایین بیندازید تا خودکار آپلود شود.</div>
           </div>
-          <div class="ob-drop<?= $hasStaged ? ' is-ready' : '' ?>" id="obAiDropZone" role="button" tabindex="0" style="margin-top:12px;padding:18px 16px">
-            <strong id="obAiZipName" style="display:block;font-size:13px;margin-bottom:3px">
-              <?= $hasStaged ? ('✓ قالب آماده پیش‌نمایش است (' . (int)$health['page_count'] . ' صفحه) — برای تعویض کلیک کنید') : 'فایل ZIP ساخته‌شده با AI را اینجا بکشید یا کلیک کنید' ?>
+          <div class="ob-drop ob-drop-compact<?= $hasStaged ? ' is-ready' : '' ?>" id="obAiDropZone" role="button" tabindex="0">
+            <strong id="obAiZipName" class="ob-drop-title ob-drop-title-sm fi-tabular">
+              <?= $hasStaged ? ('✓ قالب آماده پیش‌نمایش است (' . (int)$health['page_count'] . ' صفحه) — برای تعویض کلیک کنید') : 'فایل ZIP ساخته‌شده با هوش مصنوعی را اینجا بکشید یا کلیک کنید' ?>
             </strong>
-            <small style="color:var(--fi-muted)">بلافاصله پس از رها کردن فایل، آپلود و بررسی خودکار شروع می‌شود</small>
+            <small class="ob-drop-hint">بلافاصله پس از رها کردن فایل، آپلود و بررسی خودکار شروع می‌شود</small>
           </div>
         </div>
 
         <div class="ob-up-prog" id="obUpProg" role="status" aria-live="polite">
-          <div class="ob-up-row"><span id="obUpLabel">در حال آپلود بسته قالب…</span><span id="obUpPct" dir="ltr">0%</span></div>
-          <div class="ob-prog-track"><div class="ob-prog-fill" id="obUpFill" style="width:0%"></div></div>
+          <div class="ob-up-row"><span id="obUpLabel">در حال آپلود بسته قالب…</span><span id="obUpPct" dir="ltr" class="fi-tabular">0%</span></div>
+          <div class="ob-prog-track"><div class="ob-prog-fill" id="obUpFill" data-pct="0"></div></div>
         </div>
-        <div id="obUploadStatus" style="margin-top:8px;font-size:12.5px;color:var(--fi-muted);min-height:18px"></div>
+        <div id="obUploadStatus" class="ob-upload-status"></div>
       </div>
 
       <div class="ob-footbar">
-        <form method="post" style="margin:0">
+        <form method="post" class="ob-form-reset">
           <input type="hidden" name="csrf" value="<?= $e(fi_csrf()) ?>">
           <input type="hidden" name="action" value="start_wp_migration">
           <button type="submit" class="ob-btn ghost">مهاجرت از وردپرس دارید؟</button>
@@ -314,34 +380,34 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
   <?php else: ?>
     <div class="ob-step2">
       <aside class="ob-side">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">
-          <h1 class="ob-h1" style="font-size:17px;margin:0">شناسایی خودکار ساختار قالب</h1>
+        <div class="ob-side-hd">
+          <h1 class="ob-h1 ob-h1-sm">شناسایی خودکار ساختار قالب</h1>
           <?php if (!empty($health['brand_color'])): ?>
-            <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;background:var(--fi-surface-alt);border:1px solid var(--fi-border);font-size:11px;font-weight:700"><i style="width:10px;height:10px;border-radius:50%;display:inline-block;background:<?= $e($health['brand_color']) ?>"></i><span dir="ltr" data-no-fa-digits="1"><?= $e($health['brand_color']) ?></span></span>
+            <span class="ob-brand-chip"><i class="ob-brand-dot" data-brand-color="<?= $e($health['brand_color']) ?>"></i><span dir="ltr" data-no-fa-digits="1"><?= $e($health['brand_color']) ?></span></span>
           <?php endif; ?>
         </div>
-        <p class="ob-lead" style="margin-bottom:10px"><?= (int)$health['page_count'] ?> فایل HTML بررسی شد. در صورت تأیید ظاهر، روی دکمه انتشار نهایی کلیک کنید.</p>
+        <p class="ob-lead ob-lead-compact fi-tabular"><?= (int)$health['page_count'] ?> صفحه قالب بررسی شد. در صورت تأیید ظاهر، روی دکمه انتشار نهایی کلیک کنید.</p>
 
         <ul class="ob-role-list">
           <?php foreach (($health['roles'] ?? []) as $rl): ?>
             <li class="ob-role-item">
               <span class="ob-role-dot <?= !empty($rl['ok']) ? 'ok' : 'neu' ?>"><?= !empty($rl['ok']) ? '✓' : '•' ?></span>
-              <div style="min-width:0"><strong style="display:block;font-size:11.5px;color:var(--fi-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= $e($rl['label']) ?></strong><small style="font-size:10.5px;color:var(--fi-muted)"><?= $e($rl['note']) ?></small></div>
+              <div class="ob-role-txt"><strong><?= $e($rl['label']) ?></strong><small><?= $e($rl['note']) ?></small></div>
             </li>
           <?php endforeach; ?>
         </ul>
 
         <?php if ($previewPages): ?>
-          <div style="font-size:11.5px;font-weight:700;color:var(--fi-muted);margin:6px 0">صفحات شناسایی‌شده (<?= count($previewPages) ?> فایل):</div>
+          <div class="ob-files-hd fi-tabular">صفحات شناسایی‌شده (<?= count($previewPages) ?> صفحه):</div>
           <ul class="ob-files-list">
             <?php foreach ($previewPages as $idx => $pg): ?>
-              <li><button type="button" class="ob-file-btn<?= $idx === 0 ? ' active' : '' ?>" data-preview-url="<?= $e($pg['preview_url']) ?>"><span><?= $e($pg['role']) ?></span><code dir="ltr" style="font-size:10.5px;opacity:.8"><?= $e($pg['file']) ?></code></button></li>
+              <li><button type="button" class="ob-file-btn<?= $idx === 0 ? ' active' : '' ?>" data-preview-url="<?= $e($pg['preview_url']) ?>"><span><?= $e($pg['role']) ?></span><code dir="ltr" class="ob-file-code"><?= $e($pg['file']) ?></code></button></li>
             <?php endforeach; ?>
           </ul>
         <?php endif; ?>
 
         <?php if (!empty($health['warnings'])): ?>
-          <div style="padding:10px 12px;border-radius:10px;background:var(--fi-warn-bg);border:1px solid var(--fi-warn-bd);color:var(--fi-warn-fg);font-size:11.8px;line-height:1.65;margin-bottom:10px">
+          <div class="ob-warn-band">
             <?php foreach ($health['warnings'] as $w): ?><div>• <?= $e($w) ?></div><?php endforeach; ?>
           </div>
         <?php endif; ?>
@@ -353,15 +419,15 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
             <input type="checkbox" name="seed_demo" value="1" checked>
             <span>افزودن <strong>۱ مقاله نمونه</strong><?= $siteType === 'shop' ? ' و <strong>۱ محصول نمونه</strong>' : '' ?> برای شروع سریع (فقط در صورت خالی بودن سایت)</span>
           </label>
-          <button type="submit" class="ob-btn primary" id="obPublishBtn" style="width:100%">تأیید و انتشار نهایی سایت ←</button>
+          <button type="submit" class="ob-btn primary full" id="obPublishBtn">تأیید و انتشار نهایی سایت ←</button>
         </form>
 
         <div class="ob-pub-prog" id="obPubProgress" role="status" aria-live="polite">
-          <strong id="obPubMsg" style="display:block;font-size:12.5px;color:var(--fi-primary);margin-bottom:8px">در حال انتشار فایل‌های قالب…</strong>
-          <div class="ob-prog-track"><div class="ob-prog-fill" id="obPubFill" style="width:15%"></div></div>
+          <strong id="obPubMsg" class="ob-pub-msg">در حال انتشار فایل‌های قالب…</strong>
+          <div class="ob-prog-track"><div class="ob-prog-fill" id="obPubFill" data-pct="15"></div></div>
         </div>
 
-        <div style="margin-top:14px;text-align:center">
+        <div class="ob-back-wrap">
           <a class="ob-btn ghost" href="/admin/onboarding.php?step=1">→ بازگشت و تعویض قالب یا تنظیمات</a>
         </div>
       </aside>
@@ -374,14 +440,14 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
                 <button type="button" class="ob-ptab<?= $idx === 0 ? ' active' : '' ?>" data-preview-url="<?= $e($pg['preview_url']) ?>"><?= $e($pg['role'] === 'صفحه داخلی' ? $pg['file'] : $pg['role']) ?></button>
               <?php endforeach; ?>
             <?php else: ?>
-              <span style="font-size:12px;color:var(--fi-muted)">صفحه اصلی</span>
+              <span class="ob-ptab-muted">صفحه اصلی</span>
             <?php endif; ?>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;flex:none;border-inline-start:1px solid var(--fi-border);padding-inline-start:10px">
+          <div class="ob-vp-tools">
             <button type="button" class="ob-ptab active" id="obVpDesktop">دسکتاپ</button>
             <button type="button" class="ob-ptab" id="obVpTablet">تبلت</button>
             <button type="button" class="ob-ptab" id="obVpMobile">موبایل</button>
-            <a class="ob-btn ghost" id="obOpenNewTab" href="<?= $e($initialPreviewUrl) ?>" target="_blank" rel="noopener" style="padding:5px 8px;font-size:11.5px">تب جدید <?= $icoExt ?></a>
+            <a class="ob-btn ghost ghost-sm" id="obOpenNewTab" href="<?= $e($initialPreviewUrl) ?>" target="_blank" rel="noopener">تب جدید <?= $icoExt ?></a>
           </div>
         </div>
         <div class="ob-vp-wrap">
@@ -401,10 +467,13 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
   let stagedReady = <?= $hasStaged ? 'true' : 'false' ?>;
   let uploading = false;
 
-  document.getElementById('fiThemeToggle')?.addEventListener('click', () => {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    document.documentElement.dataset.theme = dark ? '' : 'dark';
-    try { localStorage.setItem('fi_admin_theme', dark ? 'light' : 'dark'); } catch (_) {}
+  document.querySelectorAll('.ob-prog-fill[data-pct]').forEach(el => {
+    const pct = Math.max(0, Math.min(100, Number(el.dataset.pct || 0)));
+    el.style.width = pct + '%';
+  });
+  document.querySelectorAll('.ob-brand-dot[data-brand-color]').forEach(el => {
+    const c = (el.dataset.brandColor || '').trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(c)) el.style.backgroundColor = c;
   });
 
   function syncPrompt() {
@@ -565,7 +634,7 @@ $initialPreviewUrl = !empty($previewPages[0]['preview_url']) ? (string)$previewP
     const form = e.currentTarget, pBtn = document.getElementById('obPublishBtn'), box = document.getElementById('obPubProgress');
     const msgEl = document.getElementById('obPubMsg'), fill = document.getElementById('obPubFill');
     if (pBtn) { pBtn.disabled = true; pBtn.textContent = 'در حال انتشار سایت…'; }
-    if (box) box.style.display = 'block';
+    if (box) box.classList.add('show');
     if (fill) { fill.classList.remove('done'); fill.style.width = '20%'; }
     const t1 = setTimeout(() => { if (msgEl) msgEl.textContent = 'در حال اتصال صفحات و ساخت محتوای نمونه…'; if (fill) fill.style.width = '58%'; }, 450);
     const t2 = setTimeout(() => { if (msgEl) msgEl.textContent = 'همگام‌سازی سئو و نقشه سایت…'; if (fill) fill.style.width = '84%'; }, 1100);

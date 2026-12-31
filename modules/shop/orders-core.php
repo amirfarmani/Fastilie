@@ -270,8 +270,12 @@ function fi_shop_orders_where(array $filters): array {
     $params[':uid'] = (string)$filters['user_id'];
   }
   if (!empty($filters['order_status'])) {
-    $where[] = 'order_status = :os';
-    $params[':os'] = (string)$filters['order_status'];
+    if ($filters['order_status'] === 'pending_action') {
+      $where[] = "order_status IN ('pending_payment','verify_pending','processing')";
+    } else {
+      $where[] = 'order_status = :os';
+      $params[':os'] = (string)$filters['order_status'];
+    }
   }
   if (!empty($filters['payment_status'])) {
     $where[] = 'payment_status = :ps';

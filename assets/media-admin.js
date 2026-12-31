@@ -169,6 +169,14 @@
     if (urlEl) urlEl.value = it.url || '';
     const openBtn = document.getElementById('mdInspOpenBtn');
     if (openBtn) openBtn.href = it.url || '#';
+    const isTheme = String(it.id || '').startsWith('th_');
+    const delBtn = document.getElementById('mdInspDeleteBtn');
+    const themeNote = document.getElementById('mdInspThemeNote');
+    if (delBtn) {
+      delBtn.disabled = isTheme;
+      delBtn.title = isTheme ? 'فایل‌های قالب قابل حذف نیستند' : '';
+    }
+    if (themeNote) themeNote.hidden = !isTheme;
     const usageEl = document.getElementById('mdInspUsage');
     if (usageEl) {
       usageEl.textContent = 'در حال اسکن کامل سایت…';
@@ -230,23 +238,52 @@
         syncBulkBar();
       });
 
+      const folderLabel = labels[it.folder || 'general'] || (it.folder || 'عمومی');
+      const sizeText = Tools.formatBytes ? Tools.formatBytes(it.size) : ((Number(it.size || 0) / 1024).toFixed(1) + ' KB');
+
       const thumb = document.createElement('div');
       thumb.className = 'md-thumb';
       thumb.addEventListener('click', () => openInspector(it));
+      const thumbBadge = document.createElement('span');
+      thumbBadge.className = 'md-thumb-badge';
+      thumbBadge.textContent = folderLabel;
+      thumb.appendChild(thumbBadge);
       if (String(it.mime || '').startsWith('image/')) {
         const img = document.createElement('img');
+        const isSvg = String(it.mime || '').includes('svg') || String(it.filename || '').toLowerCase().endsWith('.svg');
+        if (isSvg) img.className = 'is-svg';
         img.src = (it.thumb_url || it.url) + bust; img.alt = it.alt || ''; img.loading = 'lazy';
         thumb.appendChild(img);
       } else {
         const pdf = document.createElement('span');
-        pdf.className = 'fi-badge fi-badge--neutral'; pdf.textContent = 'PDF';
+        pdf.className = 'md-thumb-ext'; pdf.textContent = 'PDF';
         thumb.appendChild(pdf);
       }
 
       const body = document.createElement('div');
       body.className = 'md-body';
+
+      const infoWrap = document.createElement('div');
+      infoWrap.className = 'md-info-wrap';
+      const headLine = document.createElement('div');
+      headLine.className = 'md-head-line';
       const nameRow = document.createElement('div');
       nameRow.className = 'md-name'; nameRow.dir = 'ltr'; nameRow.title = it.filename || ''; nameRow.textContent = it.filename || '';
+      const fPillInline = document.createElement('span');
+      fPillInline.className = 'md-folder-pill-sm md-only-list';
+      fPillInline.textContent = folderLabel;
+      headLine.append(nameRow, fPillInline);
+
+      const metaRow = document.createElement('div');
+      metaRow.className = 'md-meta-row';
+      const sz = document.createElement('small');
+      sz.dir = 'ltr';
+      sz.textContent = sizeText;
+      const fPillGrid = document.createElement('span');
+      fPillGrid.className = 'md-folder-pill-sm md-only-grid';
+      fPillGrid.textContent = folderLabel;
+      metaRow.append(sz, fPillGrid);
+      infoWrap.append(headLine, metaRow);
 
       const altQuick = document.createElement('input');
       altQuick.type = 'text'; altQuick.className = 'md-alt-inline';
@@ -261,28 +298,20 @@
       altQuick.addEventListener('blur', saveQuickAlt);
       altQuick.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); altQuick.blur(); } });
 
-      const metaRow = document.createElement('div');
-      metaRow.className = 'md-meta-row';
-      const fPill = document.createElement('span');
-      fPill.className = 'fi-badge fi-badge--neutral'; fPill.textContent = labels[it.folder || 'general'] || (it.folder || 'عمومی');
-      const sz = document.createElement('small');
-      sz.textContent = Tools.formatBytes ? Tools.formatBytes(it.size) : ((Number(it.size || 0) / 1024).toFixed(1) + ' KB');
-      metaRow.append(fPill, sz);
-
       const actRow = document.createElement('div');
       actRow.className = 'md-card-actions';
       const copyBtn = document.createElement('button');
-      copyBtn.type = 'button'; copyBtn.className = 'fi-btn fi-btn--secondary fi-btn--sm'; copyBtn.textContent = 'کپی لینک';
+      copyBtn.type = 'button'; copyBtn.className = 'md-pill-act'; copyBtn.textContent = 'کپی لینک';
       copyBtn.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(it.url || ''); showMsg('آدرس فایل کپی شد.'); }
         catch (_) { showMsg('آدرس: ' + (it.url || '')); }
       });
       const detBtn = document.createElement('button');
-      detBtn.type = 'button'; detBtn.className = 'fi-btn fi-btn--secondary fi-btn--sm'; detBtn.textContent = 'جزئیات';
+      detBtn.type = 'button'; detBtn.className = 'md-pill-act'; detBtn.textContent = 'جزئیات';
       detBtn.addEventListener('click', () => openInspector(it));
       actRow.append(copyBtn, detBtn);
 
-      body.append(nameRow, altQuick, metaRow, actRow);
+      body.append(infoWrap, altQuick, actRow);
       card.append(chk, thumb, body);
       container.appendChild(card);
     });
@@ -305,8 +334,14 @@
       if (j.storage) {
         const sb = document.getElementById('mdStorageBytes');
         const sf = document.getElementById('mdStorageFiles');
-        if (sb && Tools.formatBytes) sb.textContent = Tools.formatBytes(j.storage.total_bytes);
-        if (sf) sf.textContent = Number(j.storage.total_files || 0).toLocaleString('fa-IR') + ' فایل ثبت‌شده';
+        const bar = document.getElementById('mdStorageBar');
+        const bytes = Number(j.storage.total_bytes || 0);
+        if (sb && Tools.formatBytes) sb.textContent = Tools.formatBytes(bytes) + ' / 5 GB';
+        if (sf) sf.textContent = Number(j.storage.total_files || 0).toLocaleString('fa-IR') + ' فایل در کتابخانه رسانه';
+        if (bar) {
+          const pct = bytes > 0 ? Math.min(100, Math.max(2, (bytes / (5 * 1024 * 1024 * 1024)) * 100)) : 0;
+          bar.style.width = pct.toFixed(2) + '%';
+        }
       }
       if (pager) pager.hidden = state.totalPages <= 1;
       if (pageInfo) pageInfo.textContent = `صفحه ${state.page.toLocaleString('fa-IR')} از ${state.totalPages.toLocaleString('fa-IR')}`;
@@ -471,6 +506,7 @@
   if (document.getElementById('mediaUploadForm')) document.getElementById('mediaUploadForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const files = state.pendingFiles.length ? state.pendingFiles : (fileInp?.files ? Array.from(fileInp.files) : []);
+    if (!files.length && fileInp) { fileInp.click(); return; }
     uploadBatch(files);
   });
 

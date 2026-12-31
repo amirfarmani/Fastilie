@@ -51,65 +51,378 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
 
     <?php if ($isOwner): ?>
     <?php if ($activeSysTab !== 'rbac'): ?><div data-fi-tabs="system"><?php fi_settings_hub_nav($activeSysTab, true); ?></div><?php endif; ?>
-    <section class="sys-card<?= $tabHidden('ops') ?>" data-fi-tab-group="system" data-fi-tab-panel="ops" id="maintenance-section">
-      <h2>حالت تعمیر و نگهداری</h2>
-      <p class="sys-muted">در زمان آپلود نسخه جدید، انتقال دیتابیس یا بازیابی بکاپ، این گزینه را فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود (دسترسی پنل مدیریت همچنان باز می‌ماند).</p>
-      <form id="maintForm" class="sys-form">
-        <label class="fi-toggle-row"><input type="checkbox" name="enabled" <?= !empty($maint['enabled']) ? 'checked' : '' ?>><span>فعال‌سازی حالت تعمیر و نگهداری</span></label>
-        <label>پیام نمایش به کاربران<input type="text" dir="rtl" name="message" value="<?= $e($maint['message'] ?? '') ?>"></label>
-        <div class="sys-actions"><button type="submit" class="sys-btn">ذخیره وضعیت تعمیر و نگهداری</button></div>
-      </form>
-    </section>
-    <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="totp-section">
-      <h2>ورود دومرحله‌ای مالک (۲FA)</h2>
-      <p class="sys-muted">با فعال‌سازی TOTP استاندارد RFC 6238، برای ورود مالک علاوه بر رمز عبور، کد ۶ رقمی اپلیکیشن‌های Authenticator (مثل Google Authenticator یا Authy) الزامی می‌شود.</p>
-      <div class="sys-actions fi-mb-12">
-        <span class="sys-pill <?= !empty($ownerTotp['enabled']) ? 'ok' : '' ?>">وضعیت 2FA مالک: <b><?= !empty($ownerTotp['enabled']) ? 'فعال ✓' : 'غیرفعال' ?></b></span><?php if (!empty($ownerTotp['enabled'])): ?><span class="sys-pill">کدهای بازیابی باقی‌مانده: <b><?= (int)($ownerTotp['recovery_remaining'] ?? 0) ?></b></span><?php endif; ?>
-        <?php if (!empty($ownerTotp['enabled'])): ?>
-          <button type="button" class="sys-btn sec" id="totpRegenBtn">تولید مجدد ۸ کد بازیابی</button><button type="button" class="sys-btn danger" id="totpDisableBtn">غیرفعال‌سازی 2FA</button>
-        <?php else: ?>
-          <button type="button" class="sys-btn" id="totpSetupBtn">ساخت کلید جدید 2FA</button>
-        <?php endif; ?>
-      </div>
-      <div id="totpSetupBox" class="fi-subpanel" style="display:none">
-        <p class="sys-muted fi-mb-sm">کد QR آفلاین زیر را با اپلیکیشن Authenticator (مثل Google Authenticator یا Authy) اسکن کنید یا کلید Base32 را دستی وارد کرده و کد ۶ رقمی را ثبت نمایید:</p>
-        <div class="fi-flex fi-flex-wrap fi-mb-12">
-          <div id="totpQrWrap" class="fi-totp-qr"><img id="totpQrImg" alt="QR Code آفلاین 2FA" width="185" height="185"></div>
-          <div class="sys-form fi-flex-1">
-            <label>کلید مخفی (Base32 Secret)
-              <div class="fi-media-input-row"><input type="text" id="totpSecretInput" dir="ltr" readonly><button type="button" class="sys-btn sec" data-copy-target="totpSecretInput">کپی کلید</button></div>
-            </label>
-            <label>لینک استاندارد (otpauth URI)
-              <div class="fi-media-input-row"><input type="text" id="totpUriInput" dir="ltr" readonly><button type="button" class="sys-btn sec" data-copy-target="totpUriInput">کپی لینک</button></div>
-            </label>
+    <?php
+      $maintOn = !empty($maint['enabled']);
+      $isTopGridVis = ($activeSysTab === 'db' || $activeSysTab === 'ops');
+    ?>
+    <div class="sys-v2-top-grid<?= $isTopGridVis ? '' : ' fi-tab-hidden' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops">
+          <?php include __DIR__ . '/views/db-status-card.php'; ?>
+      <section class="sys-v2-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="maintenance-section">
+        <div class="sys-v2-card-hd">
+          <div>
+            <h2>حالت تعمیر و نگهداری</h2>
+            <p class="sys-v2-sub">هنگام آپلود نسخه جدید یا بازیابی بکاپ فعال کنید تا ثبت سفارش جدید موقتاً متوقف شود.</p>
           </div>
+          <span class="sys-v2-pill<?= $maintOn ? ' is-warn' : ' is-ok' ?>" id="maintStatusBadge"><?= $maintOn ? 'در حالت تعمیر' : 'در دسترس عموم' ?></span>
         </div>
-        <form id="totpEnableForm" class="sys-actions">
-          <input type="text" name="code" dir="ltr" inputmode="numeric" maxlength="6" required placeholder="کد ۶ رقمی (مثلاً 123456)" class="fi-input fi-input-max-220">
-          <button type="submit" class="sys-btn">تأیید و فعال‌سازی 2FA</button>
+        <form id="maintForm" class="sys-v2-maint-form">
+          <label class="sys-v2-switch-box">
+            <span class="sys-v2-switch-copy">
+              <strong>فعال‌سازی حالت تعمیر و نگهداری</strong>
+              <span>دسترسی پنل مدیریت همچنان باز می‌ماند</span>
+            </span>
+            <span class="sys-v2-switch">
+              <input type="checkbox" name="enabled" id="maintEnabledChk" <?= $maintOn ? 'checked' : '' ?>>
+              <span class="sys-v2-switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="sys-v2-divider"></div>
+          <label class="sys-v2-msg-field">
+            <span>پیام نمایش به کاربران</span>
+            <input type="text" dir="rtl" name="message" class="sys-v2-pill-input" value="<?= $e($maint['message'] ?? '') ?>" placeholder="سایت موقتاً در حال به‌روزرسانی و تعمیر است. لطفاً چند دقیقه دیگر مراجعه کنید.">
+          </label>
+          <div class="sys-v2-maint-actions">
+            <button type="submit" class="sys-v2-sec-pill">ذخیره متن پیام</button>
+          </div>
         </form>
+      </section>
+    </div>
+    <?php endif; ?>
+
+    <!-- 3. Security & System Audit Log (Editorial v2) -->
+    <?php
+      $faAuditNum = static fn($v): string => strtr((string)$v, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
+      $classifyAudit = static function (string $act): array {
+        $a = strtolower(trim($act));
+        if (str_contains($a, 'update') || str_contains($a, 'upgrade') || str_contains($a, 'core')) {
+          return ['cat' => 'update', 'label' => 'به‌روزرسانی هسته', 'tone' => 'ok'];
+        }
+        if (str_contains($a, 'login') || str_contains($a, 'auth') || str_contains($a, 'totp') || str_contains($a, 'pass') || str_contains($a, 'security')) {
+          return ['cat' => 'auth', 'label' => str_contains($a, 'login') ? 'ورود به پنل' : 'ورود و امنیت', 'tone' => 'neutral'];
+        }
+        if (str_contains($a, 'backup') || str_contains($a, 'db')) {
+          return ['cat' => 'update', 'label' => 'پایگاه داده و بکاپ', 'tone' => 'ok'];
+        }
+        if (str_contains($a, 'maint')) {
+          return ['cat' => 'auth', 'label' => 'حالت تعمیر', 'tone' => 'neutral'];
+        }
+        return ['cat' => 'auth', 'label' => $act !== '' ? $act : 'عملیات سیستم', 'tone' => 'neutral'];
+      };
+      $formatAuditSummary = static function (array $lg): string {
+        $raw = trim((string)($lg['detail_json'] ?? ''));
+        $target = trim((string)($lg['target'] ?? ''));
+        if ($raw !== '' && ($raw[0] === '{' || $raw[0] === '[')) {
+          $dec = json_decode($raw, true);
+          if (is_array($dec)) {
+            $parts = [];
+            if (isset($dec['role']) && count($dec) === 1 && str_contains(strtolower((string)($lg['action'] ?? '')), 'login')) {
+              $rLbl = (defined('FASTILIE_ROLE_LABELS') && isset(FASTILIE_ROLE_LABELS[(string)$dec['role']])) ? FASTILIE_ROLE_LABELS[(string)$dec['role']] : (string)$dec['role'];
+              return 'ورود موفق با نقش ' . $rLbl;
+            }
+            foreach ($dec as $k => $v) {
+              if (is_scalar($v) && (string)$v !== '') $parts[] = $k . ': ' . (string)$v;
+            }
+            if ($parts) return implode(' · ', array_slice($parts, 0, 4));
+          }
+        }
+        if ($raw !== '') return $raw;
+        return $target !== '' ? $target : 'ثبت خودکار رویداد سیستم';
+      };
+    ?>
+    <section class="sys-v2-card sys-v2-audit-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="audit-section">
+      <div class="sys-v2-card-hd sys-v2-audit-hd">
+        <div>
+          <h2>لاگ فعالیت‌های امنیتی و سیستم</h2>
+          <p class="sys-v2-sub">ثبت خودکار ورود مدیران، به‌روزرسانی هسته و تغییرات حساس سیستم</p>
+        </div>
+        <div class="sys-v2-log-filters" id="sysAuditFilters" role="group" aria-label="فیلتر لاگ‌ها">
+          <button type="button" class="sys-v2-chip active" data-audit-filter="all">همه (<?= $e($faAuditNum(count($logs))) ?>)</button>
+          <button type="button" class="sys-v2-chip" data-audit-filter="update">به‌روزرسانی هسته</button>
+          <button type="button" class="sys-v2-chip" data-audit-filter="auth">ورود و امنیت</button>
+        </div>
       </div>
-      <div id="totpRecoveryBox" class="fi-totp-rec" style="display:none">
-        <p class="fi-totp-rec-title">کدهای بازیابی یک‌بارمصرف (فقط همین یک‌بار نمایش داده می‌شوند — همین الان ذخیره کنید):</p>
-        <pre id="totpRecoveryList" dir="ltr" class="fi-totp-rec-pre"></pre>
-        <button type="button" class="sys-btn" id="totpRecoveryDoneBtn">کدها را در جای امن ذخیره کردم (ادامه)</button>
-      </div>
+      <?php if (!$logs): ?>
+        <p class="sys-v2-empty">هنوز رویداد امنیتی یا سیستمی ثبت نشده است.</p>
+      <?php else: ?>
+        <div class="fi-table-wrap">
+          <table class="sys-v2-log-table" id="sysAuditTable">
+            <thead>
+              <tr>
+                <th>زمان</th>
+                <th>انجام‌دهنده</th>
+                <th>عملیات</th>
+                <th>خلاصه تغییرات</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($logs as $lg):
+                $meta = $classifyAudit((string)($lg['action'] ?? ''));
+                $actorRaw = trim((string)($lg['admin_username'] ?? ''));
+                $actorLbl = ($actorRaw === '' || $actorRaw === 'owner' || $actorRaw === 'admin') ? 'مالک کل' : $actorRaw;
+              ?>
+                <tr data-audit-cat="<?= $e($meta['cat']) ?>">
+                  <td class="sys-v2-log-time"><?= $e($fmtDate($lg['created_at'] ?? null)) ?></td>
+                  <td><span class="sys-v2-actor-pill"><?= $e($actorLbl) ?></span></td>
+                  <td><span class="sys-v2-op-pill is-<?= $e($meta['tone']) ?>"><?= $e($meta['label']) ?></span></td>
+                  <td class="sys-v2-log-summary"><?= $e($formatAuditSummary($lg)) ?></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php endif; ?>
     </section>
 
-    <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="owner-pass-section">
-      <h2>تغییر رمز عبور مالک اصلی</h2>
-      <p class="sys-muted">رمز جدید باید حداقل ۸ کاراکتر و شامل حروف بزرگ و کوچک انگلیسی، عدد و نماد باشد.</p>
-      <form id="ownerPassForm" class="sys-form">
-        <div class="sys-grid">
-          <label>رمز عبور فعلی<input type="password" name="current_password" required autocomplete="current-password"></label>
-          <label>رمز عبور جدید<input type="password" name="new_password" required autocomplete="new-password"></label>
-        </div>
-        <div class="sys-actions"><button type="submit" class="sys-btn">به‌روزرسانی رمز عبور مالک</button></div>
-      </form>
-    </section>
+    <?php if ($isOwner): ?>
+    <?php
+      $secCfg = function_exists('fi_security_read') ? fi_security_read(FASTILIE_ROOT) : ['admin_login_slug' => ''];
+      $ownU = function_exists('fi_owner_username') ? fi_owner_username(FASTILIE_ROOT) : 'owner';
+      $siteSecCfg = function_exists('fi_config') ? fi_config(false, FASTILIE_ROOT) : [];
+      $ownDispName = trim((string)($siteSecCfg['owner_display_name'] ?? ''));
+      $curAvatarUrl = trim((string)($siteSecCfg['admin_avatar'] ?? ''));
+      $avatarPresets = [
+        ['id' => 'cat', 'label' => 'گربه', 'url' => '/assets/avatars/cat.webp'],
+        ['id' => 'panda', 'label' => 'پاندا', 'url' => '/assets/avatars/panda.webp'],
+        ['id' => 'whale', 'label' => 'نهنگ', 'url' => '/assets/avatars/whale.webp'],
+        ['id' => 'penguin', 'label' => 'پنگوئن', 'url' => '/assets/avatars/penguin.webp'],
+        ['id' => 'octopus', 'label' => 'هشت‌پا', 'url' => '/assets/avatars/octopus.webp'],
+        ['id' => 'fox', 'label' => 'روباه', 'url' => '/assets/avatars/fox.webp'],
+        ['id' => 'owl', 'label' => 'جغد', 'url' => '/assets/avatars/owl.webp'],
+        ['id' => 'bunny', 'label' => 'خرگوش', 'url' => '/assets/avatars/bunny.webp'],
+      ];
+      $activeAvatarLabel = 'پیش‌فرض';
+      $activeAvatarId = '';
+      foreach ($avatarPresets as $_ap) {
+        if ($curAvatarUrl === $_ap['url']) {
+          $activeAvatarLabel = $_ap['label'];
+          $activeAvatarId = $_ap['id'];
+          break;
+        }
+      }
+      if ($curAvatarUrl !== '' && $activeAvatarId === '') {
+        $activeAvatarLabel = 'سفارشی';
+      }
+      $hostPreview = (string)($_SERVER['HTTP_HOST'] ?? 'site.ir');
+      $slugCur = trim((string)($secCfg['admin_login_slug'] ?? ''));
+      $loginUrlPreview = $hostPreview . '/' . ($slugCur !== '' ? $slugCur : 'admin') . '/';
+      $ownInitial = mb_strtoupper(mb_substr($ownDispName !== '' ? $ownDispName : ($ownU !== '' ? $ownU : 'م'), 0, 1));
+    ?>
+    <div class="sec-v2-shell<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security">
+      <div class="sec-v2-topbar">
+        <span class="sec-v2-owner-chip"><?= fi_icon('lock', 14) ?><span>فقط قابل مشاهده توسط مالک کل</span></span>
+      </div>
+
+      <div class="sec-v2-card">
+        <!-- Section 1: Owner Profile, Avatar & Login URL -->
+        <section class="sec-v2-row" id="login-gate-section">
+          <div class="sec-v2-aside">
+            <div class="sec-v2-aside-hd">
+              <h2>پروفایل، هویت و مسیر ورود مالک</h2>
+              <span class="sec-v2-tag" id="secAvatarBadge"><?= $e($activeAvatarLabel) ?></span>
+            </div>
+            <p class="sec-v2-sub">نام نمایشی، آواتار، نام کاربری و نشانی اختصاصی ورود به پنل مالک در این بخش مدیریت می‌شود.</p>
+          </div>
+
+          <div class="sec-v2-main">
+            <form id="securityGateForm" class="sec-v2-form">
+              <input type="hidden" name="admin_avatar" id="secAvatarInput" value="<?= $e($curAvatarUrl) ?>">
+
+              <div class="sec-v2-identity-row">
+                <div class="sec-v2-preview-wrap" id="secAvatarPreview" data-avatar-id="<?= $e($activeAvatarId) ?>">
+                  <?php if ($curAvatarUrl !== ''): ?>
+                    <img src="<?= $e($curAvatarUrl) ?>" alt="آواتار مالک" class="sec-v2-preview-img" id="secAvatarPreviewImg">
+                  <?php else: ?>
+                    <span class="sec-v2-preview-init" id="secAvatarPreviewInit"><?= $e($ownInitial) ?></span>
+                  <?php endif; ?>
+                </div>
+                <label class="sec-v2-field sec-v2-field--grow">
+                  <span class="sec-v2-field-hd">
+                    <span>نام نمایشی مالک</span>
+                    <span class="sec-v2-hint-inline">PNG، JPG یا WebP تا ۲ مگابایت</span>
+                  </span>
+                  <input type="text" name="owner_display_name" id="secOwnerDispName" class="sec-v2-input" value="<?= $e($ownDispName) ?>" placeholder="مثلاً سارا کریمی">
+                </label>
+              </div>
+
+              <div class="sec-v2-avatar-picker" id="secAvatarPicker" role="radiogroup" aria-label="انتخاب آواتار مالک">
+                <?php foreach ($avatarPresets as $ap):
+                  $isSel = ($curAvatarUrl === $ap['url']);
+                ?>
+                  <button type="button" class="sec-v2-av-item<?= $isSel ? ' is-selected' : '' ?>" data-avatar-url="<?= $e($ap['url']) ?>" data-avatar-id="<?= $e($ap['id']) ?>" data-avatar-label="<?= $e($ap['label']) ?>" aria-pressed="<?= $isSel ? 'true' : 'false' ?>">
+                    <span class="sec-v2-av-circle">
+                      <span class="fl-avatar-anim fl-avatar-anim--<?= $e($ap['id']) ?>" aria-hidden="true"></span>
+                    </span>
+                    <span class="sec-v2-av-lbl"><?= $e($ap['label']) ?></span>
+                  </button>
+                <?php endforeach; ?>
+                <button type="button" class="sec-v2-av-item sec-v2-av-item--upload" id="secAvatarUploadBtn">
+                  <span class="sec-v2-av-circle sec-v2-av-circle--dashed"><?= fi_icon('upload-cloud', 18) ?></span>
+                  <span class="sec-v2-av-lbl">آپلود</span>
+                </button>
+                <input type="file" id="secAvatarFileInp" accept="image/png,image/jpeg,image/webp" data-no-dropzone="1" hidden>
+              </div>
+
+              <div class="sec-v2-grid-2">
+                <label class="sec-v2-field">
+                  <span>نام کاربری مالک اصلی</span>
+                  <input type="text" name="owner_username" dir="ltr" class="sec-v2-input" value="<?= $e($ownU) ?>" required>
+                </label>
+                <label class="sec-v2-field">
+                  <span>آدرس اختصاصی ورود پنل</span>
+                  <input type="text" name="admin_login_slug" id="secLoginSlugInp" dir="ltr" class="sec-v2-input" value="<?= $e($slugCur) ?>" placeholder="my-secret-panel">
+                </label>
+              </div>
+
+              <div class="sec-v2-profile-foot">
+                <span class="sec-v2-url-pill" id="secLoginUrlPreview" data-host="<?= $e($hostPreview) ?>">
+                  نشانی ورود: <bdi dir="ltr"><?= $e($loginUrlPreview) ?></bdi>
+                </span>
+                <button type="submit" class="sec-v2-dark-pill" id="saveSecProfileBtn">
+                  <?= fi_icon('check', 15) ?>
+                  <span>ذخیره پروفایل و مسیر ورود</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <div class="sec-v2-divider"></div>
+
+        <!-- Section 2: Password & 2FA -->
+        <section class="sec-v2-row" id="owner-pass-section">
+          <div class="sec-v2-aside">
+            <div class="sec-v2-aside-hd">
+              <h2>امنیت حساب و رمز عبور</h2>
+              <span class="sec-v2-status-pill<?= !empty($ownerTotp['enabled']) ? ' is-ok' : ' is-warn' ?>">
+                <?= !empty($ownerTotp['enabled']) ? '2FA فعال ✓' : '2FA غیرفعال' ?>
+              </span>
+            </div>
+            <p class="sec-v2-sub">تغییر رمز عبور مالک اصلی و فعال‌سازی ورود دومرحله‌ای (Authenticator) برای محافظت از عملیات حساس.</p>
+          </div>
+
+          <div class="sec-v2-main">
+            <form id="ownerPassForm" class="sec-v2-form">
+              <div class="sec-v2-grid-2">
+                <label class="sec-v2-field">
+                  <span>رمز عبور فعلی</span>
+                  <input type="password" name="current_password" class="sec-v2-input" required autocomplete="current-password" placeholder="••••••••">
+                </label>
+                <label class="sec-v2-field">
+                  <span>رمز عبور جدید</span>
+                  <input type="password" name="new_password" class="sec-v2-input" required autocomplete="new-password" placeholder="حداقل ۸ کاراکتر قوی">
+                </label>
+              </div>
+              <div class="sec-v2-pass-foot">
+                <span class="sec-v2-pass-hint">حداقل ۸ کاراکتر شامل حروف بزرگ، کوچک، عدد و نماد</span>
+                <button type="submit" class="sec-v2-sec-pill">
+                  <?= fi_icon('lock', 14) ?>
+                  <span>به‌روزرسانی رمز عبور</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="sec-v2-totp-box<?= !empty($ownerTotp['enabled']) ? ' is-enabled' : '' ?>" id="totp-section">
+              <div class="sec-v2-totp-top">
+                <div class="sec-v2-totp-copy">
+                  <?php if (!empty($ownerTotp['enabled'])): ?>
+                    <div class="sec-v2-totp-active-row">
+                      <span class="sec-v2-totp-ico-ok" aria-hidden="true"><?= fi_icon('shield', 18) ?></span>
+                      <div>
+                        <strong>ورود دومرحله‌ای مالک (2FA) فعال است</strong>
+                        <p>متصل به Authenticator · <?= $e(strtr((string)((int)($ownerTotp['recovery_remaining'] ?? 0)), ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹'])) ?> کد بازیابی آماده استفاده</p>
+                      </div>
+                    </div>
+                  <?php else: ?>
+                    <div class="sec-v2-totp-title">
+                      <?= fi_icon('shield', 16) ?>
+                      <strong>ورود دومرحله‌ای مالک (2FA)</strong>
+                    </div>
+                    <p>دریافت کد ۶ رقمی Authenticator هنگام ورود و اجرای عملیات حساس.</p>
+                  <?php endif; ?>
+                </div>
+                <div class="sec-v2-totp-actions">
+                  <?php if (!empty($ownerTotp['enabled'])): ?>
+                    <button type="button" class="sec-v2-sec-pill" id="totpRegenBtn"><?= fi_icon('lock', 14) ?><span>کدهای بازیابی</span></button>
+                    <button type="button" class="sec-v2-danger-pill" id="totpDisableBtn">غیرفعال‌سازی</button>
+                  <?php else: ?>
+                    <button type="button" class="sec-v2-dark-pill" id="totpSetupBtn">
+                      <?= fi_icon('grid', 15) ?>
+                      <span>ساخت کلید جدید 2FA</span>
+                    </button>
+                  <?php endif; ?>
+                </div>
+              </div>
+
+              <!-- 2FA Setup & Recovery Modal (Editorial v2) -->
+              <div id="totpSetupBox" class="totp-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="totpModalTitle" style="display:none">
+                <div class="totp-modal-card">
+                  <div class="totp-modal-head">
+                    <div class="totp-modal-head-right">
+                      <span class="totp-modal-ico" aria-hidden="true"><?= fi_icon('grid', 18) ?></span>
+                      <div>
+                        <h3 id="totpModalTitle">راه‌اندازی ورود دومرحله‌ای (2FA)</h3>
+                        <p>اپلیکیشن Authenticator را باز کرده و کد زیر را اسکن کنید.</p>
+                      </div>
+                    </div>
+                    <button type="button" class="totp-modal-close" id="totpModalCloseBtn" aria-label="بستن">×</button>
+                  </div>
+
+                  <div class="totp-modal-body">
+                    <div class="totp-modal-step1">
+                      <div id="totpQrWrap" class="totp-modal-qr">
+                        <img id="totpQrImg" alt="QR Code آفلاین 2FA" width="118" height="118">
+                      </div>
+                      <div class="totp-modal-step1-copy">
+                        <strong>۱. اسکن با اپلیکیشن Authenticator</strong>
+                        <p>از Google Authenticator، Authy یا Microsoft Authenticator استفاده کنید. اگر امکان اسکن ندارید، کلید زیر را دستی وارد کنید:</p>
+                        <div class="totp-secret-bar">
+                          <input type="text" id="totpSecretInput" class="totp-secret-inp" dir="ltr" readonly>
+                          <button type="button" class="totp-copy-pill" data-copy-target="totpSecretInput"><?= fi_icon('copy', 14) ?><span>کپی کلید</span></button>
+                        </div>
+                        <input type="hidden" id="totpUriInput" value="">
+                      </div>
+                    </div>
+
+                    <form id="totpEnableForm" class="totp-modal-step2">
+                      <label class="totp-code-label">
+                        <span>۲. کد ۶ رقمی نمایش‌داده‌شده در اپلیکیشن را وارد کنید</span>
+                        <input type="text" name="code" dir="ltr" inputmode="numeric" maxlength="6" required placeholder="123456" class="totp-code-inp">
+                      </label>
+                    </form>
+
+                    <div id="totpRecoveryBox" class="totp-rec-box" style="display:none">
+                      <div class="totp-rec-hd">
+                        <span class="totp-rec-title"><?= fi_icon('lock', 15) ?><span>کدهای بازیابی اضطراری</span></span>
+                        <button type="button" class="totp-copy-pill" id="totpCopyAllRecBtn"><?= fi_icon('copy', 14) ?><span>کپی همه کدها</span></button>
+                      </div>
+                      <div class="totp-rec-grid" id="totpRecoveryGrid"></div>
+                      <pre id="totpRecoveryList" dir="ltr" class="fi-sr-only"></pre>
+                      <p class="totp-rec-hint">هر کد فقط یک‌بار هنگام دسترسی نداشتن به گوشی قابل استفاده است؛ آن‌ها را در جای امن ذخیره کنید.</p>
+                      <div class="totp-rec-done-row">
+                        <button type="button" class="sec-v2-dark-pill" id="totpRecoveryDoneBtn">کدها را در جای امن ذخیره کردم (ادامه)</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="totp-modal-foot">
+                    <span class="totp-foot-note">پس از تأیید کد، ورود دومرحله‌ای فعال می‌شود.</span>
+                    <div class="totp-foot-actions">
+                      <button type="button" class="sec-v2-sec-pill" id="totpModalCancelBtn">انصراف</button>
+                      <button type="submit" form="totpEnableForm" class="sec-v2-dark-pill" id="totpConfirmEnableBtn">
+                        <?= fi_icon('shield', 15) ?>
+                        <span>تأیید و فعال‌سازی 2FA</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
 
   <?php include __DIR__ . '/views/profile-card.php'; ?>
-  <?php include __DIR__ . '/views/db-status-card.php'; ?>
   <section class="sys-card<?= $tabHidden('db') ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-section">
         <h1>نوع ذخیره‌سازی اطلاعات</h1>
         <p class="sys-muted">برای سایت‌های شرکتی و وبلاگ، حالت سبک (بدون نیاز به پایگاه داده) کافی است. برای فعال‌سازی فروشگاه، پایگاه داده داخلی (پیشنهادی، بدون نیاز به تنظیم هاست) یا پایگاه داده سرور را انتخاب کنید.</p>
@@ -240,45 +553,9 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         </div>
       </section>
 
-      <section class="sys-card<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security" id="login-gate-section">
-        <h2>امنیت ورود پنل (تغییر آدرس ورود و نام کاربری مالک)</h2>
-        <p class="sys-muted">برای جلوگیری از حملات خودکار به <code>/admin/</code>، یک آدرس ورود اختصاصی تعیین کنید تا مسیر <code>/admin/</code> برای کاربران غیرلاگین‌شده ۴۰۴ شود.</p>
-        <?php $secCfg = function_exists('fi_security_read') ? fi_security_read(FASTILIE_ROOT) : ['admin_login_slug'=>'']; $ownU = function_exists('fi_owner_username') ? fi_owner_username(FASTILIE_ROOT) : 'owner'; ?>
-        <form id="securityGateForm" class="sys-form">
-          <div class="sys-grid">
-            <label>نام کاربری مالک اصلی<input type="text" name="owner_username" dir="ltr" value="<?= $e($ownU) ?>" required></label>
-            <label>آدرس اختصاصی ورود پنل (خالی = پیش‌فرض /admin/)<input type="text" name="admin_login_slug" dir="ltr" value="<?= $e($secCfg['admin_login_slug']) ?>" placeholder="مثلاً my-secret-panel"></label>
-          </div>
-          <div class="sys-actions"><button type="submit" class="sys-btn">ذخیره تنظیمات امنیتی ورود</button></div>
-        </form>
-      </section>
     <?php endif; ?>
 
-    <!-- 3. Security Audit Log -->
-    <section class="sys-card<?= $tabHidden('ops') ?>" data-fi-tab-group="system" data-fi-tab-panel="ops" id="audit-section">
-      <h2>لاگ فعالیت‌های امنیتی</h2>
-      <p class="sys-muted">ثبت خودکار ورود مدیران، تغییر تنظیمات دیتابیس و تغییرات حساب‌های مدیریتی.</p>
-      <?php if (!$logs): ?>
-        <p class="sys-muted">هنوز رویدادی ثبت نشده است.</p>
-      <?php else: ?>
-        <div class="fi-table-wrap"><table class="sys-table">
-            <thead>
-              <tr><th>زمان</th><th>مدیر</th><th>عملیات</th><th>هدف</th><th>جزئیات</th></tr>
-            </thead>
-            <tbody>
-              <?php foreach ($logs as $lg): ?>
-                <tr>
-                  <td><?= $e($fmtDate($lg['created_at'] ?? null)) ?></td>
-                  <td><code><?= $e($lg['admin_username'] ?? '') ?></code></td>
-                  <td><b><?= $e($lg['action'] ?? '') ?></b></td>
-                  <td><code><?= $e($lg['target'] ?? '—') ?></code></td>
-                  <td><code><?= $e($lg['detail_json'] ?? '') ?></code></td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table></div>
-      <?php endif; ?>
-    </section>
+
 </div>
 
   <script nonce="<?= fi_csp_nonce() ?>">
@@ -343,6 +620,30 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       });
 
       
+      // Audit log filter chips (Editorial v2)
+      const auditFilterWrap = document.getElementById('sysAuditFilters');
+      if (auditFilterWrap) {
+        auditFilterWrap.querySelectorAll('[data-audit-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const f = btn.getAttribute('data-audit-filter') || 'all';
+            auditFilterWrap.querySelectorAll('[data-audit-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+            document.querySelectorAll('#sysAuditTable tbody tr').forEach((tr) => {
+              const cat = tr.getAttribute('data-audit-cat') || 'auth';
+              tr.style.display = (f === 'all' || cat === f) ? '' : 'none';
+            });
+          });
+        });
+      }
+      const maintChk = document.getElementById('maintEnabledChk');
+      const maintBadge = document.getElementById('maintStatusBadge');
+      const syncMaintBadge = () => {
+        if (!maintChk || !maintBadge) return;
+        const on = !!maintChk.checked;
+        maintBadge.textContent = on ? 'در حالت تعمیر' : 'در دسترس عموم';
+        maintBadge.className = 'sys-v2-pill ' + (on ? 'is-warn' : 'is-ok');
+      };
+      maintChk?.addEventListener('change', syncMaintBadge);
+
       document.getElementById('maintForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
@@ -409,6 +710,33 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
 
 
       let pendingTotpSecret = '';
+      const totpModal = document.getElementById('totpSetupBox');
+      const closeTotpModal = () => { if (totpModal) totpModal.style.display = 'none'; };
+      document.getElementById('totpModalCloseBtn')?.addEventListener('click', closeTotpModal);
+      document.getElementById('totpModalCancelBtn')?.addEventListener('click', closeTotpModal);
+      totpModal?.addEventListener('click', (e) => { if (e.target === totpModal) closeTotpModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && totpModal && totpModal.style.display !== 'none') closeTotpModal(); });
+
+      const renderRecoveryCodes = (codes) => {
+        const recList = document.getElementById('totpRecoveryList');
+        const recGrid = document.getElementById('totpRecoveryGrid');
+        const recBox = document.getElementById('totpRecoveryBox');
+        if (!recBox || !Array.isArray(codes)) return;
+        if (recList) recList.textContent = codes.join('\n');
+        if (recGrid) {
+          recGrid.innerHTML = codes.map((c) => '<span class="totp-rec-chip" dir="ltr">' + String(c).replace(/</g, '&lt;') + '</span>').join('');
+        }
+        recBox.style.display = 'block';
+        if (totpModal) totpModal.style.display = 'flex';
+      };
+
+      document.getElementById('totpCopyAllRecBtn')?.addEventListener('click', async () => {
+        const txt = document.getElementById('totpRecoveryList')?.textContent || '';
+        if (!txt) return;
+        try { await navigator.clipboard.writeText(txt); showMsg('همه کدهای بازیابی کپی شدند.'); }
+        catch (_) { showMsg('امکان کپی خودکار نبود؛ کدها را دستی یادداشت کنید.', true); }
+      });
+
       document.getElementById('totpSetupBtn')?.addEventListener('click', async () => {
         try {
           const j = await post({ action: 'totp_setup' });
@@ -419,8 +747,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           if (secEl) secEl.value = pendingTotpSecret;
           if (uriEl) uriEl.value = j.uri || '';
           if (qrImg && j.qr_data_uri) qrImg.src = j.qr_data_uri;
-          const box = document.getElementById('totpSetupBox');
-          if (box) box.style.display = 'block';
+          if (totpModal) totpModal.style.display = 'flex';
         } catch (err) { showMsg(err.message, true); }
       });
 
@@ -430,36 +757,11 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         try {
           const j = await post({ action: 'totp_enable', secret: pendingTotpSecret, code: (fd.get('code') || '').toString() });
           showMsg(j.message || '2FA فعال شد.');
-          const recList = document.getElementById('totpRecoveryList');
-          const recBox = document.getElementById('totpRecoveryBox');
-          if (recList && recBox && Array.isArray(j.recovery_codes)) {
-            recList.textContent = j.recovery_codes.join('\n');
-            recBox.style.display = 'block';
+          if (Array.isArray(j.recovery_codes)) {
+            renderRecoveryCodes(j.recovery_codes);
           } else {
             location.reload();
           }
-        } catch (err) { showMsg(err.message, true); }
-      });
-
-      document.getElementById('totpRegenBtn')?.addEventListener('click', async () => {
-        try {
-          const j = await post({ action: 'totp_regenerate_recovery' });
-          showMsg(j.message || 'کدهای بازیابی جدید ساخته شدند.');
-          const recList = document.getElementById('totpRecoveryList');
-          const recBox = document.getElementById('totpRecoveryBox');
-          if (recList && recBox && Array.isArray(j.recovery_codes)) {
-            recList.textContent = j.recovery_codes.join('\n');
-            recBox.style.display = 'block';
-          }
-        } catch (err) { showMsg(err.message, true); }
-      });
-
-      document.getElementById('totpDisableBtn')?.addEventListener('click', async () => {
-        if (!(window.FastilieUX ? await window.FastilieUX.confirm('ورود دومرحله‌ای (2FA) غیرفعال شود؟', { confirmText: 'غیرفعال‌سازی', danger: true }) : confirm('غیرفعال شود؟'))) return;
-        try {
-          const j = await post({ action: 'totp_disable' });
-          showMsg(j.message || '2FA غیرفعال شد.');
-          setTimeout(() => location.reload(), 600);
         } catch (err) { showMsg(err.message, true); }
       });
 

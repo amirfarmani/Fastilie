@@ -111,6 +111,7 @@ if ($action === 'site_general_save') {
   $currency = trim((string)($in['currency'] ?? ($cfg['brand']['currency'] ?? 'تومان')));
   $logoUrl = trim((string)($in['logo_url'] ?? ($cfg['brand']['logo'] ?? '')));
   $showContact = !empty($in['show_footer_contact']);
+  $hasMaintKey = array_key_exists('maintenance_enabled', $in);
   $maintEnabled = !empty($in['maintenance_enabled']);
 
   if (!is_array($cfg['brand'] ?? null)) $cfg['brand'] = [];
@@ -128,7 +129,7 @@ if ($action === 'site_general_save') {
   } else {
     file_put_contents($cfgPath, json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . "\n");
   }
-  if (function_exists('fi_maintenance_write') && function_exists('fi_maintenance_read')) {
+  if ($hasMaintKey && function_exists('fi_maintenance_write') && function_exists('fi_maintenance_read')) {
     $mCur = fi_maintenance_read(FASTILIE_ROOT);
     $mCur['enabled'] = $maintEnabled;
     fi_maintenance_write($mCur, FASTILIE_ROOT);

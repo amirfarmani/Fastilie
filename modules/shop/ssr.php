@@ -172,7 +172,8 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
       foreach ($relList as $rp) {
         $rUrl = fi_shop_product_url((string)$rp['slug']);
         $rPr = (int)(!empty($rp['sale_price']) ? $rp['sale_price'] : ($rp['price'] ?? 0));
-        $rImg = !empty($rp['image']) ? '<img src="' . $e($rp['image']) . '" alt="' . $e($rp['title']) . '" loading="lazy">' : '<div class="fi-rel-ph">محصول</div>';
+        $rImgSrc = !empty($rp['image']) ? (string)$rp['image'] : '/assets/placeholder.svg';
+        $rImg = '<img src="' . $e($rImgSrc) . '" alt="' . $e($rp['title']) . '" loading="lazy">';
         $cards .= '<a class="fi-rel-card" href="' . $e($rUrl) . '">' . $rImg . '<b>' . $e($rp['title']) . '</b><span>' . number_format($rPr) . ' تومان</span></a>';
       }
       $relatedHtml = '<section class="fi-related-box"><h2 style="margin:0 0 14px;font-size:18px">محصولات مشابه</h2><div class="fi-rel-grid">' . $cards . '</div></section>';
@@ -248,7 +249,8 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
       }
       $varOpts .= '</select></label>';
     }
-    $imgTag = $image !== '' ? '<img class="fi-prod-img" data-fi-slot="product-image" src="' . $e($image) . '" alt="' . $e($title) . '">' : '';
+    $imgSrc = $image !== '' ? $image : '/assets/placeholder.svg';
+    $imgTag = '<img class="fi-prod-img" data-fi-slot="product-image" src="' . $e($imgSrc) . '" alt="' . $e($title) . '">';
     $compareHtml = $effPrice < $price ? '<del class="fi-old-price">' . fi_store_fmt_price($price) . '</del> ' : '';
     $stockBadge = $inStock ? '<span class="fi-stock ok">موجود در انبار</span>' : '<span class="fi-stock out">ناموجود</span>';
     $canonicalTag = $canonical !== '' ? '<link rel="canonical" href="' . $e($canonical) . '">' : '';
@@ -269,7 +271,8 @@ function fi_shop_compile_product_page(array $prod, string $root = FASTILIE_ROOT)
     
     $fontCssSsr = fi_store_font_css($root);
     $themeCssSsr = fi_store_theme_css($root);
-    $verSsr = rawurlencode(FASTILIE_VERSION);
+    $stMtimeSsr = (int)@filemtime(rtrim($root, '/') . '/assets/storefront.css');
+    $verSsr = rawurlencode(FASTILIE_VERSION) . ($stMtimeSsr > 0 ? ('-' . $stMtimeSsr) : '');
     $siteNameSsr = function_exists('fi_store_site_name') ? fi_store_site_name($root) : 'فروشگاه آنلاین';
     $headerHtmlSsr = function_exists('fi_store_header_html') ? fi_store_header_html('shop', $siteNameSsr, $root) : fi_store_utility_bar('shop', $siteNameSsr, $root);
     $footerHtmlSsr = function_exists('fi_store_footer_html') ? fi_store_footer_html($root) : (function_exists('fi_store_synced_footer_html') ? fi_store_synced_footer_html($root) : '');

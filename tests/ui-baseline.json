@@ -1,0 +1,371 @@
+{
+  "/admin/index.php": {
+    "links": [
+      "/",
+      "/admin/ai-sync.php",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/fonts.php?from=checklist",
+      "/admin/index.php",
+      "/admin/onboarding.php?path=ai&step=1",
+      "/admin/onboarding.php?path=wp&step=1",
+      "/admin/seo.php",
+      "/admin/seo.php?from=checklist",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/site.php?from=checklist",
+      "/admin/site.php?tab=upload&from=checklist",
+      "/admin/system.php",
+      "/admin/system.php?tab=db&from=checklist",
+      "/admin/system.php?tab=rbac",
+      "/admin/system.php?tab=security&from=checklist",
+      "/admin/visual-editor.php",
+      "/modules/blog/admin.php",
+      "/modules/blog/admin.php?from=checklist",
+      "/modules/campaigns/admin.php",
+      "/modules/forms/admin.php",
+      "/modules/media/admin.php",
+      "/modules/reviews/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/shop/admin.php?tab=settings",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "fiChecklistDismiss",
+      "fiChecklistToggle",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle"
+    ],
+    "field_names": [],
+    "tab_targets": []
+  },
+  "/admin/settings.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/system.php",
+      "/admin/system.php?tab=ops",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "fiCmdkBtn",
+      "fiFavUploadBtn",
+      "fiLogoUploadBtn",
+      "fiSaveSiteGeneral",
+      "fiSidebarCollapse",
+      "fiThemeToggle"
+    ],
+    "field_names": [
+      "brand_name",
+      "currency",
+      "logo_url",
+      "show_footer_contact",
+      "tagline"
+    ],
+    "tab_targets": []
+  },
+  "/admin/system.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/site.php?tab=module-dev",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "cancelEditAdmBtn",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle",
+      "migrateDbBtn",
+      "saveDbBtn",
+      "saveProfileBtn",
+      "testDbBtn",
+      "totpRecoveryDoneBtn",
+      "totpSetupBtn"
+    ],
+    "field_names": [
+      "action",
+      "admin_login_slug",
+      "code",
+      "current_password",
+      "database",
+      "driver",
+      "email",
+      "enabled",
+      "host",
+      "message",
+      "name",
+      "new_password",
+      "owner_username",
+      "password",
+      "port",
+      "prefix",
+      "profile",
+      "role",
+      "status",
+      "username"
+    ],
+    "tab_targets": [
+      "db",
+      "ops",
+      "security"
+    ]
+  },
+  "/admin/site.php": {
+    "links": [
+      "/",
+      "/admin/ai-sync.php",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/fonts.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/site.php?tab=integration",
+      "/admin/site.php?tab=module-dev",
+      "/admin/system.php",
+      "/admin/system.php?tab=db#moduleInstallBox",
+      "/admin/system.php?tab=rbac",
+      "/admin/visual-editor.php",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/shop/admin.php?tab=storefront",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "closeZipModalBtn",
+      "devCopyModulePromptBtn",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle",
+      "previewVpDesktop",
+      "previewVpMobile",
+      "savePageBtn",
+      "savePartialBtn",
+      "scan",
+      "tbCopyPromptBtn",
+      "tbSyncBtn",
+      "toggleNewPageBtn",
+      "toggleZipUploadBtn"
+    ],
+    "field_names": [
+      "auth_required",
+      "auto_inject",
+      "html",
+      "html_file",
+      "login_redirect",
+      "slug",
+      "title"
+    ],
+    "tab_targets": []
+  },
+  "/admin/updater.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "checkGhBtn",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle",
+      "installGhBtn",
+      "manualUpdBtn",
+      "updModalActionBtn"
+    ],
+    "field_names": [
+      "sha256",
+      "update_zip"
+    ],
+    "tab_targets": []
+  },
+  "/admin/content.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/content.php?edit_page=%2F",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/site.php?tab=pages",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/admin/visual-editor.php",
+      "/admin/visual-editor.php?url=%2F",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle"
+    ],
+    "field_names": [],
+    "tab_targets": []
+  },
+  "/admin/audience.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/forms/admin.php",
+      "/modules/media/admin.php",
+      "/modules/reviews/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php",
+      "/modules/users/admin.php?tab=recovery",
+      "?tab=guide",
+      "?tab=settings"
+    ],
+    "button_ids": [
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle"
+    ],
+    "field_names": [],
+    "tab_targets": []
+  },
+  "/admin/seo.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery"
+    ],
+    "button_ids": [
+      "addRedirBtn",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle",
+      "rebuildSitemapBtn",
+      "saveRedirsBtn",
+      "saveRoutesBtn",
+      "syncAllLinksBtn"
+    ],
+    "field_names": [
+      "base_url",
+      "blog",
+      "canonical",
+      "description",
+      "noindex",
+      "og_description",
+      "og_image",
+      "og_title",
+      "page_url",
+      "product",
+      "robots_txt",
+      "shop",
+      "title"
+    ],
+    "tab_targets": [
+      "pages",
+      "redirects",
+      "routes",
+      "sitemap"
+    ]
+  },
+  "/modules/blog/admin.php": {
+    "links": [
+      "/",
+      "/admin/audience.php",
+      "/admin/content.php",
+      "/admin/index.php",
+      "/admin/seo.php",
+      "/admin/settings.php",
+      "/admin/site.php",
+      "/admin/system.php",
+      "/admin/system.php?tab=rbac",
+      "/modules/blog/admin.php",
+      "/modules/blog/admin.php?tab=taxonomy",
+      "/modules/campaigns/admin.php",
+      "/modules/collections/admin.php",
+      "/modules/media/admin.php",
+      "/modules/shop/admin.php",
+      "/modules/users/admin.php?tab=recovery",
+      "admin.php",
+      "admin.php?new=1"
+    ],
+    "button_ids": [
+      "addBlogCatBtn",
+      "addPostTagBtn",
+      "addTagBtn",
+      "blogPreviewToggleBtn",
+      "fiCmdkBtn",
+      "fiSidebarCollapse",
+      "fiThemeToggle",
+      "publishPostBtn",
+      "saveBlogCatBtn",
+      "saveDraftBtn",
+      "settingsAddCatBtn",
+      "toggleNewCatBox"
+    ],
+    "field_names": [
+      "body",
+      "category",
+      "cover",
+      "description",
+      "excerpt",
+      "id",
+      "meta_description",
+      "meta_title",
+      "slug",
+      "status",
+      "template_file",
+      "title"
+    ],
+    "tab_targets": []
+  }
+}

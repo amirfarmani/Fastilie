@@ -16,7 +16,7 @@ if (!function_exists('fi_render_design_tabs')) {
 
     $tabs = [];
     if ($canSite) {
-      $tabs[] = ['id' => 'site', 'label' => 'قالب و هدر/فوتر', 'href' => '/admin/site.php'];
+      $tabs[] = ['id' => 'site', 'label' => 'قالب و نسخه‌ها', 'href' => '/admin/site.php'];
     }
     if ($canSettings) {
       $tabs[] = ['id' => 'fonts', 'label' => 'فونت‌ها', 'href' => '/admin/fonts.php'];
@@ -26,6 +26,9 @@ if (!function_exists('fi_render_design_tabs')) {
     }
     if ($canContent || $canShop) {
       $tabs[] = ['id' => 'ai-sync', 'label' => 'اتصال هوش مصنوعی', 'href' => '/admin/ai-sync.php'];
+    }
+    if ($canSite) {
+      $tabs[] = ['id' => 'integration', 'label' => 'مرکز طراح و پرامپت', 'href' => '/admin/site.php?tab=integration'];
     }
     if (count($tabs) < 2) return;
 

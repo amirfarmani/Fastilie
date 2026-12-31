@@ -66,6 +66,16 @@ function fi_shop_products_list(array $filters = [], bool $publicOnly = true, str
     $where[] = "p.category_id = :cid";
     $params[':cid'] = (int)$filters['category_id'];
   }
+  if (!empty($filters['ptype'])) {
+    $pt = (string)$filters['ptype'];
+    if ($pt === 'digital') {
+      $where[] = "p.type = 'digital'";
+    } elseif ($pt === 'physical') {
+      $where[] = "p.type != 'digital'";
+    } elseif ($pt === 'low_stock') {
+      $where[] = "p.type != 'digital' AND p.stock < 5";
+    }
+  }
   if (!empty($filters['q'])) {
     $q = '%' . trim((string)$filters['q']) . '%';
     $where[] = "(p.title LIKE :q1 OR p.excerpt LIKE :q2 OR p.sku LIKE :q3 OR p.slug LIKE :q4)";
@@ -236,6 +246,16 @@ function fi_shop_products_count(array $filters = [], bool $publicOnly = true, st
   if (!empty($filters['category_id'])) {
     $where[] = "p.category_id = :cid";
     $params[':cid'] = (int)$filters['category_id'];
+  }
+  if (!empty($filters['ptype'])) {
+    $pt = (string)$filters['ptype'];
+    if ($pt === 'digital') {
+      $where[] = "p.type = 'digital'";
+    } elseif ($pt === 'physical') {
+      $where[] = "p.type != 'digital'";
+    } elseif ($pt === 'low_stock') {
+      $where[] = "p.type != 'digital' AND p.stock < 5";
+    }
   }
   if (!empty($filters['q'])) {
     $q = '%' . trim((string)$filters['q']) . '%';

@@ -42,7 +42,7 @@ if (!function_exists('fi_dashboard_setup_checklist')) {
         'id' => 'site_home',
         'nav' => 'site',
         'title' => 'انتخاب قالب یا ویرایش صفحه اصلی',
-        'desc' => 'قالب HTML یا بسته ZIP سایت را بارگذاری کنید یا صفحه اصلی را با ویرایشگر بصری بسازید.',
+        'desc' => 'بسته قالب سایت را بارگذاری کنید یا صفحه اصلی را با ویرایشگر بصری بسازید.',
         'done' => $hasHome,
         'href' => $hasHome ? '/admin/visual-editor.php' : '/admin/site.php?tab=upload',
         'cta' => $hasHome ? 'ویرایش صفحه اصلی' : 'تنظیم قالب',
@@ -62,7 +62,7 @@ if (!function_exists('fi_dashboard_setup_checklist')) {
         'id' => 'fonts',
         'nav' => 'fonts',
         'title' => 'انتخاب فونت فارسی پنل و سایت',
-        'desc' => 'فونت استاندارد یا اختصاصی WOFF2/TTF برند خود را فعال کنید.',
+        'desc' => 'فونت فارسی دلخواه برند خود را فعال کنید.',
         'done' => $hasFont,
         'href' => '/admin/fonts.php',
         'cta' => 'تنظیم فونت',
@@ -139,11 +139,11 @@ if (!function_exists('fi_dashboard_setup_checklist')) {
         'id' => 'security_2fa',
         'nav' => 'system',
         'tab' => 'security',
-        'title' => 'فعال‌سازی ورود دومرحله‌ای (2FA)',
-        'desc' => 'امنیت حساب مالک را با کد یک‌بارمصرف Authenticator تقویت کنید.',
+        'title' => 'فعال‌سازی ورود دومرحله‌ای',
+        'desc' => 'امنیت حساب مدیریت را با کد یک‌بارمصرف تقویت کنید.',
         'done' => $has2fa,
         'href' => '/admin/system.php?tab=security',
-        'cta' => 'فعال‌سازی 2FA',
+        'cta' => 'فعال‌سازی',
       ];
 
       $hasBackup = false;
@@ -206,17 +206,17 @@ if (!function_exists('fi_dashboard_render_checklist_nav_bar')) {
         if (empty($it['done']) && $idx !== $curIdx) { $nextStep = $it; break; }
       }
     }
-    echo '<nav class="fi-card" id="fiChecklistGuideBar" aria-label="راهنمای چک‌لیست راه‌اندازی" style="margin-bottom:14px;padding:10px 14px;border-color:var(--fi-primary);background:var(--fi-primary-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">';
-    echo '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">';
-    echo '<span class="fi-badge fi-badge--ok">چک‌لیست راه‌اندازی: ' . (int)$data['done'] . ' از ' . (int)$data['total'] . '</span>';
+    echo '<nav class="fi-card fi-cl-guide-bar" id="fiChecklistGuideBar" aria-label="راهنمای چک‌لیست راه‌اندازی">';
+    echo '<div class="fi-cl-guide-left">';
+    echo '<span class="fi-badge fi-badge--ok fi-tabular">چک‌لیست راه‌اندازی: ' . (int)$data['done'] . ' از ' . (int)$data['total'] . '</span>';
     if ($data['all_done']) {
-      echo '<span style="font-size:12.5px;font-weight:700;color:var(--fi-text)">همه گام‌های راه‌اندازی تکمیل شد ✓</span>';
+      echo '<span class="fi-cl-guide-msg"><strong>همه گام‌های راه‌اندازی تکمیل شد ✓</strong></span>';
     } elseif ($curIdx >= 0 && !empty($data['items'][$curIdx]['done'])) {
-      echo '<span style="font-size:12.5px;font-weight:700;color:var(--fi-text)">این گام انجام شده؛ می‌توانید به گام بعدی بروید.</span>';
+      echo '<span class="fi-cl-guide-msg"><strong>این گام انجام شده؛ می‌توانید به گام بعدی بروید.</strong></span>';
     } else {
-      echo '<span style="font-size:12.5px;color:var(--fi-text)">پس از ذخیره تنظیمات این صفحه، مستقیماً به گام بعدی بروید یا به داشبورد برگردید.</span>';
+      echo '<span class="fi-cl-guide-msg">پس از ذخیره تنظیمات این صفحه، مستقیماً به گام بعدی بروید یا به داشبورد برگردید.</span>';
     }
-    echo '</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">';
+    echo '</div><div class="fi-cl-guide-right">';
     echo '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/">→ بازگشت به چک‌لیست داشبورد</a>';
     if ($nextStep !== null) {
       echo '<a class="fi-btn fi-btn--primary fi-btn--sm" href="' . $e(fi_checklist_append_param((string)$nextStep['href'])) . '">گام بعدی: ' . $e($nextStep['cta']) . ' ←</a>';
@@ -232,11 +232,11 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
     $can = static fn(string $perm): bool => !function_exists('fi_admin_can') || fi_admin_can($perm);
     $onboardDone = is_file(rtrim($root, '/') . '/storage/onboarding-done.flag');
     if (!$onboardDone && $can('site')) {
-      echo '<section class="fi-card" id="fiDay1Banner" style="margin-bottom:16px;border-color:var(--fi-primary);background:var(--fi-primary-soft)">';
-      echo '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">';
-      echo '<div><h2 class="fi-card-title" style="margin:0 0 4px">چطور می‌خواهید سایتتان را روی فستی‌لای راه‌اندازی کنید؟</h2>';
-      echo '<p class="fi-card-sub" style="margin:0">مسیر مناسب خود را انتخاب کنید؛ پس از انتشار سایت این کادر خودکار بسته می‌شود.</p></div>';
-      echo '<div style="display:flex;gap:8px;flex-wrap:wrap">';
+      echo '<section class="fi-card fi-cl-day1" id="fiDay1Banner">';
+      echo '<div class="fi-cl-day1-row">';
+      echo '<div><h2 class="fi-card-title fi-cl-day1-title">چطور می‌خواهید سایتتان را روی فستی‌لای راه‌اندازی کنید؟</h2>';
+      echo '<p class="fi-card-sub fi-cl-day1-sub">مسیر مناسب خود را انتخاب کنید؛ پس از انتشار سایت این کادر خودکار بسته می‌شود.</p></div>';
+      echo '<div class="fi-cl-day1-actions">';
       echo '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/onboarding.php?path=ai&amp;step=1">ساخت سایت جدید با هوش مصنوعی</a>';
       echo '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/onboarding.php?path=wp&amp;step=1">مهاجرت از سایت وردپرسی</a>';
       echo '</div></div></section>';
@@ -250,7 +250,7 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
   <div class="fi-checklist-hd">
     <div>
       <h2 class="fi-card-title">چک‌لیست راه‌اندازی سریع سایت</h2>
-      <p class="fi-card-sub"><?= (int)$data['done'] ?> از <?= (int)$data['total'] ?> گام انجام شده (<?= (int)$data['percent'] ?>٪)</p>
+      <p class="fi-card-sub fi-tabular"><?= (int)$data['done'] ?> از <?= (int)$data['total'] ?> گام انجام شده (<?= (int)$data['percent'] ?>٪)</p>
     </div>
     <div class="fi-checklist-actions">
       <?php if ($can('content') || $can('shop')): ?>
@@ -261,7 +261,7 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
     </div>
   </div>
   <div class="fi-check-bar" role="progressbar" aria-valuenow="<?= (int)$data['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
-    <div class="fi-check-fill" style="width:<?= (int)$data['percent'] ?>%"></div>
+    <div class="fi-check-fill" id="fiCheckFill" data-pct="<?= (int)$data['percent'] ?>"></div>
   </div>
   <div class="fi-checklist-body" id="fiChecklistBody">
     <?php foreach ($data['items'] as $idx => $it): $isDone = !empty($it['done']); ?>
@@ -287,6 +287,8 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
   const tog = document.getElementById('fiChecklistToggle');
   const dis = document.getElementById('fiChecklistDismiss');
   if (!card || !body) return;
+  const fill = document.getElementById('fiCheckFill');
+  if (fill) fill.style.width = (fill.dataset.pct || '0') + '%';
   try {
     if (localStorage.getItem('fi_checklist_dismissed') === '1') { card.hidden = true; return; }
     if (localStorage.getItem('fi_checklist_collapsed') === '1') {

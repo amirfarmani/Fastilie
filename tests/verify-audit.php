@@ -202,8 +202,8 @@ $check('Admin 2.0 IA: 5-item sidebar, content/audience/settings hubs & no 8-tab 
   && is_file($root . '/admin/audience.php')
   && is_file($root . '/admin/settings.php')
   && str_contains($laySrc2, "'href' => '/admin/settings.php'")
-  && str_contains($setNavSrc, '/admin/settings.php')
-  && !str_contains($setNavSrc, 'wp-migrator')
+  && str_contains($setNavSrc, '/admin/updater.php')
+  && str_contains($setNavSrc, '/admin/health.php')
 );
 
 
@@ -300,7 +300,7 @@ $check('0.9.8.1 Auto Update Badge: 12h local cache, ?mode=cached endpoint, async
   && str_contains($laySrc2, 'data-fi-update-check="1"')
   && str_contains($laySrc2, 'data-fi-nav-id=')
   && str_contains($uxJsSrc2, 'initUpdateBadgeCheck')
-  && str_contains($setPg, 'نسخه جدید v')
+  && str_contains($laySrc2, 'fi-nav-badge--warn')
 );
 
 
@@ -408,7 +408,7 @@ $fontsPg36 = (string) @file_get_contents($root . '/admin/fonts.php');
 $ordPg36 = (string) @file_get_contents($root . '/modules/shop/views/orders.php');
 $aiPg36 = (string) @file_get_contents($root . '/admin/ai-sync.php');
 $v36Ok = $legacyGone36
-  && str_contains($designCss36, '[data-accent="violet"]')
+  && str_contains($designCss36, '[data-accent="coral"]') && !str_contains($designCss36, '#6d28d9')
   && str_contains($designCss36, '.fi-stepper')
   && str_contains($fontsMgr36, 'function fi_admin_accent_read')
   && !str_contains($fontsPg36, 'آپلود فونت جدید')
@@ -482,7 +482,10 @@ $v41Ok = str_contains($css41, '.fi-csel-menu > div { display: flex; flex-directi
   && !str_contains($lay41, '<strong>فستیلی</strong>')
   && !str_contains($set41, 'data-set-theme')
   && !str_contains($set41, 'id="shop-settings"')
-  && str_contains($set41, '<details class="fi-set-advanced"')
+  && str_contains($set41, 'id="fiFavUploadBtn"')
+  && !str_contains($set41, 'id="fiMaintToggle"')
+  && !str_contains($lay41, 'fi-sidebar-store')
+  && str_contains($lay41, 'id="fiViewSiteBtn"')
   && is_file($root . '/admin/views/audience-tabs.php')
   && str_contains($aud41, '/modules/forms/admin.php');
 $check('0.9.8.11 UX & Dropdown Gate: full .fi-csel-opt button reset, 1-click audience tabs, 2-layer settings & synced system links', $v41Ok);

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 function fi_media_builtin_folders(): array {
   return [
+    'theme' => 'تصاویر قالب',
     'blog' => 'وبلاگ و مقالات',
     'shop' => 'محصولات فروشگاه',
     'pages' => 'برگه‌ها و ویرایشگر',

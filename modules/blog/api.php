@@ -105,6 +105,8 @@ try {
     $tags = $cleanTags($input['tags'] ?? []);
     $metaTitle = $cleanText($input['meta_title'] ?? '', 180);
     $metaDesc = $cleanText($input['meta_description'] ?? '', 360);
+    $allowComments = array_key_exists('allow_comments', $input) ? filter_var($input['allow_comments'], FILTER_VALIDATE_BOOLEAN) : true;
+    $isFeatured = array_key_exists('is_featured', $input) ? filter_var($input['is_featured'], FILTER_VALIDATE_BOOLEAN) : false;
     $status = (string)($input['status'] ?? 'draft');
     if ($title === '' || !fi_blog_valid_slug($slug) || !in_array($status, ['draft', 'published'], true)) {
       fi_json(['ok' => false, 'error' => 'invalid_post'], 422);
@@ -128,6 +130,8 @@ try {
           'tags' => $tags,
           'meta_title' => $metaTitle,
           'meta_description' => $metaDesc,
+          'allow_comments' => $allowComments,
+          'is_featured' => $isFeatured,
           'status' => $status,
           'updated_at' => gmdate('Y-m-d'),
         ];
@@ -156,6 +160,8 @@ try {
         'tags' => $tags,
         'meta_title' => $metaTitle,
         'meta_description' => $metaDesc,
+        'allow_comments' => $allowComments,
+        'is_featured' => $isFeatured,
         'status' => $status,
         'created_at' => gmdate('Y-m-d'),
         'published_at' => $status === 'published' ? gmdate('Y-m-d') : '',

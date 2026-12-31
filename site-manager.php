@@ -83,6 +83,11 @@ function fi_site_reserved_root_files(): array {
     '404.php',
     'maintenance.php',
     'starter-theme.php',
+    'ai-sync-manager.php',
+    'module-manager.php',
+    'repo-manager.php',
+    'release-manifest.json',
+    'favicon.ico',
   ];
 }
 
@@ -103,7 +108,10 @@ function fi_site_reserved_subpaths(): array {
 function fi_site_reserved_asset_files(): array {
   return [
     'assets/fi-tokens.css',
+    'assets/fi-design.css',
     'assets/admin.css',
+    'assets/admin-api.js',
+    'assets/ai-sync.js',
     'assets/client.js',
     'assets/router.js',
     'assets/auth.js',
@@ -123,6 +131,7 @@ function fi_site_reserved_asset_files(): array {
     'assets/fastilie-logo.webp',
     'assets/favicon.svg',
     'assets/logo.svg',
+    'assets/placeholder.svg',
   ];
 }
 
@@ -218,6 +227,10 @@ function fi_site_is_reserved_path(string $relativePath, string $root = FASTILIE_
         return true;
       }
     }
+  }
+  // Protect Fastilie's bundled 3D avatar pack inside assets/avatars/
+  if (str_starts_with(strtolower($norm), 'assets/avatars/')) {
+    return true;
   }
   // Protect Fastilie's own files inside assets/ and core subpaths
   foreach (fi_site_reserved_asset_files() as $assetFile) {

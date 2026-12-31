@@ -374,7 +374,8 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     $postDate = (string)($post['published_at'] ?? substr((string)($post['created_at'] ?? $post['updated_at'] ?? ''), 0, 10));
 
     $cover = (string)($post['cover'] ?? '');
-    $img = $cover !== '' ? '<img src="' . $e($cover) . '" alt="' . $e($post['title'] ?? '') . '">' : '';
+    $imgSrc = $cover !== '' ? $cover : '/assets/placeholder.svg';
+    $img = '<img src="' . $e($imgSrc) . '" alt="' . $e($post['title'] ?? '') . '" loading="lazy">';
     $cards .= '<a class="post" href="' . $e($encodedUrl) . '">' . $img . '<div class="post-content"><h2>' . $e($post['title'] ?? '') . '</h2><p>' . $e($post['excerpt'] ?? '') . '</p><div class="date">' . $e($postDate) . '</div></div></a>';
     $generated[] = $slug . '/index.html';
 

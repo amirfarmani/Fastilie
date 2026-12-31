@@ -127,6 +127,9 @@
    if(!lnk){lnk=document.createElement('link');lnk.rel='icon';document.head.appendChild(lnk);}
    lnk.href=favUrl;
    document.head.querySelectorAll('link[rel="shortcut icon"],link[rel="apple-touch-icon"]').forEach(l=>{l.href=favUrl;});
+  } else if(!document.head.querySelector('link[rel="icon"],link[rel="shortcut icon"]')){
+   const defLnk=document.createElement('link');defLnk.rel='icon';defLnk.type='image/svg+xml';defLnk.href='/assets/favicon.svg';
+   document.head.appendChild(defLnk);
   }
   for(const item of (data.mapping||[])){
    if(!item || !item.key || !item.selector || !matchesPage(item.file))continue;

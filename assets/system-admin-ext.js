@@ -60,16 +60,98 @@
     } catch (err) { showMsg(err.message, true); }
   });
 
-  // Custom Admin Login URL & Owner Username
+  // Owner Profile, 3D Avatar Picker, Custom Upload & Login URL
+  const avInput = document.getElementById('secAvatarInput');
+  const avPreview = document.getElementById('secAvatarPreview');
+  const avBadge = document.getElementById('secAvatarBadge');
+  const avPicker = document.getElementById('secAvatarPicker');
+  const avUploadBtn = document.getElementById('secAvatarUploadBtn');
+  const avFileInp = document.getElementById('secAvatarFileInp');
+  const slugInp = document.getElementById('secLoginSlugInp');
+  const urlPrev = document.getElementById('secLoginUrlPreview');
+
+  const syncLiveUserChrome = (name, avatarUrl) => {
+    if (window.FASTILIE_ADMIN_USER) {
+      if (name) window.FASTILIE_ADMIN_USER.name = name;
+      if (typeof avatarUrl === 'string') window.FASTILIE_ADMIN_USER.avatar = avatarUrl;
+    }
+    const topName = document.querySelector('.fi-topbar-user-name');
+    if (topName && name) topName.textContent = name;
+    const topAv = document.querySelector('.fi-profile-avatar');
+    if (topAv && avatarUrl) {
+      topAv.innerHTML = '<img src="' + avatarUrl.replace(/"/g, '&quot;') + '" alt="" class="fi-profile-avatar-img">';
+    }
+  };
+
+  const setSelectedAvatar = (url, label, id = '') => {
+    if (avInput) avInput.value = url;
+    if (avBadge && label) avBadge.textContent = label;
+    if (avPreview) {
+      avPreview.dataset.avatarId = id || '';
+      avPreview.innerHTML = '<img src="' + url.replace(/"/g, '&quot;') + '" alt="آواتار مالک" class="sec-v2-preview-img" id="secAvatarPreviewImg">';
+    }
+    avPicker?.querySelectorAll('.sec-v2-av-item[data-avatar-url]').forEach((b) => {
+      const sel = b.dataset.avatarUrl === url;
+      b.classList.toggle('is-selected', sel);
+      b.setAttribute('aria-pressed', sel ? 'true' : 'false');
+    });
+  };
+
+  avPicker?.querySelectorAll('.sec-v2-av-item[data-avatar-url]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setSelectedAvatar(btn.dataset.avatarUrl || '', btn.dataset.avatarLabel || '', btn.dataset.avatarId || '');
+    });
+  });
+
+  avUploadBtn?.addEventListener('click', () => avFileInp?.click());
+  avFileInp?.addEventListener('change', async () => {
+    const file = avFileInp.files && avFileInp.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showMsg('حداکثر حجم مجاز برای آواتار ۲ مگابایت است.', true);
+      avFileInp.value = '';
+      return;
+    }
+    const fd = new FormData();
+    fd.append('action', 'owner_avatar_upload');
+    fd.append('csrf', csrf);
+    fd.append('avatar_file', file);
+    try {
+      const r = await fetch('/api/system.php', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, body: fd });
+      const j = await r.json();
+      if (!r.ok || !j.ok) throw new Error(j.message || 'بارگذاری آواتار ناموفق بود');
+      setSelectedAvatar(j.avatar, 'سفارشی', '');
+      syncLiveUserChrome('', j.avatar);
+      showMsg(j.message || 'آواتار سفارشی ذخیره شد.');
+    } catch (err) {
+      showMsg(err.message || 'خطا در بارگذاری آواتار', true);
+    } finally {
+      avFileInp.value = '';
+    }
+  });
+
+  slugInp?.addEventListener('input', () => {
+    if (!urlPrev) return;
+    const host = urlPrev.dataset.host || window.location.host || 'site.ir';
+    const v = slugInp.value.trim().replace(/^\/+|\/+$/g, '');
+    const bdi = urlPrev.querySelector('bdi');
+    if (bdi) bdi.textContent = host + '/' + (v || 'admin') + '/';
+  });
+
   document.getElementById('securityGateForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const slug = (fd.get('admin_login_slug') || '').toString().trim();
-    const ownerUser = (fd.get('owner_username') || '').toString().trim();
+    const payload = {
+      action: 'owner_profile_save',
+      owner_display_name: (fd.get('owner_display_name') || '').toString().trim(),
+      admin_avatar: (fd.get('admin_avatar') || '').toString().trim(),
+      owner_username: (fd.get('owner_username') || '').toString().trim(),
+      admin_login_slug: (fd.get('admin_login_slug') || '').toString().trim(),
+    };
     try {
-      if (ownerUser !== '') await post({ action: 'owner_username_save', username: ownerUser });
-      const j = await post({ action: 'security_gate_save', admin_login_slug: slug });
-      showMsg(j.message || 'تنظیمات امنیتی ورود ذخیره شد.');
+      const j = await post(payload);
+      syncLiveUserChrome(payload.owner_display_name, payload.admin_avatar);
+      showMsg(j.message || 'پروفایل مالک و تنظیمات مسیر ورود ذخیره شد.');
     } catch (err) { showMsg(err.message, true); }
   });
 
@@ -128,6 +210,34 @@
         showMsg(err.message, true);
       }
     });
+  });
+
+
+  // Module ZIP Dropzone interactions
+  const modDrop = document.getElementById('modZipDropzone');
+  const modPick = document.getElementById('modZipPickBtn');
+  const modInp = document.getElementById('moduleZipInput');
+  const modNameEl = document.getElementById('modZipFileName');
+  const syncModFile = () => {
+    const f = modInp?.files?.[0];
+    if (modNameEl) modNameEl.textContent = f ? f.name : 'فایل را اینجا بکشید یا کلیک کنید';
+  };
+  modPick?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); modInp?.click(); });
+  modDrop?.addEventListener('click', (e) => { if (e.target !== modInp) modInp?.click(); });
+  modDrop?.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); modInp?.click(); } });
+  modInp?.addEventListener('change', syncModFile);
+  modDrop?.addEventListener('dragover', (e) => { e.preventDefault(); modDrop.classList.add('is-drag'); });
+  modDrop?.addEventListener('dragleave', () => modDrop.classList.remove('is-drag'));
+  modDrop?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    modDrop.classList.remove('is-drag');
+    const f = e.dataTransfer?.files?.[0];
+    if (f && modInp) {
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      modInp.files = dt.files;
+      syncModFile();
+    }
   });
 
   // Owner-only Module ZIP Installer & Safe Remover
@@ -252,7 +362,7 @@
         b.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       document.querySelectorAll('[data-fi-tab-group="system"][data-fi-tab-panel]').forEach((el) => {
-        el.classList.toggle('fi-tab-hidden', el.dataset.fiTabPanel !== target);
+        el.classList.toggle('fi-tab-hidden', !String(el.dataset.fiTabPanel || '').split(/\s+/).includes(target));
       });
     };
     const qTab = new URLSearchParams(window.location.search).get('tab');

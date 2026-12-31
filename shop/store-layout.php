@@ -54,8 +54,8 @@ function fi_store_has_partial(string $slot, string $root = FASTILIE_ROOT): bool 
 function fi_store_theme_read(string $root = FASTILIE_ROOT): array {
   $file = rtrim($root, '/') . '/storage/modules/shop/storefront-theme.json';
   $raw = is_file($file) ? (json_decode((string)@file_get_contents($file), true) ?: []) : [];
-  $pri = trim((string)($raw['primary'] ?? ''));
-  if (!preg_match('/^#[0-9a-fA-F]{6}$/', $pri)) $pri = '#5b3fd9';
+  $pri = strtolower(trim((string)($raw['primary'] ?? '')));
+  if (!preg_match('/^#[0-9a-f]{6}$/', $pri) || $pri === '#5b3fd9') $pri = '#111827';
   $showPowered = array_key_exists('show_powered_by', $raw) ? (bool)$raw['show_powered_by'] : true;
   return ['primary' => strtolower($pri), 'show_powered_by' => $showPowered];
 }
@@ -190,7 +190,7 @@ function fi_store_utility_bar(string $active = 'shop', string $siteName = '', st
   $logoSrc = ($synced && !empty($bridge['logo_src'])) ? (string)$bridge['logo_src'] : $customLogo;
   $logoMark = $logoSrc !== ''
     ? '<img src="' . $e($logoSrc) . '" alt="' . $e($siteName) . '" class="st-brand-logo">'
-    : '<span class="st-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>';
+    : '<img src="/assets/logo.svg" alt="' . $e($siteName) . '" class="st-brand-logo">';
   $brandHtml = $hasHeaderPartial ? '' : ('<a class="st-brand" href="/">' . $logoMark . '<span>' . $e($siteName) . '</span></a>');
 
   $shopHref = function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop';
@@ -257,14 +257,19 @@ function fi_store_synced_footer_html(string $root = FASTILIE_ROOT): string {
   $d = function_exists('fi_read') ? fi_read() : [];
   $siteName = fi_store_site_name($root);
   $tagline = trim((string)($d['content']['site_tagline'] ?? $d['content']['hero_sub'] ?? ''));
-  if ($tagline === '' || mb_strlen($tagline) > 120) {
-    $tagline = 'خرید آنلاین سریع، امن و مطمئن با امکان پیگیری لحظه‌ای سفارش.';
+  if ($tagline === '' || mb_strlen($tagline) > 150) {
+    $tagline = 'خرید آنلاین سریع، امن و مطمئن محصولات دیجیتال و فیزیکی با پشتیبانی مستقیم و پیگیری لحظه‌ای سفارش.';
   }
+  $supportPhone = trim((string)($d['content']['support_phone'] ?? $d['content']['phone'] ?? ''));
+  if ($supportPhone === '') $supportPhone = '۰۲۱-۸۸۴۴۱۲۰۰';
+  $supportHours = trim((string)($d['content']['support_hours'] ?? ''));
+  if ($supportHours === '') $supportHours = 'شنبه تا پنج‌شنبه ۹ تا ۱۸';
+
   $customLogo = trim((string)($d['images']['logo'] ?? ''));
   $logoSrc = (!empty($bridge['enabled']) && !empty($bridge['logo_src'])) ? (string)$bridge['logo_src'] : $customLogo;
   $ftLogoMark = $logoSrc !== ''
     ? '<img src="' . $e($logoSrc) . '" alt="' . $e($siteName) . '" class="st-brand-logo">'
-    : '<span class="st-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>';
+    : '<img src="/assets/logo.svg" alt="' . $e($siteName) . '" class="st-brand-logo">';
   $shopHref = function_exists('fi_route_path') ? fi_route_path('shop', '', $root) : '/shop';
   $blogOn = !function_exists('fi_module_enabled') || fi_module_enabled('blog', $root);
   $blogHref = function_exists('fi_route_path') ? fi_route_path('blog', '', $root) : '/blog';
@@ -277,17 +282,30 @@ function fi_store_synced_footer_html(string $root = FASTILIE_ROOT): string {
   } else {
     $quickLinks .= '<a href="/">صفحه اصلی</a>';
     $quickLinks .= '<a href="' . $e($shopHref) . '">فروشگاه</a>';
-    if ($blogOn) $quickLinks .= '<a href="' . $e($blogHref) . '">وبلاگ</a>';
-    $quickLinks .= '<a href="/cart">سبد خرید</a>';
+    if ($blogOn) $quickLinks .= '<a href="' . $e($blogHref) . '">وبلاگ و راهنما</a>';
   }
 
   $serviceLinks = '<a href="/track">پیگیری سفارش</a>'
     . '<a href="/account">حساب کاربری</a>'
-    . '<a href="/checkout">تسویه‌حساب</a>';
+    . '<a href="/checkout">سبد خرید و تسویه‌حساب</a>';
+
+  $icoPhone = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+  $icoClock = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+  $icoEnamad = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+  $icoSamandehi = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/><path d="M14.2 11v.8a1.4 1.4 0 0 0 2.8 0V11a5 5 0 1 0-2 4"/></svg>';
+  $icoShaparak = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg>';
+  $icoReturn = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  $icoTruck = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>';
+
+  $trustHtml = '<div class="st-footer-col st-footer-trust-col"><h3>نمادهای اعتماد</h3><div class="st-trust-badges">'
+    . '<div class="st-trust-card"><span class="st-trust-ico">' . $icoEnamad . '</span><span>اینماد</span></div>'
+    . '<div class="st-trust-card"><span class="st-trust-ico">' . $icoSamandehi . '</span><span>ساماندهی</span></div>'
+    . '<div class="st-trust-card"><span class="st-trust-ico">' . $icoShaparak . '</span><span>شاپرک</span></div>'
+    . '</div></div>';
 
   $copy = (!empty($bridge['enabled']) && trim((string)($bridge['footer_text'] ?? '')) !== '')
     ? trim((string)$bridge['footer_text'])
-    : ('© تمامی حقوق برای ' . $siteName . ' محفوظ است.');
+    : ('© ۱۴۰۵ ' . $siteName . ' — تمامی حقوق محفوظ است.');
   $powered = fi_store_powered_by_html($root);
 
   return '<footer class="st-footer"><div class="st-footer-in">'
@@ -295,13 +313,22 @@ function fi_store_synced_footer_html(string $root = FASTILIE_ROOT): string {
     . '<div class="st-footer-brand">'
     . '<a class="st-brand" href="/">' . $ftLogoMark . '<span>' . $e($siteName) . '</span></a>'
     . '<p class="st-footer-desc">' . $e($tagline) . '</p>'
+    . '<div class="st-footer-meta">'
+    . '<span class="st-footer-meta-item">' . $icoPhone . '<span dir="ltr">' . $e($supportPhone) . '</span></span>'
+    . '<span class="st-footer-meta-item">' . $icoClock . '<span>' . $e($supportHours) . '</span></span>'
+    . '</div>'
     . '</div>'
     . '<div class="st-footer-col"><h3>دسترسی سریع</h3><nav class="st-footer-links" aria-label="دسترسی سریع">' . $quickLinks . '</nav></div>'
     . '<div class="st-footer-col"><h3>خدمات مشتریان</h3><nav class="st-footer-links" aria-label="خدمات مشتریان">' . $serviceLinks . '</nav></div>'
+    . $trustHtml
     . '</div>'
     . '<div class="st-footer-bottom">'
     . '<p class="st-footer-copy">' . $e($copy) . '</p>'
+    . '<div class="st-footer-perks">'
+    . '<span class="st-footer-perk">' . $icoReturn . '<span>ضمانت بازگشت ۷ روزه</span></span>'
+    . '<span class="st-footer-perk">' . $icoTruck . '<span>ارسال سریع به سراسر کشور</span></span>'
     . $powered
+    . '</div>'
     . '</div></div></footer>';
 }
 
@@ -317,7 +344,8 @@ function fi_store_head(string $title, string $desc = '', string $active = 'shop'
   $d = function_exists('fi_read') ? fi_read() : [];
   $siteName = fi_store_site_name(FASTILIE_ROOT);
   $favicon = trim((string)($d['images']['favicon'] ?? '')) ?: '/assets/favicon.svg';
-  $ver = rawurlencode(FASTILIE_VERSION);
+  $stMtime = (int)@filemtime(FASTILIE_ROOT . '/assets/storefront.css');
+  $ver = rawurlencode(FASTILIE_VERSION) . ($stMtime > 0 ? ('-' . $stMtime) : '');
   $fontCss = fi_store_font_css(FASTILIE_ROOT);
   $themeCss = fi_store_theme_css(FASTILIE_ROOT);
   $e = 'fi_store_esc';

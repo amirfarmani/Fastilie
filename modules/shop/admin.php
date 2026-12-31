@@ -11,6 +11,8 @@ $pq = trim((string)($_GET['pq'] ?? ''));
 $pstatus = trim((string)($_GET['pstatus'] ?? ''));
 if (!in_array($pstatus, ['published', 'draft'], true)) $pstatus = '';
 $pcat = max(0, (int)($_GET['pcat'] ?? 0));
+$ptype = trim((string)($_GET['ptype'] ?? ''));
+if (!in_array($ptype, ['digital', 'physical', 'low_stock'], true)) $ptype = '';
 $ppage = max(1, (int)($_GET['ppage'] ?? 1));
 $pPerPage = 25;
 $oq = trim((string)($_GET['oq'] ?? ''));
@@ -33,7 +35,46 @@ $categories = $isSql ? fi_shop_categories_list(FASTILIE_ROOT) : [];
 $prodFilters = ['q' => $pq];
 if ($pstatus !== '') $prodFilters['status'] = $pstatus;
 if ($pcat > 0) $prodFilters['category_id'] = $pcat;
+if ($ptype !== '') $prodFilters['ptype'] = $ptype;
 $prodTotal = $isSql ? fi_shop_products_count($prodFilters, false, FASTILIE_ROOT) : 0;
+$prodAllCount = $isSql ? fi_shop_products_count([], false, FASTILIE_ROOT) : 0;
+$prodActiveCount = $isSql ? fi_shop_products_count(['status' => 'published'], false, FASTILIE_ROOT) : 0;
+$prodDigitalCount = $isSql ? fi_shop_products_count(['ptype' => 'digital'], false, FASTILIE_ROOT) : 0;
+$prodPhysicalCount = $isSql ? fi_shop_products_count(['ptype' => 'physical'], false, FASTILIE_ROOT) : 0;
+$prodLowStockCount = $isSql ? fi_shop_products_count(['ptype' => 'low_stock'], false, FASTILIE_ROOT) : 0;
+$prodTopTitle = '—';
+$prodTopSales = 0;
+$ordAllCount = 0;
+$ordPendingCount = 0;
+$ordShippedToday = 0;
+$ordCompletedWeek = 0;
+if ($isSql) {
+  try {
+    $kpiPdo = fi_shop_pdo(FASTILIE_ROOT);
+    if ($kpiPdo) {
+      $tOrd = fi_db_table('shop_orders', FASTILIE_ROOT);
+      $tIt = fi_db_table('shop_order_items', FASTILIE_ROOT);
+      $weekAgo = gmdate('c', time() - 7 * 86400);
+      $todayStart = gmdate('Y-m-d') . 'T00:00:00';
+      if ($canOrders) {
+        $ordAllCount = fi_shop_orders_count([], FASTILIE_ROOT);
+        $ordPendingCount = fi_shop_orders_count(['order_status' => 'pending_action'], FASTILIE_ROOT);
+        $stToday = $kpiPdo->prepare("SELECT COUNT(*) FROM {$tOrd} WHERE order_status = 'shipped' AND COALESCE(updated_at, created_at) >= :d");
+        $stToday->execute([':d' => $todayStart]);
+        $ordShippedToday = (int)$stToday->fetchColumn();
+        $stWeek = $kpiPdo->prepare("SELECT COUNT(*) FROM {$tOrd} WHERE order_status = 'completed' AND COALESCE(updated_at, created_at) >= :w");
+        $stWeek->execute([':w' => $weekAgo]);
+        $ordCompletedWeek = (int)$stWeek->fetchColumn();
+      }
+      $stTop = $kpiPdo->prepare("SELECT i.title, SUM(i.qty) AS total_qty FROM {$tIt} i JOIN {$tOrd} o ON o.id = i.order_id WHERE o.created_at >= :w AND o.order_status != 'cancelled' GROUP BY i.title ORDER BY total_qty DESC LIMIT 1");
+      $stTop->execute([':w' => $weekAgo]);
+      if ($topRow = $stTop->fetch()) {
+        $prodTopTitle = (string)($topRow['title'] ?? '—');
+        $prodTopSales = (int)($topRow['total_qty'] ?? 0);
+      }
+    }
+  } catch (Throwable) {}
+}
 $prodTotalPages = max(1, (int)ceil($prodTotal / $pPerPage));
 $products = $isSql ? fi_shop_products_list($prodFilters + ['limit' => $pPerPage, 'offset' => ($ppage - 1) * $pPerPage], false, FASTILIE_ROOT) : [];
 $coupons = $isSql ? fi_shop_coupons_list(FASTILIE_ROOT) : [];

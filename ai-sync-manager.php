@@ -210,9 +210,170 @@ function fi_ai_sync_load_reviews_lib(string $root = FASTILIE_ROOT): bool {
 function fi_ai_sync_load_campaigns_lib(string $root = FASTILIE_ROOT): bool {
   return fi_ai_sync_load_module_file('modules/campaigns/campaigns-core.php', 'fi_campaigns_read_all', $root);
 }
+function fi_ai_sync_load_collections_lib(string $root = FASTILIE_ROOT): bool {
+  return fi_ai_sync_load_module_file('modules/collections/collections-core.php', 'fi_collections_schemas_read', $root);
+}
 function fi_ai_sync_load_shop_lib(string $root = FASTILIE_ROOT): bool {
   fi_ai_sync_load_module_file('modules/shop/shop-core.php', 'fi_shop_pdo', $root);
   return fi_ai_sync_load_module_file('modules/shop/products-core.php', 'fi_shop_products_list', $root);
+}
+
+/** Load ALL shop products across pages (bypasses fi_shop_products_list 100-item hard cap). */
+function fi_ai_sync_load_all_shop_products(string $root = FASTILIE_ROOT): array {
+  if (!function_exists('fi_shop_products_list')) return [];
+  $all = [];
+  $seen = [];
+  for ($page = 1; $page <= 500; $page++) {
+    $batch = fi_shop_products_list(['page' => $page, 'limit' => 100], false, $root);
+    if (!is_array($batch) || empty($batch)) break;
+    foreach ($batch as $p) {
+      if (!is_array($p)) continue;
+      $pid = (int)($p['id'] ?? 0);
+      if ($pid > 0 && isset($seen[$pid])) continue;
+      if ($pid > 0) $seen[$pid] = true;
+      $all[] = $p;
+    }
+    if (count($batch) < 100) break;
+  }
+  return $all;
+}
+
+/** Canonical product SEO URL key matching modules/shop/ssr.php. */
+function fi_ai_sync_product_seo_url(string $slug, string $root = FASTILIE_ROOT): string {
+  $base = function_exists('fi_route_base') ? fi_route_base('product', $root) : 'product';
+  $cleanSlug = trim($slug, '/');
+  return '/' . trim($base, '/') . '/' . $cleanSlug . '/';
+}
+
+/** Read product SEO entry from storage/seo.json (handles raw/encoded/trailing-slash keys). */
+function fi_ai_sync_read_product_seo(string $slug, array $seoPages, string $root = FASTILIE_ROOT): array {
+  $decodedUrl = fi_ai_sync_product_seo_url($slug, $root);
+  $base = function_exists('fi_route_base') ? fi_route_base('product', $root) : 'product';
+  $encodedUrl = '/' . trim($base, '/') . '/' . rawurlencode(trim($slug, '/')) . '/';
+  $pSeo = $seoPages[$decodedUrl]
+    ?? $seoPages[rtrim($decodedUrl, '/')]
+    ?? $seoPages[$encodedUrl]
+    ?? $seoPages[rtrim($encodedUrl, '/')]
+    ?? [];
+  return is_array($pSeo) ? $pSeo : [];
+}
+
+/**
+ * Normalize shop product attributes for AI Sync.
+ * Accepts both structured [{name, value, filterable}] and legacy {key: value} maps,
+ * preserving existing filterable flags on matching attribute names.
+ */
+function fi_ai_sync_normalize_shop_attributes(array $raw, array $existingAttrs = []): array {
+  $existingFilterable = [];
+  foreach ($existingAttrs as $ea) {
+    if (is_array($ea) && !empty($ea['name'])) {
+      $existingFilterable[(string)$ea['name']] = array_key_exists('filterable', $ea) ? (bool)$ea['filterable'] : true;
+    }
+  }
+  $out = [];
+  $seen = [];
+  foreach ($raw as $k => $v) {
+    $name = '';
+    $val = '';
+    $filterable = true;
+    if (is_array($v) && array_key_exists('name', $v)) {
+      $name = fi_ai_sync_sanitize_plain($v['name'], 64);
+      $val = fi_ai_sync_sanitize_plain($v['value'] ?? '', 120);
+      $filterable = array_key_exists('filterable', $v) ? (bool)$v['filterable'] : ($existingFilterable[$name] ?? true);
+    } elseif (is_string($k) && is_scalar($v)) {
+      $name = fi_ai_sync_sanitize_plain($k, 64);
+      $val = fi_ai_sync_sanitize_plain($v, 120);
+      $filterable = $existingFilterable[$name] ?? true;
+    }
+    if ($name === '' || $val === '') continue;
+    $sig = $name . '|' . $val;
+    if (isset($seen[$sig])) continue;
+    $seen[$sig] = true;
+    $out[] = ['name' => $name, 'value' => $val, 'filterable' => $filterable];
+    if (count($out) >= 30) break;
+  }
+  return $out;
+}
+
+/** Verify an image file on disk via magic bytes & getimagesize without loading entire file into RAM. */
+function fi_ai_sync_verify_image_file(string $path): ?string {
+  if (!is_file($path) || !is_readable($path)) return null;
+  $sz = (int)(filesize($path) ?: 0);
+  if ($sz < 12 || $sz > FASTILIE_AI_SYNC_MAX_SINGLE_IMAGE) return null;
+  $fh = @fopen($path, 'rb');
+  if (!is_resource($fh)) return null;
+  $head = (string)fread($fh, 16);
+  fclose($fh);
+  $ext = null;
+  if (str_starts_with($head, "\xFF\xD8\xFF")) $ext = 'jpg';
+  elseif (str_starts_with($head, "\x89PNG\r\n\x1A\n")) $ext = 'png';
+  elseif (str_starts_with($head, 'GIF87a') || str_starts_with($head, 'GIF89a')) $ext = 'gif';
+  elseif (strlen($head) >= 12 && substr($head, 0, 4) === 'RIFF' && substr($head, 8, 4) === 'WEBP') $ext = 'webp';
+  if ($ext === null) return null;
+  if (function_exists('getimagesize')) {
+    $info = @getimagesize($path);
+    if (!is_array($info) || empty($info[0]) || empty($info[1])) return null;
+  }
+  return $ext;
+}
+
+/**
+ * Stream a ZIP entry in 64KB chunks while counting ACTUAL decompressed bytes (zip-bomb safe).
+ * Writes directly to $destFile when provided, otherwise returns string data in 'data'.
+ */
+function fi_ai_sync_stream_zip_entry(ZipArchive $zip, string $entry, int $maxEntryBytes, int &$totalBytes, int $maxTotalBytes, ?string $destFile = null): array {
+  $stream = $zip->getStream($entry);
+  if (!is_resource($stream)) {
+    return ['ok' => false, 'error' => 'zip_stream_failed', 'message' => 'خواندن فایل داخل آرشیو ZIP ناموفق بود: ' . basename($entry)];
+  }
+  $outFh = null;
+  if ($destFile !== null) {
+    $dir = dirname($destFile);
+    if (!is_dir($dir)) @mkdir($dir, 0750, true);
+    $outFh = @fopen($destFile, 'wb');
+    if (!is_resource($outFh)) {
+      fclose($stream);
+      return ['ok' => false, 'error' => 'stage_write_failed', 'message' => 'امکان نوشتن فایل موقت روی دیسک وجود ندارد.'];
+    }
+  }
+  $buf = '';
+  $entryBytes = 0;
+  try {
+    while (!feof($stream)) {
+      $chunk = fread($stream, 65536);
+      if ($chunk === false) {
+        if ($destFile !== null && is_file($destFile)) @unlink($destFile);
+        return ['ok' => false, 'error' => 'zip_read_failed', 'message' => 'خطا در استخراج جریان داده از فایل ZIP.'];
+      }
+      if ($chunk === '') continue;
+      $len = strlen($chunk);
+      $entryBytes += $len;
+      $totalBytes += $len;
+      if ($entryBytes > $maxEntryBytes) {
+        if ($outFh) { fclose($outFh); $outFh = null; }
+        if ($destFile !== null && is_file($destFile)) @unlink($destFile);
+        return ['ok' => false, 'error' => 'zip_entry_too_large', 'message' => 'حجم واقعی فایل داخل ZIP (' . basename($entry) . ') بیش از سقف مجاز است.'];
+      }
+      if ($totalBytes > $maxTotalBytes) {
+        if ($outFh) { fclose($outFh); $outFh = null; }
+        if ($destFile !== null && is_file($destFile)) @unlink($destFile);
+        return ['ok' => false, 'error' => 'zip_bomb_detected', 'message' => 'حجم واقعی بازشده فایل ZIP بیش از سقف امنیتی (۶۰ مگابایت) است.'];
+      }
+      if ($outFh) {
+        if (fwrite($outFh, $chunk) === false) {
+          fclose($outFh); $outFh = null;
+          if ($destFile !== null && is_file($destFile)) @unlink($destFile);
+          return ['ok' => false, 'error' => 'stage_write_failed', 'message' => 'نوشتن فایل استخراج‌شده روی دیسک ناموفق بود.'];
+        }
+      } else {
+        $buf .= $chunk;
+      }
+    }
+  } finally {
+    fclose($stream);
+    if (is_resource($outFh)) fclose($outFh);
+  }
+  return ['ok' => true, 'bytes' => $entryBytes, 'data' => $destFile === null ? $buf : null, 'path' => $destFile];
 }
 
 /** Group storage/content.json keys into readable pages/routes using mapping + seo keys. */
@@ -291,6 +452,8 @@ function fi_ai_sync_scope_counts(string $root = FASTILIE_ROOT): array {
     'shop' => 0,
     'shop_categories' => 0,
     'shop_available' => false,
+    'collections' => 0,
+    'collections_schemas' => 0,
   ];
   if (fi_ai_sync_load_blog_lib($root)) {
     $counts['blog'] = count((array)(fi_blog_data_read($root)['posts'] ?? []));
@@ -309,10 +472,21 @@ function fi_ai_sync_scope_counts(string $root = FASTILIE_ROOT): array {
   if (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
     try {
       $counts['shop_available'] = true;
-      $prods = fi_shop_products_list(['limit' => 500], false, $root);
+      $prods = fi_ai_sync_load_all_shop_products($root);
       $counts['shop'] = is_array($prods) ? count($prods) : 0;
       $cats = function_exists('fi_shop_categories_list') ? fi_shop_categories_list($root) : [];
       $counts['shop_categories'] = is_array($cats) ? count($cats) : 0;
+    } catch (Throwable $e) {}
+  }
+  if (fi_ai_sync_load_collections_lib($root)) {
+    try {
+      $cSchemas = fi_collections_schemas_read($root);
+      $counts['collections_schemas'] = count($cSchemas);
+      $cTotal = 0;
+      foreach (array_keys($cSchemas) as $cSlug) {
+        $cTotal += count(fi_collections_items_list((string)$cSlug, [], $root));
+      }
+      $counts['collections'] = $cTotal;
     } catch (Throwable $e) {}
   }
   return $counts;
@@ -325,6 +499,7 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
   $includeReviews = !empty($opts['include_reviews']);
   $includeCampaigns = !empty($opts['include_campaigns']);
   $includeShop = !empty($opts['include_shop']);
+  $includeCollections = !empty($opts['include_collections']);
 
   $selectedPages = is_array($opts['pages'] ?? null)
     ? array_values(array_filter(array_map('strval', $opts['pages']), static fn($v): bool => $v !== ''))
@@ -353,6 +528,66 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
   $referencedImages = [];
 
   if ($includePages) {
+    // Auto-sync Visual Editor scanner so newly uploaded HTML pages & data-fi-key fields export directly to JSON
+    $scanRes = function_exists('fi_scan_site') ? fi_scan_site($root) : ['ok' => false];
+    if (empty($scanRes['ok'])) {
+      // Pure-PHP fallback for data-fi-key elements when ext-dom is unavailable
+      $fbMap = []; $fbContent = []; $fbImages = [];
+      foreach ((glob(rtrim($root, '/') . '/*.html') ?: []) as $hf) {
+        $rel = basename($hf);
+        $rawHtml = (string)@file_get_contents($hf);
+        if ($rawHtml === '') continue;
+        if (preg_match_all('/<([a-z0-9]+)\b([^>]*\bdata-fi-key\s*=\s*["\']([a-zA-Z0-9_.:-]+)["\'][^>]*)>(.*?)<\/\1>/is', $rawHtml, $ms, PREG_SET_ORDER)) {
+          foreach ($ms as $m) {
+            $k = trim($m[3]);
+            $txt = trim(html_entity_decode(strip_tags($m[4]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if ($k === '') continue;
+            $fbMap[] = ['key' => $k, 'file' => $rel, 'page' => $rel, 'selector' => $m[1] . '[data-fi-key="' . $k . '"]', 'kind' => 'text', 'type' => 'text'];
+            $fbContent[$k] = $txt;
+          }
+        }
+      }
+      if ($fbMap) {
+        $scanRes = ['ok' => true, 'mapping' => $fbMap, 'content' => $fbContent, 'images' => $fbImages];
+      }
+    }
+    if (!empty($scanRes['ok']) && is_array($scanRes['mapping'] ?? null)) {
+        fi_with_lock('content_json', static function () use ($scanRes, $root): void {
+          $cur = fi_read($root);
+          $cur['content'] = is_array($cur['content'] ?? null) ? $cur['content'] : [];
+          $cur['images'] = is_array($cur['images'] ?? null) ? $cur['images'] : [];
+          $cur['mapping'] = is_array($cur['mapping'] ?? null) ? $cur['mapping'] : [];
+          $existingKeys = [];
+          foreach ($cur['mapping'] as $em) {
+            if (is_array($em) && !empty($em['key'])) $existingKeys[(string)$em['key']] = true;
+          }
+          $changed = false;
+          foreach ($scanRes['mapping'] as $sm) {
+            if (!is_array($sm) || empty($sm['key'])) continue;
+            $sk = (string)$sm['key'];
+            if (!isset($existingKeys[$sk])) {
+              $cur['mapping'][] = $sm;
+              $existingKeys[$sk] = true;
+              $changed = true;
+            }
+          }
+          foreach ((array)($scanRes['content'] ?? []) as $ck => $cv) {
+            if (!array_key_exists((string)$ck, $cur['content'])) {
+              $cur['content'][(string)$ck] = $cv;
+              $changed = true;
+            }
+          }
+          foreach ((array)($scanRes['images'] ?? []) as $ik => $iv) {
+            if (!array_key_exists((string)$ik, $cur['images'])) {
+              $cur['images'][(string)$ik] = $iv;
+              $changed = true;
+            }
+          }
+          if ($changed) {
+            fi_write($cur, $root);
+          }
+        }, $root);
+    }
     $d = fi_read($root);
     $content = is_array($d['content'] ?? null) ? $d['content'] : [];
     $images = is_array($d['images'] ?? null) ? $d['images'] : [];
@@ -497,14 +732,25 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
       $outCamps = [];
       foreach ($camps as $c) {
         if (!is_array($c)) continue;
+        $cImgD = (string)($c['image_desktop'] ?? '');
+        $cImgM = (string)($c['image_mobile'] ?? '');
+        if ($cImgD !== '' && str_starts_with($cImgD, '/')) $referencedImages[$cImgD] = true;
+        if ($cImgM !== '' && str_starts_with($cImgM, '/')) $referencedImages[$cImgM] = true;
         $outCamps[] = [
           'id' => (string)($c['id'] ?? ''),
+          'kind' => (string)($c['kind'] ?? 'banner'),
           'title' => (string)($c['title'] ?? ''),
           'subtitle' => (string)($c['subtitle'] ?? ''),
           'badge' => (string)($c['badge'] ?? ''),
           'cta_text' => (string)($c['cta_text'] ?? ''),
           'cta_url' => (string)($c['cta_url'] ?? ''),
-          'placement' => (string)($c['placement'] ?? 'top_bar'),
+          'placement' => (string)($c['placement'] ?? 'promo-banner'),
+          'bg_color' => (string)($c['bg_color'] ?? ''),
+          'text_color' => (string)($c['text_color'] ?? ''),
+          'start_at' => (string)($c['start_at'] ?? ''),
+          'end_at' => (string)($c['end_at'] ?? ''),
+          'image_desktop' => $cImgD,
+          'image_mobile' => $cImgM,
           'enabled' => !empty($c['enabled']),
         ];
       }
@@ -516,7 +762,8 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
 
   if ($includeShop && function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
     try {
-      $prods = fi_shop_products_list(['limit' => 500], false, $root);
+      $prods = fi_ai_sync_load_all_shop_products($root);
+      $shopSeoPages = function_exists('fi_seo_read') ? (array)(fi_seo_read($root)['pages'] ?? []) : [];
       $outProds = [];
       foreach ($prods as $pr) {
         if (!is_array($pr)) continue;
@@ -536,8 +783,8 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
           'title' => (string)($pr['title'] ?? ''),
           'short_desc' => (string)($pr['short_desc'] ?? ($pr['excerpt'] ?? '')),
           'description' => $pDesc,
-          'seo_title' => (string)($pr['seo_title'] ?? ''),
-          'seo_desc' => (string)($pr['seo_desc'] ?? ''),
+          'seo_title' => (string)(fi_ai_sync_read_product_seo((string)($pr['slug'] ?? ''), $shopSeoPages, $root)['title'] ?? ($pr['seo_title'] ?? '')),
+          'seo_desc' => (string)(fi_ai_sync_read_product_seo((string)($pr['slug'] ?? ''), $shopSeoPages, $root)['description'] ?? ($pr['seo_desc'] ?? '')),
           'image' => $pImg,
           'gallery' => $pGal,
           'attributes' => is_array($pr['attributes'] ?? null) ? $pr['attributes'] : [],
@@ -558,6 +805,45 @@ function fi_ai_sync_build_pack(array $opts = [], string $root = FASTILIE_ROOT): 
       $pack['shop'] = ['products' => $outProds, 'categories' => $outCats];
     } catch (Throwable $e) {
       $pack['shop'] = ['products' => [], 'categories' => []];
+    }
+  }
+
+  if ($includeCollections && fi_ai_sync_load_collections_lib($root)) {
+    try {
+      $cSchemas = fi_collections_schemas_read($root);
+      $colsOut = [];
+      foreach ($cSchemas as $cSlug => $sc) {
+        $itemsOut = [];
+        foreach (fi_collections_items_list((string)$cSlug, [], $root) as $it) {
+          if (!is_array($it)) continue;
+          $itFields = is_array($it['fields'] ?? null) ? $it['fields'] : [];
+          foreach ($itFields as $fv) {
+            if (is_string($fv)) {
+              if (str_starts_with($fv, '/')) $referencedImages[$fv] = true;
+              foreach (fi_ai_sync_extract_local_images_from_html($fv) as $imgUrl) $referencedImages[$imgUrl] = true;
+            }
+          }
+          $itemsOut[] = [
+            'id' => (string)($it['id'] ?? ''),
+            'slug' => (string)($it['slug'] ?? ''),
+            'title' => (string)($it['title'] ?? ''),
+            'status' => (string)($it['status'] ?? 'published'),
+            'date' => (string)($it['date'] ?? ''),
+            'sort_order' => (int)($it['sort_order'] ?? 0),
+            'seo_title' => (string)($it['seo_title'] ?? ''),
+            'seo_desc' => (string)($it['seo_desc'] ?? ''),
+            'fields' => $itFields,
+          ];
+        }
+        $colsOut[(string)$cSlug] = [
+          'name' => (string)($sc['name'] ?? $cSlug),
+          'singular' => (string)($sc['singular'] ?? ''),
+          'items' => $itemsOut,
+        ];
+      }
+      $pack['collections'] = $colsOut;
+    } catch (Throwable $e) {
+      $pack['collections'] = [];
     }
   }
 
@@ -617,7 +903,7 @@ function fi_ai_sync_export_zip(array $opts, string $root = FASTILIE_ROOT): array
 }
 
 /** Parse and validate an uploaded .json or .zip file (or raw JSON string). */
-function fi_ai_sync_parse_upload(string $filePath, string $originalName, bool $isRawJsonString = false): array {
+function fi_ai_sync_parse_upload(string $filePath, string $originalName, bool $isRawJsonString = false, ?string $stageDir = null): array {
   $warnings = [];
   $images = [];
   $rawJson = '';
@@ -663,12 +949,6 @@ function fi_ai_sync_parse_upload(string $filePath, string $originalName, bool $i
               return ['ok' => false, 'error' => 'zip_symlink_detected', 'message' => 'فایل Symlink داخل ZIP به دلایل امنیتی مسدود شد.'];
             }
           }
-          $entrySize = (int)($stat['size'] ?? 0);
-          $totalUnzipped += $entrySize;
-          if ($totalUnzipped > FASTILIE_AI_SYNC_MAX_UNZIP_BYTES) {
-            return ['ok' => false, 'error' => 'zip_bomb_detected', 'message' => 'حجم بازشده فایل ZIP بیش از سقف امنیتی (۶۰ مگابایت) است.'];
-          }
-
           $baseLower = strtolower(basename($entry));
           $entryExt = strtolower(pathinfo($baseLower, PATHINFO_EXTENSION));
           if (in_array($entryExt, ['php', 'phtml', 'phar', 'htaccess', 'sh', 'exe', 'js', 'html', 'htm', 'svg'], true) || str_contains($baseLower, '.php.')) {
@@ -676,24 +956,45 @@ function fi_ai_sync_parse_upload(string $filePath, string $originalName, bool $i
           }
 
           if ($entry === 'pack.json' || $baseLower === 'pack.json') {
-            if ($entrySize > FASTILIE_AI_SYNC_MAX_JSON_BYTES) {
-              return ['ok' => false, 'error' => 'json_too_large', 'message' => 'فایل pack.json داخل ZIP بیش از ۱۰ مگابایت است.'];
+            $sr = fi_ai_sync_stream_zip_entry($zip, $entry, FASTILIE_AI_SYNC_MAX_JSON_BYTES, $totalUnzipped, FASTILIE_AI_SYNC_MAX_UNZIP_BYTES, null);
+            if (empty($sr['ok'])) {
+              if (($sr['error'] ?? '') === 'zip_entry_too_large') {
+                return ['ok' => false, 'error' => 'json_too_large', 'message' => 'فایل pack.json داخل ZIP بیش از ۱۰ مگابایت است.'];
+              }
+              return $sr;
             }
-            $rawJson = (string)$zip->getFromIndex($i);
+            $rawJson = (string)($sr['data'] ?? '');
           } elseif (str_starts_with($entry, 'images/')) {
             if ($imgCount >= FASTILIE_AI_SYNC_MAX_IMAGES) {
               $warnings[] = 'بیش از ' . FASTILIE_AI_SYNC_MAX_IMAGES . ' تصویر در ZIP وجود داشت؛ تصاویر اضافه نادیده گرفته شدند.';
               continue;
             }
-            $bytes = (string)$zip->getFromIndex($i);
-            $realExt = fi_ai_sync_verify_image_bytes($bytes);
-            if ($realExt === null) {
-              return ['ok' => false, 'error' => 'invalid_image_in_zip', 'message' => 'فایل تصویری نامعتبر یا جعلی در ZIP شناسایی شد: ' . basename($entry)];
-            }
             $origBase = basename($entry);
             $stem = preg_replace('/[^a-zA-Z0-9_-]/', '-', pathinfo($origBase, PATHINFO_FILENAME)) ?: 'img';
-            $safeName = substr($stem, 0, 60) . '.' . $realExt;
-            $images[$origBase] = ['bytes' => $bytes, 'ext' => $realExt, 'safe_name' => $safeName];
+            if ($stageDir !== null) {
+              $tmpDest = rtrim($stageDir, '/') . '/images/tmp_' . $imgCount . '_' . substr($stem, 0, 40) . '.bin';
+              $sr = fi_ai_sync_stream_zip_entry($zip, $entry, FASTILIE_AI_SYNC_MAX_SINGLE_IMAGE, $totalUnzipped, FASTILIE_AI_SYNC_MAX_UNZIP_BYTES, $tmpDest);
+              if (empty($sr['ok'])) return $sr;
+              $realExt = fi_ai_sync_verify_image_file($tmpDest);
+              if ($realExt === null) {
+                @unlink($tmpDest);
+                return ['ok' => false, 'error' => 'invalid_image_in_zip', 'message' => 'فایل تصویری نامعتبر یا جعلی در ZIP شناسایی شد: ' . $origBase];
+              }
+              $safeName = substr($stem, 0, 60) . '.' . $realExt;
+              $finalDest = rtrim($stageDir, '/') . '/images/' . $safeName;
+              @rename($tmpDest, $finalDest);
+              $images[$origBase] = ['path' => $finalDest, 'size' => (int)($sr['bytes'] ?? 0), 'ext' => $realExt, 'safe_name' => $safeName];
+            } else {
+              $sr = fi_ai_sync_stream_zip_entry($zip, $entry, FASTILIE_AI_SYNC_MAX_SINGLE_IMAGE, $totalUnzipped, FASTILIE_AI_SYNC_MAX_UNZIP_BYTES, null);
+              if (empty($sr['ok'])) return $sr;
+              $bytes = (string)($sr['data'] ?? '');
+              $realExt = fi_ai_sync_verify_image_bytes($bytes);
+              if ($realExt === null) {
+                return ['ok' => false, 'error' => 'invalid_image_in_zip', 'message' => 'فایل تصویری نامعتبر یا جعلی در ZIP شناسایی شد: ' . $origBase];
+              }
+              $safeName = substr($stem, 0, 60) . '.' . $realExt;
+              $images[$origBase] = ['bytes' => $bytes, 'ext' => $realExt, 'safe_name' => $safeName];
+            }
             $imgCount++;
           }
         }
@@ -734,7 +1035,7 @@ function fi_ai_sync_parse_upload(string $filePath, string $originalName, bool $i
       'message' => 'نسخه اسکیما (' . ($ver !== '' ? $ver : 'نامشخص') . ') پشتیبانی نمی‌شود؛ نسخه‌های معتبر 1.0، 1.1 و 1.2 هستند.',
     ];
   }
-  if (!isset($pack['pages']) && !isset($pack['blog']) && !isset($pack['reviews']) && !isset($pack['campaigns']) && !isset($pack['shop'])) {
+  if (!isset($pack['pages']) && !isset($pack['blog']) && !isset($pack['reviews']) && !isset($pack['campaigns']) && !isset($pack['shop']) && !isset($pack['collections'])) {
     return [
       'ok' => false,
       'error' => 'empty_pack',
@@ -765,6 +1066,7 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
     'campaigns_upserts' => [],
     'shop_product_updates' => [],
     'shop_category_updates' => [],
+    'collections_upserts' => [],
     'media_files' => array_keys($uploadedImages),
   ];
   $diffs = [];
@@ -1055,21 +1357,55 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
       $ex = ($cid !== '' && isset($campById[$cid])) ? $campById[$cid] : null;
       $merged = is_array($ex) ? $ex : [
         'id' => $cid !== '' ? $cid : ('cmp_' . bin2hex(random_bytes(5))),
-        'placement' => fi_ai_sync_sanitize_plain($rc['placement'] ?? 'top_bar', 40) ?: 'top_bar',
+        'kind' => 'banner',
+        'placement' => fi_ai_sync_sanitize_plain($rc['placement'] ?? 'promo-banner', 40) ?: 'promo-banner',
         'enabled' => !array_key_exists('enabled', $rc) || !empty($rc['enabled']),
         'created_at' => gmdate('c'),
       ];
       $merged['title'] = $title;
+      if (array_key_exists('kind', $rc)) {
+        $kVal = strtolower(trim((string)$rc['kind']));
+        if (in_array($kVal, ['banner', 'slider', 'announcement', 'popup'], true)) $merged['kind'] = $kVal;
+      }
+      if (array_key_exists('placement', $rc)) {
+        $pVal = fi_ai_sync_sanitize_plain($rc['placement'], 40);
+        if ($pVal !== '') $merged['placement'] = $pVal;
+      }
       if (array_key_exists('subtitle', $rc)) $merged['subtitle'] = fi_ai_sync_sanitize_plain($rc['subtitle'], 300);
       if (array_key_exists('badge', $rc)) $merged['badge'] = fi_ai_sync_sanitize_plain($rc['badge'], 60);
       if (array_key_exists('cta_text', $rc)) $merged['cta_text'] = fi_ai_sync_sanitize_plain($rc['cta_text'], 80);
       if (array_key_exists('cta_url', $rc)) $merged['cta_url'] = $ctaUrl;
+      foreach (['bg_color', 'text_color'] as $cf) {
+        if (array_key_exists($cf, $rc)) {
+          $col = trim((string)$rc[$cf]);
+          if ($col === '' || preg_match('/^#[0-9a-fA-F]{3,8}$/', $col)) $merged[$cf] = $col;
+        }
+      }
+      foreach (['start_at', 'end_at'] as $df) {
+        if (array_key_exists($df, $rc)) $merged[$df] = fi_ai_sync_sanitize_plain($rc[$df], 40);
+      }
+      foreach (['image_desktop', 'image_mobile'] as $imf) {
+        if (array_key_exists($imf, $rc)) {
+          $rawIm = trim((string)$rc[$imf]);
+          if ($rawIm === '') {
+            $merged[$imf] = '';
+          } else {
+            $safeIm = fi_ai_sync_safe_image_url($rawIm);
+            if ($safeIm !== null) {
+              if (isset($uploadedImages[basename($safeIm)])) {
+                $safeIm = '/uploads/ai-sync/' . $uploadedImages[basename($safeIm)]['safe_name'];
+              }
+              $merged[$imf] = $safeIm;
+            }
+          }
+        }
+      }
       if (array_key_exists('enabled', $rc)) $merged['enabled'] = !empty($rc['enabled']);
       $merged['updated_at'] = gmdate('c');
 
       $changed = $ex === null;
       if (!$changed) {
-        foreach (['title', 'subtitle', 'badge', 'cta_text', 'cta_url'] as $f) {
+        foreach (['kind', 'placement', 'title', 'subtitle', 'badge', 'cta_text', 'cta_url', 'bg_color', 'text_color', 'start_at', 'end_at', 'image_desktop', 'image_mobile'] as $f) {
           if ((string)($merged[$f] ?? '') !== (string)($ex[$f] ?? '')) { $changed = true; break; }
         }
         if ((bool)($merged['enabled'] ?? false) !== (bool)($ex['enabled'] ?? false)) $changed = true;
@@ -1098,31 +1434,30 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
         $existing = fi_shop_product_find($idOrSlug, false, $root);
         if (!is_array($existing)) { $warnings[] = "محصول «{$idOrSlug}» در فروشگاه پیدا نشد (ساخت محصول جدید از AI مجاز نیست)."; $rejected++; continue; }
 
+        $seoPagesAll = function_exists('fi_seo_read') ? (array)(fi_seo_read($root)['pages'] ?? []) : [];
+        $curProdSeo = fi_ai_sync_read_product_seo((string)$existing['slug'], $seoPagesAll, $root);
         $upd = ['id' => (int)$existing['id'], 'slug' => (string)$existing['slug']];
         $changed = false;
         $textMap = [
-          'title' => ['plain', 200],
-          'short_desc' => ['plain', 500],
-          'description' => ['html', 50000],
-          'seo_title' => ['plain', 180],
-          'seo_desc' => ['plain', 320],
+          'title' => ['plain', 200, (string)($existing['title'] ?? '')],
+          'short_desc' => ['plain', 500, (string)($existing['excerpt'] ?? ($existing['short_desc'] ?? ''))],
+          'description' => ['html', 50000, (string)($existing['description'] ?? '')],
+          'seo_title' => ['plain', 180, (string)($curProdSeo['title'] ?? '')],
+          'seo_desc' => ['plain', 320, (string)($curProdSeo['description'] ?? '')],
         ];
-        foreach ($textMap as $field => [$mode, $max]) {
+        foreach ($textMap as $field => [$mode, $max, $curVal]) {
           if (!array_key_exists($field, $rp)) continue;
           $clean = $mode === 'html' ? fi_ai_sync_sanitize_html($rp[$field], $max) : fi_ai_sync_sanitize_plain($rp[$field], $max);
-          if ($clean !== (string)($existing[$field] ?? '')) {
+          if ($clean !== $curVal) {
             $upd[$field] = $clean;
             $changed = true;
           }
         }
         if (isset($rp['attributes']) && is_array($rp['attributes'])) {
-          $cleanAttrs = [];
-          foreach ($rp['attributes'] as $ak => $av) {
-            $ck = fi_ai_sync_sanitize_plain($ak, 80);
-            $cv = fi_ai_sync_sanitize_plain($av, 240);
-            if ($ck !== '') $cleanAttrs[$ck] = $cv;
-          }
-          if ($cleanAttrs !== (array)($existing['attributes'] ?? [])) {
+          $existingAttrs = is_array($existing['attributes'] ?? null) ? $existing['attributes'] : [];
+          $cleanAttrs = fi_ai_sync_normalize_shop_attributes($rp['attributes'], $existingAttrs);
+          $normExisting = fi_ai_sync_normalize_shop_attributes($existingAttrs, $existingAttrs);
+          if ($cleanAttrs !== $normExisting) {
             $upd['attributes'] = $cleanAttrs;
             $changed = true;
           }
@@ -1226,9 +1561,109 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
     }
   }
 
+  // 6. Collections (Generic custom post types / portfolios / services / team)
+  if (isset($pack['collections']) && is_array($pack['collections']) && fi_ai_sync_load_collections_lib($root)) {
+    $cSchemas = fi_collections_schemas_read($root);
+    foreach ($pack['collections'] as $cSlugRaw => $colNode) {
+      $cSlug = strtolower(trim((string)$cSlugRaw));
+      if (!isset($cSchemas[$cSlug]) || !is_array($colNode)) {
+        $warnings[] = "مجموعه «{$cSlug}» در سایت تعریف نشده است و نادیده گرفته شد.";
+        $rejected++;
+        continue;
+      }
+      $sc = $cSchemas[$cSlug];
+      $fieldDefs = [];
+      foreach ((array)($sc['fields'] ?? []) as $fd) {
+        if (is_array($fd) && !empty($fd['key'])) $fieldDefs[(string)$fd['key']] = $fd;
+      }
+      $rawItems = (isset($colNode['items']) && is_array($colNode['items'])) ? $colNode['items'] : (array_is_list($colNode) ? $colNode : []);
+      $existingItems = fi_collections_items_list($cSlug, [], $root);
+      $byId = [];
+      $bySlug = [];
+      foreach ($existingItems as $ei) {
+        if (!is_array($ei)) continue;
+        if (!empty($ei['id'])) $byId[(string)$ei['id']] = $ei;
+        if (!empty($ei['slug'])) $bySlug[(string)$ei['slug']] = $ei;
+      }
+      foreach ($rawItems as $ri) {
+        if (!is_array($ri)) { $rejected++; continue; }
+        $iid = trim((string)($ri['id'] ?? ''));
+        $iSlug = trim((string)($ri['slug'] ?? ''));
+        $ex = ($iid !== '' && isset($byId[$iid])) ? $byId[$iid] : (($iSlug !== '' && isset($bySlug[$iSlug])) ? $bySlug[$iSlug] : null);
+        $title = array_key_exists('title', $ri) ? fi_ai_sync_sanitize_plain($ri['title'], 200) : (string)($ex['title'] ?? '');
+        if ($title === '') { $rejected++; continue; }
+
+        $merged = is_array($ex) ? $ex : [
+          'id' => '',
+          'slug' => $iSlug,
+          'status' => 'published',
+          'date' => gmdate('Y-m-d'),
+          'sort_order' => 0,
+          'seo_title' => '',
+          'seo_desc' => '',
+          'fields' => [],
+        ];
+        $merged['title'] = $title;
+        if ($iSlug !== '' && $ex === null) $merged['slug'] = $iSlug;
+        if (array_key_exists('status', $ri)) {
+          $st = strtolower(trim((string)$ri['status']));
+          $merged['status'] = ($st === 'draft') ? 'draft' : 'published';
+        }
+        if (array_key_exists('date', $ri)) $merged['date'] = fi_ai_sync_sanitize_plain($ri['date'], 30);
+        if (array_key_exists('sort_order', $ri)) $merged['sort_order'] = (int)$ri['sort_order'];
+        if (array_key_exists('seo_title', $ri)) $merged['seo_title'] = fi_ai_sync_sanitize_plain($ri['seo_title'], 180);
+        if (array_key_exists('seo_desc', $ri)) $merged['seo_desc'] = fi_ai_sync_sanitize_plain($ri['seo_desc'], 320);
+
+        $curFields = is_array($merged['fields'] ?? null) ? $merged['fields'] : [];
+        if (isset($ri['fields']) && is_array($ri['fields'])) {
+          foreach ($ri['fields'] as $fk => $fv) {
+            $fkStr = (string)$fk;
+            if (!isset($fieldDefs[$fkStr])) continue;
+            $fType = (string)($fieldDefs[$fkStr]['type'] ?? 'text');
+            if ($fType === 'html') {
+              $curFields[$fkStr] = fi_ai_sync_sanitize_html($fv, 50000);
+            } elseif ($fType === 'image' || $fType === 'url') {
+              $rawU = trim((string)$fv);
+              if ($rawU === '') {
+                $curFields[$fkStr] = '';
+              } else {
+                $safeU = fi_ai_sync_safe_image_url($rawU);
+                if ($safeU !== null) {
+                  if (isset($uploadedImages[basename($safeU)])) {
+                    $safeU = '/uploads/ai-sync/' . $uploadedImages[basename($safeU)]['safe_name'];
+                  }
+                  $curFields[$fkStr] = $safeU;
+                }
+              }
+            } elseif ($fType === 'tags' || $fType === 'list') {
+              $curFields[$fkStr] = fi_ai_sync_sanitize_tags($fv);
+            } else {
+              $curFields[$fkStr] = fi_ai_sync_sanitize_plain($fv, 4000);
+            }
+          }
+        }
+        $merged['fields'] = $curFields;
+
+        $changed = ($ex === null);
+        if (!$changed) {
+          foreach (['title', 'status', 'date', 'seo_title', 'seo_desc'] as $cf) {
+            if ((string)($merged[$cf] ?? '') !== (string)($ex[$cf] ?? '')) { $changed = true; break; }
+          }
+          if (!$changed && (int)($merged['sort_order'] ?? 0) !== (int)($ex['sort_order'] ?? 0)) $changed = true;
+          if (!$changed && json_encode($merged['fields'], JSON_UNESCAPED_UNICODE) !== json_encode($ex['fields'] ?? [], JSON_UNESCAPED_UNICODE)) $changed = true;
+        }
+        if ($changed) {
+          $plan['collections_upserts'][] = ['collection' => $cSlug, 'item' => $merged];
+          $pushDiff('مجموعه ' . (string)($sc['name'] ?? $cSlug), (string)($merged['slug'] ?: $title), $ex === null ? 'جدید' : 'ویرایش', (string)($ex['title'] ?? ''), $title);
+        }
+      }
+    }
+  }
+
   $reviewsChanged = count($plan['reviews_updates']) + count($plan['reviews_creates']);
   $campaignsChanged = count($plan['campaigns_upserts']);
   $shopChanged = count($plan['shop_product_updates']) + count($plan['shop_category_updates']);
+  $collectionsChanged = count($plan['collections_upserts']);
 
   $summary = [
     'content_changed' => count($plan['content_updates']),
@@ -1240,11 +1675,12 @@ function fi_ai_sync_analyze_pack(array $pack, array $uploadedImages = [], array 
     'reviews_changed' => $reviewsChanged,
     'campaigns_changed' => $campaignsChanged,
     'shop_changed' => $shopChanged,
+    'collections_changed' => $collectionsChanged,
     'media_files' => count($uploadedImages),
     'rejected_items' => $rejected,
     'total_changes' => count($plan['content_updates']) + count($plan['seo_updates']) + count($plan['image_updates'])
       + $blogUpdatedCount + $blogCreatedCount + count($plan['blog_deletes']) + ($plan['blog_settings'] !== null ? 1 : 0)
-      + $reviewsChanged + $campaignsChanged + $shopChanged,
+      + $reviewsChanged + $campaignsChanged + $shopChanged + $collectionsChanged,
   ];
 
   return [
@@ -1273,8 +1709,16 @@ function fi_ai_sync_create_snapshot(string $root = FASTILIE_ROOT, string $note =
     'blog_data' => fi_ai_sync_load_blog_lib($root) ? fi_blog_data_read($root) : null,
     'campaigns_data' => fi_ai_sync_load_campaigns_lib($root) ? fi_campaigns_read_all($root) : null,
     'reviews_raw' => (fi_ai_sync_load_reviews_lib($root) && function_exists('fi_reviews_export_raw')) ? fi_reviews_export_raw($root) : null,
-    'shop_products' => (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) ? fi_shop_products_list(['limit' => 500], false, $root) : null,
+    'shop_products' => (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) ? fi_ai_sync_load_all_shop_products($root) : null,
     'shop_categories' => (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root) && function_exists('fi_shop_categories_list')) ? fi_shop_categories_list($root) : null,
+    'collections_data' => (static function () use ($root): ?array {
+      if (!fi_ai_sync_load_collections_lib($root)) return null;
+      $out = [];
+      foreach (array_keys(fi_collections_schemas_read($root)) as $cs) {
+        $out[(string)$cs] = fi_collections_items_list((string)$cs, [], $root);
+      }
+      return $out;
+    })(),
   ];
   $path = $dir . '/' . $id . '.json';
   if (!fi_atomic_write_json($path, $payload, 0600)) return null;
@@ -1344,10 +1788,24 @@ function fi_ai_sync_rollback_snapshot(string $snapId, string $root = FASTILIE_RO
         if (is_array($sc) && !empty($sc['id'])) fi_shop_category_save($sc, $root);
       }
     }
-    if (is_array($snap['shop_products'] ?? null) && function_exists('fi_shop_product_save')) {
+    if (is_array($snap['shop_products'] ?? null)) {
       foreach ($snap['shop_products'] as $sp) {
-        if (is_array($sp) && !empty($sp['id'])) fi_shop_product_save($sp, $root);
+        if (!is_array($sp) || empty($sp['id'])) continue;
+        if (function_exists('fi_shop_product_update_content')) {
+          fi_shop_product_update_content((int)$sp['id'], $sp, $root);
+        } elseif (function_exists('fi_shop_product_save')) {
+          fi_shop_product_save($sp, $root);
+        }
       }
+    }
+  }
+  if (is_array($snap['collections_data'] ?? null) && fi_ai_sync_load_collections_lib($root)) {
+    foreach ($snap['collections_data'] as $cs => $cItems) {
+      if (!is_array($cItems)) continue;
+      foreach ($cItems as $ci) {
+        if (is_array($ci)) fi_collections_item_save((string)$cs, $ci, $root);
+      }
+      fi_collections_rebuild_static((string)$cs, $root);
     }
   }
   if (function_exists('fi_emit')) fi_emit('seo.sync_all', ['root' => $root]);
@@ -1379,21 +1837,37 @@ function fi_ai_sync_apply_pack(array $pack, array $uploadedImages = [], array $o
     }
     foreach ($uploadedImages as $imgMeta) {
       $dest = $upDir . '/' . $imgMeta['safe_name'];
-      if (file_put_contents($dest, $imgMeta['bytes'], LOCK_EX) !== false) { @chmod($dest, 0644); $savedImages++; }
+      $okImg = false;
+      if (!empty($imgMeta['path']) && is_file((string)$imgMeta['path'])) {
+        $okImg = @copy((string)$imgMeta['path'], $dest);
+      } elseif (isset($imgMeta['bytes'])) {
+        $okImg = file_put_contents($dest, (string)$imgMeta['bytes'], LOCK_EX) !== false;
+      }
+      if ($okImg) { @chmod($dest, 0644); $savedImages++; }
     }
   }
 
-  // 2. Pages content & images (Allowlist merge into content.json — NEVER pollute content.json['seo'])
+  // 2. Pages content & images (Allowlist merge into content.json + auto-bake static HTML)
+  $htmlBaked = 0;
   if (!empty($plan['content_updates']) || !empty($plan['image_updates'])) {
-    $okWrite = (bool)fi_with_lock('content_json', static function () use ($plan, $root): bool {
+    $bakedState = null;
+    $okWrite = (bool)fi_with_lock('content_json', static function () use ($plan, $root, &$bakedState): bool {
       $d = fi_read($root);
       $d['content'] = is_array($d['content'] ?? null) ? $d['content'] : [];
       $d['images'] = is_array($d['images'] ?? null) ? $d['images'] : [];
       foreach ($plan['content_updates'] as $k => $v) $d['content'][$k] = $v;
       foreach ($plan['image_updates'] as $ik => $iv) $d['images'][$ik] = $iv;
+      $bakedState = $d;
       return fi_write($d, $root);
     }, $root);
     if (!$okWrite) return ['ok' => false, 'error' => 'content_write_failed', 'message' => 'ذخیره تغییرات در content.json ناموفق بود.'];
+    if (is_array($bakedState)) {
+      if (!function_exists('fi_bake_content_into_html') && is_file(__DIR__ . '/html-baker.php')) require_once __DIR__ . '/html-baker.php';
+      if (function_exists('fi_bake_content_into_html')) {
+      $bakeRes = fi_bake_content_into_html($bakedState, $root);
+        $htmlBaked = (int)($bakeRes['baked_files'] ?? 0);
+      }
+    }
   }
 
   // 2b. Per-page SEO (Single Source of Truth: storage/seo.json via seo-manager.php + HTML Bake + Sitemap)
@@ -1452,27 +1926,27 @@ function fi_ai_sync_apply_pack(array $pack, array $uploadedImages = [], array $o
     }
   }
 
-  // 5. Campaigns (Phase 2 — Hybrid Repository)
+  // 5. Campaigns (Phase 2 — Hybrid Repository via fi_campaigns_save)
   if (!empty($plan['campaigns_upserts']) && fi_ai_sync_load_campaigns_lib($root)) {
-    $camps = fi_campaigns_read_all($root);
     foreach ($plan['campaigns_upserts'] as $cu) {
-      $found = false;
-      foreach ($camps as $idx => $ec) {
-        if ((string)($ec['id'] ?? '') === (string)$cu['id']) { $camps[$idx] = $cu; $found = true; break; }
+      if (function_exists('fi_campaigns_save')) {
+        fi_campaigns_save($cu, $root);
+      } else {
+        $camps = fi_campaigns_read_all($root);
+        $found = false;
+        foreach ($camps as $idx => $ec) {
+          if ((string)($ec['id'] ?? '') === (string)$cu['id']) { $camps[$idx] = $cu; $found = true; break; }
+        }
+        if (!$found) $camps[] = $cu;
+        fi_campaigns_write_all($camps, $root);
       }
-      if (!$found) $camps[] = $cu;
     }
-    fi_campaigns_write_all($camps, $root);
   }
 
-  // 6. Shop Products & Categories (STRICT TEXT/IMAGE/SEO ONLY — price/stock locked)
+  // 6. Shop Products & Categories (STRICT CONTENT-ONLY UPDATE + standard SEO — NEVER touches price/stock/variants!)
   if ((!empty($plan['shop_product_updates']) || !empty($plan['shop_category_updates'])) && function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
     foreach ($plan['shop_product_updates'] as $pu) {
-      $existing = fi_shop_product_find((int)$pu['id'], false, $root);
-      if (!is_array($existing)) continue;
-      if (isset($pu['short_desc']) && !isset($pu['excerpt'])) $pu['excerpt'] = $pu['short_desc'];
-      $merged = array_merge($existing, $pu);
-      fi_shop_product_save($merged, $root);
+      fi_ai_sync_apply_single_shop_product($pu, $root);
     }
     if (!empty($plan['shop_category_updates']) && function_exists('fi_shop_categories_list') && function_exists('fi_shop_category_save')) {
       $catById = [];
@@ -1488,6 +1962,22 @@ function fi_ai_sync_apply_pack(array $pack, array $uploadedImages = [], array $o
     }
   }
 
+  // 7. Collections (Generic custom post types + static rebuild)
+  if (!empty($plan['collections_upserts']) && fi_ai_sync_load_collections_lib($root)) {
+    $touchedCols = [];
+    foreach ($plan['collections_upserts'] as $cu) {
+      $cSlug = (string)($cu['collection'] ?? '');
+      $cItem = is_array($cu['item'] ?? null) ? $cu['item'] : null;
+      if ($cSlug !== '' && $cItem !== null) {
+        fi_collections_item_save($cSlug, $cItem, $root);
+        $touchedCols[$cSlug] = true;
+      }
+    }
+    foreach (array_keys($touchedCols) as $tc) {
+      fi_collections_rebuild_static($tc, $root);
+    }
+  }
+
   if (function_exists('fi_emit')) fi_emit('seo.sync_all', ['root' => $root]);
   if (function_exists('fi_audit_log')) {
     try { fi_audit_log('ai_sync_apply', (string)$snapId, ['summary' => $summary, 'saved_images' => $savedImages], $root); } catch (\Throwable $e) {}
@@ -1499,7 +1989,457 @@ function fi_ai_sync_apply_pack(array $pack, array $uploadedImages = [], array $o
     'summary' => $summary,
     'saved_images' => $savedImages,
     'blog_rebuilt' => $blogRebuilt,
+    'html_baked' => $htmlBaked,
     'warnings' => $analysis['warnings'],
     'message' => 'تغییرات با موفقیت اعمال و صفحات بازسازی شدند (بکاپ خودکار ذخیره شد).',
   ];
+}
+
+
+/** Apply content & SEO updates to a single shop product safely without touching price, stock, or variants. */
+function fi_ai_sync_apply_single_shop_product(array $pu, string $root = FASTILIE_ROOT): bool {
+  $pid = (int)($pu['id'] ?? 0);
+  if ($pid <= 0) return false;
+  $existing = fi_shop_product_find($pid, false, $root);
+  if (!is_array($existing)) return false;
+
+  $contentPatch = [];
+  foreach (['title', 'description', 'image', 'gallery', 'attributes'] as $k) {
+    if (array_key_exists($k, $pu)) $contentPatch[$k] = $pu[$k];
+  }
+  if (array_key_exists('short_desc', $pu)) $contentPatch['excerpt'] = $pu['short_desc'];
+  elseif (array_key_exists('excerpt', $pu)) $contentPatch['excerpt'] = $pu['excerpt'];
+
+  $seoTouched = array_key_exists('seo_title', $pu) || array_key_exists('seo_desc', $pu);
+  if ($seoTouched && function_exists('fi_seo_save_page')) {
+    $seoUrl = fi_ai_sync_product_seo_url((string)$existing['slug'], $root);
+    $curSeoAll = function_exists('fi_seo_read') ? (array)(fi_seo_read($root)['pages'] ?? []) : [];
+    $curSeo = fi_ai_sync_read_product_seo((string)$existing['slug'], $curSeoAll, $root);
+    if (array_key_exists('seo_title', $pu)) $curSeo['title'] = (string)$pu['seo_title'];
+    if (array_key_exists('seo_desc', $pu)) $curSeo['description'] = (string)$pu['seo_desc'];
+    fi_seo_save_page($seoUrl, $curSeo, $root);
+  }
+
+  if (!empty($contentPatch)) {
+    if (function_exists('fi_shop_product_update_content')) {
+      fi_shop_product_update_content($pid, $contentPatch, $root);
+    } else {
+      $merged = array_merge($existing, $contentPatch);
+      fi_shop_product_save($merged, $root);
+    }
+  } elseif ($seoTouched && function_exists('fi_shop_compile_product_page')) {
+    fi_shop_compile_product_page($existing, $root);
+  }
+  return true;
+}
+
+/** Directory for staged AI Sync jobs (eliminates double upload & enables chunked resume). */
+function fi_ai_sync_jobs_dir(string $root = FASTILIE_ROOT): string {
+  return rtrim($root, '/') . '/storage/ai-sync-jobs';
+}
+
+function fi_ai_sync_rmdir_recursive(string $dir): void {
+  if (!is_dir($dir)) return;
+  $items = @scandir($dir) ?: [];
+  foreach ($items as $it) {
+    if ($it === '.' || $it === '..') continue;
+    $p = $dir . '/' . $it;
+    if (is_dir($p)) fi_ai_sync_rmdir_recursive($p);
+    else @unlink($p);
+  }
+  @rmdir($dir);
+}
+
+/** Remove staged AI Sync jobs older than $ttlSeconds (default 24h). */
+function fi_ai_sync_cleanup_stale_jobs(string $root = FASTILIE_ROOT, int $ttlSeconds = 86400): void {
+  $base = fi_ai_sync_jobs_dir($root);
+  if (!is_dir($base)) return;
+  $now = time();
+  foreach ((glob($base . '/job-*') ?: []) as $dir) {
+    if (!is_dir($dir)) continue;
+    $mt = (int)(@filemtime($dir) ?: 0);
+    if ($mt > 0 && ($now - $mt) > $ttlSeconds) {
+      fi_ai_sync_rmdir_recursive($dir);
+    }
+  }
+}
+
+/** Allocate a fresh staging directory for an incoming analyze upload. */
+function fi_ai_sync_create_stage_dir(string $root = FASTILIE_ROOT): array {
+  fi_ai_sync_cleanup_stale_jobs($root);
+  $base = fi_ai_sync_jobs_dir($root);
+  if (!is_dir($base) && !@mkdir($base, 0750, true) && !is_dir($base)) {
+    return ['ok' => false, 'error' => 'jobs_dir_failed', 'message' => 'امکان ساخت پوشه موقت پردازش وجود ندارد.'];
+  }
+  $jobId = 'job-' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(5));
+  $jobDir = $base . '/' . $jobId;
+  if (!@mkdir($jobDir . '/images', 0750, true) && !is_dir($jobDir . '/images')) {
+    return ['ok' => false, 'error' => 'job_dir_failed', 'message' => 'امکان ساخت پوشه موقت بسته وجود ندارد.'];
+  }
+  return ['ok' => true, 'job_id' => $jobId, 'job_dir' => $jobDir];
+}
+
+/** Persist a verified analyze plan & image manifest so apply runs without re-uploading. */
+function fi_ai_sync_stage_job(string $jobId, string $jobDir, array $parsed, array $analysis, array $opts = [], string $root = FASTILIE_ROOT): array {
+  $imgManifest = [];
+  foreach ((array)($parsed['images'] ?? []) as $origBase => $meta) {
+    if (!is_array($meta) || empty($meta['safe_name'])) continue;
+    $path = (string)($meta['path'] ?? '');
+    if ($path === '' && isset($meta['bytes'])) {
+      $path = rtrim($jobDir, '/') . '/images/' . (string)$meta['safe_name'];
+      @file_put_contents($path, (string)$meta['bytes'], LOCK_EX);
+    }
+    $imgManifest[$origBase] = [
+      'safe_name' => (string)$meta['safe_name'],
+      'ext' => (string)($meta['ext'] ?? ''),
+      'path' => $path,
+    ];
+  }
+
+  $plan = (array)($analysis['plan'] ?? []);
+  $tasks = fi_ai_sync_build_job_tasks($plan, $imgManifest);
+
+  $state = [
+    'job_id' => $jobId,
+    'created_at' => gmdate('c'),
+    'allow_deletes' => !empty($opts['allow_deletes']),
+    'idempotency_key' => null,
+    'snapshot_id' => null,
+    'cursor' => 0,
+    'total_tasks' => count($tasks),
+    'saved_images' => 0,
+    'html_baked' => 0,
+    'blog_rebuilt' => false,
+    'done' => false,
+    'summary' => (array)($analysis['summary'] ?? []),
+    'warnings' => (array)($analysis['warnings'] ?? []),
+  ];
+
+  $ok1 = fi_atomic_write_json($jobDir . '/tasks.json', $tasks, 0600);
+  $ok2 = fi_atomic_write_json($jobDir . '/state.json', $state, 0600);
+  if (!$ok1 || !$ok2) {
+    return ['ok' => false, 'error' => 'job_stage_failed', 'message' => 'ذخیره صف پردازش موقت ناموفق بود.'];
+  }
+  return ['ok' => true, 'job_id' => $jobId, 'total_tasks' => count($tasks)];
+}
+
+/** Flatten an analysis plan into deterministic, resumable micro-tasks for chunked execution. */
+function fi_ai_sync_build_job_tasks(array $plan, array $imgManifest): array {
+  $tasks = [];
+  foreach ($imgManifest as $origBase => $meta) {
+    $tasks[] = ['type' => 'image', 'meta' => $meta];
+  }
+  if (!empty($plan['content_updates']) || !empty($plan['image_updates'])) {
+    $tasks[] = [
+      'type' => 'pages_content',
+      'content_updates' => (array)($plan['content_updates'] ?? []),
+      'image_updates' => (array)($plan['image_updates'] ?? []),
+    ];
+  }
+  foreach ((array)($plan['seo_updates'] ?? []) as $seoUrl => $seoObj) {
+    $tasks[] = ['type' => 'seo', 'url' => (string)$seoUrl, 'data' => $seoObj];
+  }
+  if (($plan['blog_settings'] ?? null) !== null || !empty($plan['blog_upserts']) || !empty($plan['blog_deletes'])) {
+    $tasks[] = [
+      'type' => 'blog',
+      'blog_settings' => $plan['blog_settings'] ?? null,
+      'blog_upserts' => (array)($plan['blog_upserts'] ?? []),
+      'blog_deletes' => (array)($plan['blog_deletes'] ?? []),
+    ];
+  }
+  foreach ((array)($plan['reviews_updates'] ?? []) as $ru) {
+    $tasks[] = ['type' => 'review_update', 'data' => $ru];
+  }
+  foreach ((array)($plan['reviews_creates'] ?? []) as $rc) {
+    $tasks[] = ['type' => 'review_create', 'data' => $rc];
+  }
+  foreach ((array)($plan['campaigns_upserts'] ?? []) as $cu) {
+    $tasks[] = ['type' => 'campaign', 'data' => $cu];
+  }
+  foreach ((array)($plan['shop_product_updates'] ?? []) as $pu) {
+    $tasks[] = ['type' => 'shop_product', 'data' => $pu];
+  }
+  foreach ((array)($plan['shop_category_updates'] ?? []) as $scu) {
+    $tasks[] = ['type' => 'shop_category', 'data' => $scu];
+  }
+  $touchedColSlugs = [];
+  foreach ((array)($plan['collections_upserts'] ?? []) as $cu) {
+    $tasks[] = ['type' => 'collection_item', 'data' => $cu];
+    if (!empty($cu['collection'])) $touchedColSlugs[(string)$cu['collection']] = true;
+  }
+  foreach (array_keys($touchedColSlugs) as $tcs) {
+    $tasks[] = ['type' => 'collection_rebuild', 'collection' => $tcs];
+  }
+  return $tasks;
+}
+
+/**
+ * Execute the next chunk of a staged AI Sync job under an exclusive concurrency lock.
+ * Safe against double-clicks, network retries (idempotency), and PHP shared-host timeouts.
+ */
+function fi_ai_sync_apply_job_chunk(string $jobId, array $opts = [], string $root = FASTILIE_ROOT): array {
+  if (!preg_match('/^job-[0-9]{8}-[0-9]{6}-[a-f0-9]{10}$/', $jobId)) {
+    return ['ok' => false, 'error' => 'invalid_job_id', 'message' => 'شناسه فایل آماده نامعتبر است؛ لطفاً دوباره پیش‌نمایش بگیرید.'];
+  }
+  $jobDir = fi_ai_sync_jobs_dir($root) . '/' . $jobId;
+  $statePath = $jobDir . '/state.json';
+  $tasksPath = $jobDir . '/tasks.json';
+  if (!is_file($statePath) || !is_file($tasksPath)) {
+    return ['ok' => false, 'error' => 'job_not_found', 'message' => 'فایل پیش‌نمایش منقضی شده یا پیدا نشد؛ لطفاً یک‌بار دیگر «بررسی و پیش‌نمایش» را بزنید.'];
+  }
+
+  $chunkSize = max(5, min(50, (int)($opts['chunk_size'] ?? 15)));
+  $idempKey = trim((string)($opts['idempotency_key'] ?? ''));
+
+  return (array)fi_with_lock('ai_sync_apply', static function () use ($jobId, $jobDir, $statePath, $tasksPath, $chunkSize, $idempKey, $root): array {
+    $state = json_decode((string)@file_get_contents($statePath), true);
+    $tasks = json_decode((string)@file_get_contents($tasksPath), true);
+    if (!is_array($state) || !is_array($tasks)) {
+      return ['ok' => false, 'error' => 'job_corrupt', 'message' => 'وضعیت صف پردازش خراب است؛ لطفاً دوباره پیش‌نمایش بگیرید.'];
+    }
+
+    if (!empty($state['done'])) {
+      return [
+        'ok' => true,
+        'done' => true,
+        'job_id' => $jobId,
+        'cursor' => (int)($state['cursor'] ?? count($tasks)),
+        'total_tasks' => count($tasks),
+        'percent' => 100,
+        'stage_label' => 'تکمیل شد',
+        'snapshot_id' => $state['snapshot_id'] ?? null,
+        'summary' => (array)($state['summary'] ?? []),
+        'saved_images' => (int)($state['saved_images'] ?? 0),
+        'html_baked' => (int)($state['html_baked'] ?? 0),
+        'blog_rebuilt' => !empty($state['blog_rebuilt']),
+        'warnings' => (array)($state['warnings'] ?? []),
+        'snapshots' => fi_ai_sync_list_snapshots($root),
+        'message' => 'تغییرات با موفقیت اعمال و صفحات بازسازی شدند (بکاپ خودکار ذخیره شد).',
+      ];
+    }
+
+    if ($idempKey !== '' && empty($state['idempotency_key'])) {
+      $state['idempotency_key'] = $idempKey;
+    }
+
+    $total = count($tasks);
+    if ($total === 0) {
+      $state['done'] = true;
+      fi_atomic_write_json($statePath, $state, 0600);
+      return [
+        'ok' => true,
+        'done' => true,
+        'job_id' => $jobId,
+        'cursor' => 0,
+        'total_tasks' => 0,
+        'percent' => 100,
+        'stage_label' => 'بدون تغییر',
+        'snapshot_id' => null,
+        'summary' => (array)($state['summary'] ?? []),
+        'warnings' => (array)($state['warnings'] ?? []),
+        'message' => 'هیچ تغییری نسبت به محتوای فعلی سایت وجود نداشت.',
+      ];
+    }
+
+    // Step 0: Create automatic snapshot exactly once before mutating anything
+    if (empty($state['snapshot_id'])) {
+      $snapId = fi_ai_sync_create_snapshot($root, 'auto-before-ai-sync');
+      if ($snapId === null) {
+        return ['ok' => false, 'error' => 'snapshot_failed', 'message' => 'ساخت بکاپ خودکار پیش از اعمال ناموفق بود؛ عملیات برای حفظ امنیت داده متوقف شد.'];
+      }
+      $state['snapshot_id'] = $snapId;
+      fi_atomic_write_json($statePath, $state, 0600);
+    }
+
+    $cursor = max(0, (int)($state['cursor'] ?? 0));
+    $end = min($total, $cursor + $chunkSize);
+    $stageLabel = 'اعمال تغییرات';
+
+    $shopCatMap = null;
+    for ($i = $cursor; $i < $end; $i++) {
+      $task = $tasks[$i];
+      $tType = (string)($task['type'] ?? '');
+      if ($tType === 'image') {
+        $stageLabel = 'ذخیره تصاویر';
+        $meta = (array)($task['meta'] ?? []);
+        $upDir = rtrim($root, '/') . '/uploads/ai-sync';
+        if (!is_dir($upDir)) @mkdir($upDir, 0755, true);
+        $srcImg = (string)($meta['path'] ?? '');
+        $safeName = basename((string)($meta['safe_name'] ?? ''));
+        if ($srcImg !== '' && is_file($srcImg) && $safeName !== '') {
+          $dest = $upDir . '/' . $safeName;
+          if (@copy($srcImg, $dest)) {
+            @chmod($dest, 0644);
+            $state['saved_images'] = (int)($state['saved_images'] ?? 0) + 1;
+          }
+        }
+      } elseif ($tType === 'pages_content') {
+        $stageLabel = 'به‌روزرسانی صفحات';
+        $cUpd = (array)($task['content_updates'] ?? []);
+        $iUpd = (array)($task['image_updates'] ?? []);
+        $bakedState = null;
+        $okWrite = (bool)fi_with_lock('content_json', static function () use ($cUpd, $iUpd, $root, &$bakedState): bool {
+          $d = fi_read($root);
+          $d['content'] = is_array($d['content'] ?? null) ? $d['content'] : [];
+          $d['images'] = is_array($d['images'] ?? null) ? $d['images'] : [];
+          foreach ($cUpd as $k => $v) $d['content'][$k] = $v;
+          foreach ($iUpd as $ik => $iv) $d['images'][$ik] = $iv;
+          $bakedState = $d;
+          return fi_write($d, $root);
+        }, $root);
+        if (!$okWrite) return ['ok' => false, 'error' => 'content_write_failed', 'message' => 'ذخیره تغییرات در content.json ناموفق بود.'];
+        if (is_array($bakedState)) {
+          if (!function_exists('fi_bake_content_into_html') && is_file(__DIR__ . '/html-baker.php')) require_once __DIR__ . '/html-baker.php';
+          if (function_exists('fi_bake_content_into_html')) {
+            $bakeRes = fi_bake_content_into_html($bakedState, $root);
+            $state['html_baked'] = (int)($bakeRes['baked_files'] ?? 0);
+          }
+        }
+      } elseif ($tType === 'seo') {
+        $stageLabel = 'به‌روزرسانی سئو';
+        if (function_exists('fi_seo_save_page')) {
+          fi_seo_save_page((string)($task['url'] ?? ''), (array)($task['data'] ?? []), $root);
+        }
+      } elseif ($tType === 'blog') {
+        $stageLabel = 'به‌روزرسانی وبلاگ';
+        if (fi_ai_sync_load_blog_lib($root)) {
+          $blog = fi_blog_data_read($root);
+          if (is_array($task['blog_settings'] ?? null)) {
+            $blog['title'] = (string)($task['blog_settings']['title'] ?? $blog['title'] ?? '');
+            $blog['description'] = (string)($task['blog_settings']['description'] ?? $blog['description'] ?? '');
+          }
+          $posts = is_array($blog['posts'] ?? null) ? $blog['posts'] : [];
+          $delSet = array_flip((array)($task['blog_deletes'] ?? []));
+          if (!empty($delSet)) $posts = array_values(array_filter($posts, static fn($p): bool => !isset($delSet[(string)($p['id'] ?? '')])));
+          foreach ((array)($task['blog_upserts'] ?? []) as $up) {
+            $found = false;
+            foreach ($posts as $idx => $ep) {
+              if ((string)($ep['id'] ?? '') === (string)$up['id'] || fi_blog_normalize_slug((string)($ep['slug'] ?? '')) === fi_blog_normalize_slug((string)$up['slug'])) {
+                $posts[$idx] = $up; $found = true; break;
+              }
+            }
+            if (!$found) $posts[] = $up;
+          }
+          $blog['posts'] = $posts;
+          if (!fi_blog_data_write($blog, $root)) return ['ok' => false, 'error' => 'blog_write_failed', 'message' => 'ذخیره تغییرات وبلاگ ناموفق بود.'];
+          fi_blog_rebuild_static($root, true);
+          $state['blog_rebuilt'] = true;
+        }
+      } elseif ($tType === 'review_update') {
+        $stageLabel = 'به‌روزرسانی دیدگاه‌ها';
+        if (fi_ai_sync_load_reviews_lib($root)) {
+          $ru = (array)($task['data'] ?? []);
+          $modPayload = ['status' => $ru['status'], 'admin_reply' => $ru['admin_reply'], 'body' => $ru['body']];
+          if (!empty($ru['created_at'])) $modPayload['created_at'] = $ru['created_at'];
+          if (!empty($ru['reply_at'])) $modPayload['reply_at'] = $ru['reply_at'];
+          fi_reviews_moderate((int)$ru['id'], $modPayload, $root);
+        }
+      } elseif ($tType === 'review_create') {
+        $stageLabel = 'ثبت دیدگاه‌های جدید';
+        if (fi_ai_sync_load_reviews_lib($root)) {
+          $rc = (array)($task['data'] ?? []);
+          $subPayload = [
+            'target_type' => $rc['target_type'], 'target_id' => $rc['target_id'],
+            'author_name' => $rc['author_name'], 'rating' => $rc['rating'], 'body' => $rc['body'],
+          ];
+          if (!empty($rc['created_at'])) $subPayload['created_at'] = $rc['created_at'];
+          $sub = fi_reviews_submit($subPayload, $root, true);
+          if (!empty($sub['ok']) && !empty($sub['id'])) {
+            $modPayload = ['status' => $rc['status'], 'admin_reply' => $rc['admin_reply']];
+            if (!empty($rc['reply_at'])) $modPayload['reply_at'] = $rc['reply_at'];
+            fi_reviews_moderate((int)$sub['id'], $modPayload, $root);
+          }
+        }
+      } elseif ($tType === 'campaign') {
+        $stageLabel = 'به‌روزرسانی کمپین‌ها';
+        if (fi_ai_sync_load_campaigns_lib($root)) {
+          $cu = (array)($task['data'] ?? []);
+          if (function_exists('fi_campaigns_save')) {
+            fi_campaigns_save($cu, $root);
+          } else {
+            $camps = fi_campaigns_read_all($root);
+            $found = false;
+            foreach ($camps as $idx => $ec) {
+              if ((string)($ec['id'] ?? '') === (string)$cu['id']) { $camps[$idx] = $cu; $found = true; break; }
+            }
+            if (!$found) $camps[] = $cu;
+            fi_campaigns_write_all($camps, $root);
+          }
+        }
+      } elseif ($tType === 'shop_product') {
+        $stageLabel = 'به‌روزرسانی محصولات فروشگاه';
+        if (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root)) {
+          fi_ai_sync_apply_single_shop_product((array)($task['data'] ?? []), $root);
+        }
+      } elseif ($tType === 'shop_category') {
+        $stageLabel = 'به‌روزرسانی دسته‌بندی فروشگاه';
+        if (function_exists('fi_db_is_sql') && fi_db_is_sql($root) && fi_ai_sync_load_shop_lib($root) && function_exists('fi_shop_categories_list') && function_exists('fi_shop_category_save')) {
+          if ($shopCatMap === null) {
+            $shopCatMap = [];
+            foreach (fi_shop_categories_list($root) as $ec) {
+              if (is_array($ec)) $shopCatMap[(int)($ec['id'] ?? 0)] = $ec;
+            }
+          }
+          $cu = (array)($task['data'] ?? []);
+          $ex = $shopCatMap[(int)($cu['id'] ?? 0)] ?? null;
+          if (is_array($ex)) {
+            fi_shop_category_save(array_merge($ex, $cu), $root);
+          }
+        }
+      } elseif ($tType === 'collection_item') {
+        $stageLabel = 'به‌روزرسانی مجموعه‌ها';
+        if (fi_ai_sync_load_collections_lib($root)) {
+          $cu = (array)($task['data'] ?? []);
+          $cSlug = (string)($cu['collection'] ?? '');
+          $cItem = is_array($cu['item'] ?? null) ? $cu['item'] : null;
+          if ($cSlug !== '' && $cItem !== null) {
+            fi_collections_item_save($cSlug, $cItem, $root);
+          }
+        }
+      } elseif ($tType === 'collection_rebuild') {
+        $stageLabel = 'بازسازی صفحات مجموعه‌ها';
+        if (fi_ai_sync_load_collections_lib($root)) {
+          $cSlug = (string)($task['collection'] ?? '');
+          if ($cSlug !== '') fi_collections_rebuild_static($cSlug, $root);
+        }
+      }
+    }
+
+    $state['cursor'] = $end;
+    $isDone = ($end >= $total);
+    $percent = $total > 0 ? (int)min(100, round(($end / $total) * 100)) : 100;
+
+    if ($isDone) {
+      $state['done'] = true;
+      if (function_exists('fi_emit')) fi_emit('seo.sync_all', ['root' => $root]);
+      if (function_exists('fi_audit_log')) {
+        try { fi_audit_log('ai_sync_apply', (string)$state['snapshot_id'], ['summary' => $state['summary'], 'saved_images' => $state['saved_images'], 'job_id' => $jobId], $root); } catch (\Throwable $e) {}
+      }
+      // Clean up staged image files after completion (keep state.json briefly for idempotency)
+      fi_ai_sync_rmdir_recursive($jobDir . '/images');
+    }
+
+    fi_atomic_write_json($statePath, $state, 0600);
+
+    $resp = [
+      'ok' => true,
+      'done' => $isDone,
+      'job_id' => $jobId,
+      'cursor' => $end,
+      'total_tasks' => $total,
+      'percent' => $percent,
+      'stage_label' => $isDone ? 'تکمیل شد' : $stageLabel,
+      'snapshot_id' => $state['snapshot_id'],
+      'summary' => (array)($state['summary'] ?? []),
+      'saved_images' => (int)($state['saved_images'] ?? 0),
+      'html_baked' => (int)($state['html_baked'] ?? 0),
+      'blog_rebuilt' => !empty($state['blog_rebuilt']),
+      'warnings' => (array)($state['warnings'] ?? []),
+    ];
+    if ($isDone) {
+      $resp['snapshots'] = fi_ai_sync_list_snapshots($root);
+      $resp['message'] = 'تغییرات با موفقیت اعمال و صفحات بازسازی شدند (بکاپ خودکار ذخیره شد).';
+    }
+    return $resp;
+  }, $root);
 }

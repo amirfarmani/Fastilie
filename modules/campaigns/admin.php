@@ -34,7 +34,6 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
 ]);
 ?>
 <div class="fi-page-wrap fi-page--narrow">
-  <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs('campaigns'); ?>
   <div id="cmNotice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <!-- TAB 1: Campaigns Zebra Table -->

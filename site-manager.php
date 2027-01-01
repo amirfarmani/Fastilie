@@ -63,8 +63,7 @@ function fi_site_reserved_root_files(): array {
     'icons.php',
     'security-gate.php',
     'theme-bridge.php',
-    'onboarding-helper.php',
-    'tools-links.php',
+      'tools-links.php',
     'sitemap.xml',
     'robots.txt',
     '.htaccess',
@@ -100,8 +99,7 @@ function fi_site_reserved_subpaths(): array {
     'shop/checkout.php',
     'shop/account.php',
     'shop/track.php',
-    'admin/onboarding.php',
-  ];
+    ];
 }
 
 /** Fastilie's own files inside assets/ that must never be overwritten or deleted. */

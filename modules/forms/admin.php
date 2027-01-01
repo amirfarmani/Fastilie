@@ -52,10 +52,9 @@ $formLabelMap = [
 $formTitle = static fn(string $slug): string => $formLabelMap[strtolower($slug)] ?? $slug;
 
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
-fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms');
+fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms', ['subtitle' => 'مدیریت پیام‌های دریافتی کاربران، فرم‌های تماس و اعضای خبرنامه']);
 ?>
 <div class="f-wrap">
-  <?php require_once dirname(__DIR__, 2) . '/admin/views/audience-tabs.php'; fi_render_audience_tabs('forms'); ?>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <div class="fi-toolbar fi-mb-14">

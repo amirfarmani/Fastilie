@@ -77,14 +77,14 @@ $showPowered = function_exists('fi_store_theme_read') ? !empty(fi_store_theme_re
 <?= $themeCss ?>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:'FiFa',Tahoma,sans-serif;background:#fafafa;color:#111827;-webkit-font-smoothing:antialiased}
-.card{max-width:460px;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:38px 28px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.05)}
+.card{max-width:460px;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:24px;padding:38px 28px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.05)}
 .brand{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;color:#374151;font-size:13.5px;font-weight:700;text-decoration:none}
 .brand img{height:28px;width:auto;max-width:120px;object-fit:contain;display:block}
 .code{font-size:clamp(56px,11vw,80px);font-weight:800;line-height:1;margin:0 0 12px;color:var(--st-pri);letter-spacing:-2px}
 h1{font-size:20px;font-weight:800;margin:0 0 8px;color:#111827}
 p{margin:0 0 24px;font-size:14px;line-height:1.85;color:#6b7280}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border-radius:10px;text-decoration:none;font-size:13.5px;font-weight:700;transition:all .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:700;transition:all .15s}
 .btn-primary{background:var(--st-pri);color:#fff}
 .btn-primary:hover{background:var(--st-pri-h)}
 .btn-sec{background:#fff;color:#111827;border:1px solid #e5e7eb}

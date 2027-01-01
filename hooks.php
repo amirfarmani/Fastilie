@@ -451,7 +451,7 @@ function fi_require_module_enabled(string $slug, string $mode = 'admin', ?string
   header('Content-Type: text/html; charset=utf-8');
   $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
   echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>ماژول غیرفعال | Fastilie</title>'
-    . '<link rel="stylesheet" href="/assets/fi-tokens.css"><link rel="stylesheet" href="/assets/fi-ui.css">'
+    . '<link rel="stylesheet" href="/assets/fi-design.css">'
     . '<body class="fi-admin-body" style="padding:48px 20px;text-align:center">'
     . '<div class="fi-card" style="max-width:480px;margin:0 auto;padding:28px">'
     . '<h1 style="margin:0 0 10px;font-size:20px">ماژول «' . $e($slug) . '» غیرفعال است</h1>'

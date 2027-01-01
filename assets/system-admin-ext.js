@@ -32,6 +32,10 @@
       editForm.querySelector('[name="role"]').value = d.role || 'editor';
       editForm.querySelector('[name="status"]').value = d.status || 'active';
       editForm.querySelector('[name="password"]').value = '';
+      const curPerms = Array.isArray(d.perms) ? d.perms : [];
+      editForm.querySelectorAll('.edit-rbac-perm-cb').forEach((cb) => {
+        cb.checked = curPerms.includes('*') || curPerms.includes(cb.value);
+      });
       document.getElementById('editAdmTitle').textContent = 'ویرایش مدیر: ' + (d.username || '');
       editCard.style.display = 'block';
       window.FastilieWidgets?.syncSelects?.(editForm);
@@ -50,6 +54,7 @@
       name: (fd.get('name') || '').toString(),
       role: (fd.get('role') || 'editor').toString(),
       status: (fd.get('status') || 'active').toString(),
+      perms: Array.from(editForm.querySelectorAll('.edit-rbac-perm-cb:checked')).map((el) => el.value),
     };
     const pw = (fd.get('password') || '').toString();
     if (pw !== '') payload.password = pw;
@@ -79,7 +84,12 @@
     if (topName && name) topName.textContent = name;
     const topAv = document.querySelector('.fi-profile-avatar');
     if (topAv && avatarUrl) {
-      topAv.innerHTML = '<img src="' + avatarUrl.replace(/"/g, '&quot;') + '" alt="" class="fi-profile-avatar-img">';
+      const m = avatarUrl.match(/^\/assets\/avatars\/(cat|panda|whale|penguin|octopus|fox|owl|bunny)\.webp$/);
+      if (m) {
+        topAv.innerHTML = '<span class="fi-profile-avatar-sprite fl-avatar-anim fl-avatar-anim--' + m[1] + '" aria-hidden="true"></span>';
+      } else {
+        topAv.innerHTML = '<img src="' + avatarUrl.replace(/"/g, '&quot;') + '" alt="" class="fi-profile-avatar-img">';
+      }
     }
   };
 

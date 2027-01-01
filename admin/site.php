@@ -53,7 +53,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
     ?>
 
     <!-- Tab 1: Pages -->
-    <section class="panel" id="page-manager">
+    <section class="fi-card panel" id="page-manager">
       <div class="fi-flex-between fi-mb-14">
         <div>
           <h1 class="fi-m-0">صفحات سایت</h1>
@@ -73,7 +73,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
               <div class="history-info">
                 <b>
                   <?= $e($pg['title'] ?? $pg['url']) ?>
-                  <code style="font-size:11px;color:var(--fi-text)"><?= $e($pg['url'] ?? '/') ?></code>
+                  <code class="fi-code-inline"><?= $e($pg['url'] ?? '/') ?></code>
                   <?php if (!empty($pg['auth_required'])): ?><span class="pill-auth">برگه خصوصی</span><?php endif; ?>
                 </b>
                 <span>فایل: <?= $e($pg['file'] ?? '') ?> · آخرین تغییر: <?= $e($fmtDate($pg['updated_at'] ?? null)) ?> · <?= count($pg['backups'] ?? []) ?> بکاپ</span>
@@ -81,12 +81,12 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
               <div class="actions fi-row-actions">
                 <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/visual-editor.php?url=<?= urlencode((string)($pg['url'] ?? '/')) ?>">ویرایش بصری</a>
                 <a class="view-site" href="<?= $e($pg['url'] ?? '/') ?>" target="_blank" rel="noopener">مشاهده ↗</a>
-                <button type="button" class="btn-secondary page-dup-btn" data-source="<?= $e($pg['file'] ?? '') ?>">تکثیر</button>
-                <button type="button" class="btn-secondary page-toggle-auth" data-slug="<?= $e($pg['slug'] ?? '') ?>" data-next-auth="<?= !empty($pg['auth_required']) ? '0' : '1' ?>">
+                <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm page-dup-btn" data-source="<?= $e($pg['file'] ?? '') ?>">تکثیر</button>
+                <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm page-toggle-auth" data-slug="<?= $e($pg['slug'] ?? '') ?>" data-next-auth="<?= !empty($pg['auth_required']) ? '0' : '1' ?>">
                   <?= !empty($pg['auth_required']) ? 'عمومی کردن' : 'خصوصی کردن' ?>
                 </button>
                 <?php if (!empty($pg['backups'][0]['id'])): ?>
-                  <button type="button" class="btn-secondary page-rollback-btn" data-slug="<?= $e($pg['slug'] ?? '') ?>" data-backup-id="<?= $e($pg['backups'][0]['id']) ?>">بازگردانی قبلی</button>
+                  <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm page-rollback-btn" data-slug="<?= $e($pg['slug'] ?? '') ?>" data-backup-id="<?= $e($pg['backups'][0]['id']) ?>">بازگردانی قبلی</button>
                 <?php endif; ?>
                 <button type="button" class="btn-danger page-delete-btn" data-slug="<?= $e($pg['slug'] ?? '') ?>">حذف</button>
               </div>
@@ -196,8 +196,8 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
               <small id="pagePreviewMeta">پیش‌نمایش امن (بدون اجرای کدهای مخرب) — کد HTML را جای‌گذاری کنید یا فایل انتخاب نمایید</small>
             </div>
             <div class="actions fi-row-actions">
-              <button type="button" class="btn-secondary fi-vp-btn active" id="previewVpDesktop" data-vp="desktop">دسکتاپ (۱۰۰٪)</button>
-              <button type="button" class="btn-secondary fi-vp-btn" id="previewVpMobile" data-vp="mobile">موبایل (۳۹۰px)</button>
+              <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-vp-btn active" id="previewVpDesktop" data-vp="desktop">دسکتاپ (۱۰۰٪)</button>
+              <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm fi-vp-btn" id="previewVpMobile" data-vp="mobile">موبایل (۳۹۰px)</button>
             </div>
           </div>
           <div class="fi-preview-stage" id="pagePreviewStage">
@@ -212,7 +212,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         <div id="pageDuplicateBox" class="fi-mt-12">
           <p class="fi-muted-sm fi-mb-sm">یک صفحه موجود سایت (حتی صفحات داخل قالب ZIP) را انتخاب کنید تا با مسیر جدید کپی، اسکن و مستقیماً در ویرایشگر بصری باز شود.</p>
           <form id="duplicatePageForm" class="page-form">
-            <div class="page-form-row" style="grid-template-columns:1.2fr 1fr 1fr">
+            <div class="page-form-row fi-page-form-3">
               <label>صفحه مبدا (الگو)
                 <select id="dupSourceSelect" name="source" required>
                   <?php foreach ($dupSources as $ds): ?>
@@ -238,7 +238,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
     </section>
 
     <!-- Tab 2: Live Theme, Staging Preview & Rollback History -->
-    <section class="panel" id="site-upload">
+    <section class="fi-card panel" id="site-upload">
       <div class="fi-flex-between fi-site-hero-hd">
         <div class="fi-site-hero-info">
           <div class="fi-flex fi-flex-wrap">
@@ -308,7 +308,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
     </div>
 
     <?php if ($staging): ?>
-      <section class="panel" id="site-preview">
+      <section class="fi-card panel" id="site-preview">
         <h2>پیش‌نمایش نسخه جدید (منتشرنشده)</h2>
         <p>این نسخه به‌صورت ایزوله نمایش داده می‌شود و هنوز روی سایت اصلی اعمال نشده است. پس از بررسی، می‌توانید آن را منتشر کنید تا از نسخه فعلی بکاپ گرفته شود.</p>
 
@@ -320,7 +320,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
         </div>
 
         <?php if (!empty($staging['scan_warning'])): ?>
-          <div class="msg-box err" style="display:block;margin-bottom:12px"><?= $e($staging['scan_warning']) ?></div>
+          <div class="msg-box err fi-msg-block"><?= $e($staging['scan_warning']) ?></div>
         <?php endif; ?>
 
         <?php
@@ -386,7 +386,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
       </section>
     <?php endif; ?>
 
-    <section class="panel" id="site-history">
+    <section class="fi-card panel" id="site-history">
       <h2>تاریخچه نسخه‌ها و بازگشت به نسخه قبلی</h2>
       <p>پیش از هر جایگزینی یا بازگردانی، بکاپ خودکار از فایل‌های قالب گرفته می‌شود. بازگردانی هیچ تأثیری روی محتوا، کاربران، تنظیمات یا وبلاگ ندارد.</p>
       <?php if (!$backups): ?>
@@ -403,7 +403,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
                   <?= (int)($bkp['file_count'] ?? 0) ?> فایل (<?= $e($fmtSize((int)($bkp['total_size'] ?? 0))) ?>)
                 </span>
               </div>
-              <button type="button" class="btn-secondary rollback-btn" data-backup-id="<?= $e($bkp['id'] ?? '') ?>">بازگردانی این نسخه</button>
+              <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm rollback-btn" data-backup-id="<?= $e($bkp['id'] ?? '') ?>">بازگردانی این نسخه</button>
             </div>
           <?php endforeach; ?>
         </div>
@@ -414,13 +414,13 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
     <?php require __DIR__ . '/views/theme-integration.php'; ?>
     <?php if (function_exists('fi_admin_role') && fi_admin_role() === 'owner') require __DIR__ . '/views/module-dev-prompt.php'; ?>
 
-    <section class="panel" id="global-partials">
+    <section class="fi-card panel" id="global-partials">
       <details id="globalPartialsDetails">
         <summary>ابزار پیشرفته طراحان: اجزای مشترک صفحات (بخش‌های مشترک)</summary>
         <div class="fi-mt-12">
           <p class="fi-muted-sm fi-mb-12">فقط در صورتی از این بخش استفاده کنید که در کد HTML صفحات خود از تگ‌های <code>&lt;header data-fi-partial="header"&gt;&lt;/header&gt;</code> یا <code>&lt;footer data-fi-partial="footer"&gt;&lt;/footer&gt;</code> استفاده کرده باشید.</p>
           <form id="partialForm" class="page-form">
-            <div class="page-form-row" style="grid-template-columns:1fr 1fr">
+            <div class="page-form-row fi-page-form-2">
               <label>شناسه بخش مشترک (انگلیسی، مثلاً header یا footer)
                 <input type="text" name="slug" id="partialSlugInput" dir="ltr" placeholder="header" required>
               </label>
@@ -429,7 +429,7 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
               </label>
             </div>
             <label>کد HTML این بخش (بدون تگ &lt;script&gt; و PHP)
-              <textarea name="html" id="partialHtmlInput" class="prompt-box" style="min-height:110px;direction:ltr;text-align:left;font-family:monospace" placeholder="<nav>...</nav>" required></textarea>
+              <textarea name="html" id="partialHtmlInput" class="prompt-box fi-code-textarea" placeholder="<nav>...</nav>" required></textarea>
             </label>
             <div class="fi-form-actions">
               <button type="submit" id="savePartialBtn" class="fi-btn fi-btn--primary">ذخیره و اعمال روی همه صفحات</button>
@@ -442,11 +442,11 @@ fi_admin_shell_start('قالب و صفحات سایت', 'site', ['subtitle' => '
               <?php foreach ($globalPartials as $pt): ?>
                 <div class="history-item">
                   <div class="history-info">
-                    <b><?= $e($pt['title'] ?? $pt['slug']) ?> <code style="font-size:11px;color:var(--fi-text)">data-fi-partial="<?= $e($pt['slug']) ?>"</code></b>
+                    <b><?= $e($pt['title'] ?? $pt['slug']) ?> <code class="fi-code-inline">data-fi-partial="<?= $e($pt['slug']) ?>"</code></b>
                     <span>حجم: <?= $e($fmtSize((int)($pt['size'] ?? 0))) ?> · آخرین تغییر: <?= $e($fmtDate($pt['updated_at'] ?? null)) ?></span>
                   </div>
                   <div class="actions fi-row-actions">
-                    <button type="button" class="btn-secondary partial-edit-btn"
+                    <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm partial-edit-btn"
                       data-slug="<?= $e($pt['slug']) ?>"
                       data-title="<?= $e($pt['title'] ?? '') ?>"
                       data-html="<?= $e($pt['html'] ?? '') ?>">ویرایش</button>

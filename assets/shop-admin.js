@@ -90,11 +90,35 @@
       const digitalBox = document.getElementById('digitalBox');
       const variantsBox = document.getElementById('variantsBox');
       const variantsList = document.getElementById('variantsList');
+      const prodTaxable = document.getElementById('prodTaxable');
+      const prodStatus = document.getElementById('prodStatus');
+      const prodTaxableToggle = document.getElementById('prodTaxableToggle');
+      const prodStatusToggle = document.getElementById('prodStatusToggle');
       const syncTypeUI = () => {
         if (!prodType) return;
         if (digitalBox) digitalBox.style.display = prodType.value === 'digital' ? 'block' : 'none';
         if (variantsBox) variantsBox.style.display = prodType.value === 'variable' ? 'grid' : 'none';
+        document.querySelectorAll('#prodTypeSeg [data-prod-type]').forEach((b) => {
+          const on = b.dataset.prodType === prodType.value;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (prodTaxableToggle && prodTaxable) prodTaxableToggle.checked = prodTaxable.value !== '0';
+        if (prodStatusToggle && prodStatus) prodStatusToggle.checked = prodStatus.value !== 'draft';
       };
+      document.querySelectorAll('#prodTypeSeg [data-prod-type]').forEach((b) => {
+        b.addEventListener('click', () => {
+          if (!prodType) return;
+          prodType.value = b.dataset.prodType || 'simple';
+          syncTypeUI();
+        });
+      });
+      prodTaxableToggle?.addEventListener('change', () => {
+        if (prodTaxable) prodTaxable.value = prodTaxableToggle.checked ? '1' : '0';
+      });
+      prodStatusToggle?.addEventListener('change', () => {
+        if (prodStatus) prodStatus.value = prodStatusToggle.checked ? 'published' : 'draft';
+      });
       prodType?.addEventListener('change', syncTypeUI);
 
       const addVariantRow = (v = {}) => {
@@ -175,8 +199,42 @@
         } catch (err) { showMsg(err.message, true); }
       });
       // Featured image upload (reads j.item.url from Media API) | آپلود تصویر شاخص محصول
-      const syncImgPrev = (u) => { const im = document.getElementById('prodImagePreview'); if (!im) return; im.src = u || ''; im.style.display = u ? 'block' : 'none'; };
+      const syncImgPrev = (u) => {
+        const im = document.getElementById('prodImagePreview');
+        const ph = document.getElementById('prodImagePlaceholder');
+        const dz = document.getElementById('prodImageDropzone');
+        const clr = document.getElementById('prodImageClearBtn');
+        const has = Boolean(u && String(u).trim() !== '');
+        if (im) { im.src = has ? u : ''; im.style.display = has ? 'block' : 'none'; }
+        if (ph) ph.style.display = has ? 'none' : 'flex';
+        if (dz) dz.classList.toggle('has-img', has);
+        if (clr) clr.style.display = has ? '' : 'none';
+      };
       document.getElementById('prodImage')?.addEventListener('input', (e) => syncImgPrev(e.target.value.trim()));
+      document.getElementById('prodImage')?.addEventListener('change', (e) => syncImgPrev(e.target.value.trim()));
+      document.getElementById('prodImageClearBtn')?.addEventListener('click', () => {
+        const pi = document.getElementById('prodImage');
+        const pf = document.getElementById('prodImageFile');
+        if (pi) pi.value = '';
+        if (pf) pf.value = '';
+        syncImgPrev('');
+      });
+      (() => {
+        const dz = document.getElementById('prodImageDropzone');
+        const fi = document.getElementById('prodImageFile');
+        if (!dz || !fi) return;
+        dz.addEventListener('click', () => fi.click());
+        dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
+        dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('is-drag'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('is-drag'));
+        dz.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dz.classList.remove('is-drag');
+          const file = e.dataTransfer?.files?.[0];
+          if (!file) return;
+          try { const dt = new DataTransfer(); dt.items.add(file); fi.files = dt.files; fi.dispatchEvent(new Event('change')); } catch (_) {}
+        });
+      })();
       document.getElementById('prodImageFile')?.addEventListener('change', async (e) => {
         const inp = e.target, f = inp.files?.[0]; if (!f) return;
         const fd = new FormData(); fd.append('action', 'upload'); fd.append('folder', 'shop'); fd.append('file', f);

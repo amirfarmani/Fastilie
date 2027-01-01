@@ -571,3 +571,71 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+/* Global Designer Edition Toast Notifications (v0.9.8.29) */
+(() => {
+  if (window.fiToast) return;
+  let stack = null;
+  const getStack = () => {
+    if (stack && document.body.contains(stack)) return stack;
+    stack = document.createElement('div');
+    stack.className = 'fi-toast-stack';
+    stack.setAttribute('aria-live', 'polite');
+    stack.setAttribute('role', 'status');
+    document.body.appendChild(stack);
+    return stack;
+  };
+  const fiToast = (message, kind = 'info', duration = 4200) => {
+    const text = String(message || '').trim();
+    if (!text || !document.body) return;
+    const normKind = ['ok', 'err', 'warn', 'info'].includes(kind) ? kind : (kind === 'success' ? 'ok' : (kind === 'error' ? 'err' : 'info'));
+    const st = getStack();
+    const el = document.createElement('div');
+    el.className = `fi-toast fi-toast--${normKind}`;
+    const dot = document.createElement('span');
+    dot.className = 'fi-toast-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const msg = document.createElement('span');
+    msg.className = 'fi-toast-msg';
+    msg.textContent = text;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'fi-toast-close';
+    close.setAttribute('aria-label', 'بستن اعلان');
+    close.textContent = '×';
+    const dismiss = () => {
+      if (el.classList.contains('is-leaving')) return;
+      el.classList.add('is-leaving');
+      setTimeout(() => el.remove(), 200);
+    };
+    close.addEventListener('click', dismiss);
+    el.append(dot, msg, close);
+    st.appendChild(el);
+    while (st.children.length > 4) st.firstElementChild.remove();
+    if (duration > 0) setTimeout(dismiss, duration);
+  };
+  window.fiToast = fiToast;
+
+  // Auto-surface inline .fi-notice updates as floating toasts for instant feedback
+  const lastSeen = new WeakMap();
+  const watchNotices = () => {
+    document.querySelectorAll('.fi-notice').forEach((n) => {
+      if (n.dataset.fiToastWatched) return;
+      n.dataset.fiToastWatched = '1';
+      const mo = new MutationObserver(() => {
+        const txt = (n.textContent || '').trim();
+        if (!txt) return;
+        const isVis = n.classList.contains('ok') || n.classList.contains('err') || n.classList.contains('show');
+        if (!isVis) return;
+        const prev = lastSeen.get(n);
+        if (prev === txt) return;
+        lastSeen.set(n, txt);
+        const kind = n.classList.contains('err') ? 'err' : (n.classList.contains('ok') ? 'ok' : 'info');
+        fiToast(txt, kind);
+      });
+      mo.observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchNotices);
+  else watchNotices();
+})();

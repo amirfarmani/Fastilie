@@ -215,7 +215,12 @@ function fi_blog_render_slots(string $templateHtml, array $slots, array $publish
               $sn = (string)$sub->getAttribute('data-fi-slot');
               if ($sn === 'post-title') $sub->textContent = (string)($post['title'] ?? '');
               elseif ($sn === 'post-excerpt') $sub->textContent = (string)($post['excerpt'] ?? '');
-              elseif ($sn === 'post-date') $sub->textContent = (string)($post['published_at'] ?? substr((string)($post['created_at'] ?? ''), 0, 10));
+              elseif ($sn === 'post-category') {
+                $catVal = trim((string)($post['category'] ?? ''));
+                if ($catVal === '') $sub->parentNode?->removeChild($sub);
+                else $sub->textContent = $catVal;
+              }
+              elseif ($sn === 'post-date') $sub->textContent = fi_blog_format_jalali_date($post);
               elseif ($sn === 'post-link') $sub->setAttribute('href', $url);
               elseif ($sn === 'post-cover') {
                 $cover = (string)($post['cover'] ?? '');
@@ -245,7 +250,12 @@ function fi_blog_render_slots(string $templateHtml, array $slots, array $publish
     $name = (string)$el->getAttribute('data-fi-slot');
     if ($name === 'post-list') continue;
     if (array_key_exists($name, $textSlots)) {
-      $el->textContent = (string)$textSlots[$name];
+      $slotVal = (string)$textSlots[$name];
+      if ($name === 'post-category' && trim($slotVal) === '') {
+        $el->parentNode?->removeChild($el);
+      } else {
+        $el->textContent = $slotVal;
+      }
     } elseif ($name === 'post-cover' && array_key_exists('cover_url', $slots)) {
       $coverUrl = (string)($slots['cover_url'] ?? '');
       $coverAlt = (string)($slots['cover_alt'] ?? '');
@@ -327,10 +337,17 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
   }
 
   if (is_file($siteRoot . '/shop/store-layout.php')) require_once $siteRoot . '/shop/store-layout.php';
-  $brandCss = function_exists('fi_store_theme_css') ? fi_store_theme_css($siteRoot) : ':root{--st-pri:#5b3fd9;--st-pri-h:#4a31b8;--st-pri-soft:rgba(91,63,217,.09);}';
+  $brandCss = function_exists('fi_store_theme_css') ? fi_store_theme_css($siteRoot) : ':root{--st-pri:#111827;--st-pri-h:#1f2937;--st-pri-soft:rgba(17,24,39,.08);}';
   $poweredHtml = function_exists('fi_store_powered_by_html') ? fi_store_powered_by_html($siteRoot) : '';
   $siteMeta = function_exists('fi_read') ? fi_read($siteRoot) : [];
-  $siteBrandName = $e(trim((string)($siteMeta['content']['site_name'] ?? '')) ?: 'Fastilie');
+  $rawSiteName = trim((string)($siteMeta['content']['site_name'] ?? '')) ?: 'Fastilie';
+  $siteBrandName = $e($rawSiteName);
+  $storeHeaderHtml = function_exists('fi_store_header_html')
+    ? fi_store_header_html('blog', $rawSiteName, $siteRoot)
+    : '<div class="st-bar"><div class="st-bar-in"><a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>' . $siteBrandName . '</span></a><nav class="st-site-nav" aria-label="منوی اصلی"><a href="/">صفحه اصلی</a><a href="/shop">فروشگاه</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop/track.php">پیگیری سفارش</a></nav><nav class="st-nav" aria-label="حساب و سبد"><a href="/shop/account.php">حساب کاربری</a><a href="/shop/checkout.php" class="st-cart-link">سبد خرید</a></nav></div></div>';
+  $storeFooterHtml = function_exists('fi_store_footer_html')
+    ? fi_store_footer_html($siteRoot)
+    : '<footer class="st-footer"><div class="st-footer-in"><div class="st-footer-bottom"><p class="st-footer-copy">© ۱۴۰۵ ' . $siteBrandName . ' — تمامی حقوق محفوظ است.</p></div></div></footer>';
   $seoState = function_exists('fi_seo_read') ? fi_seo_read($siteRoot) : [];
   $baseUrl = rtrim((string)($seoState['base_url'] ?? ''), '/');
 
@@ -352,6 +369,19 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     $db = (string)($b['published_at'] ?? $b['created_at'] ?? '');
     return strcmp($db, $da);
   });
+  // Promote the newest explicitly featured post to the hero slot
+  $featuredIdx = null;
+  foreach ($published as $i => $pItem) {
+    if (!empty($pItem['is_featured'])) { $featuredIdx = $i; break; }
+  }
+  if ($featuredIdx !== null && $featuredIdx > 0) {
+    $feat = $published[$featuredIdx];
+    array_splice($published, $featuredIdx, 1);
+    array_unshift($published, $feat);
+  }
+  $faNum = static fn($v): string => strtr((string)$v, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
+  $blogCats = [];
+  $cardIndex = 0;
 
   foreach ($published as $post) {
     $rawSlug = (string)($post['slug'] ?? '');
@@ -371,12 +401,55 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     $seoNoindex = !empty($postSeo['noindex']);
     $canonicalHref = $seoCanon !== '' ? $seoCanon : (($baseUrl !== '' ? $baseUrl : '') . $encodedUrl);
     $canonicalTag = '<link rel="canonical" href="' . $e($canonicalHref) . '">';
-    $postDate = (string)($post['published_at'] ?? substr((string)($post['created_at'] ?? $post['updated_at'] ?? ''), 0, 10));
+    $postDate = fi_blog_format_jalali_date($post);
 
-    $cover = (string)($post['cover'] ?? '');
-    $imgSrc = $cover !== '' ? $cover : '/assets/placeholder.svg';
-    $img = '<img src="' . $e($imgSrc) . '" alt="' . $e($post['title'] ?? '') . '" loading="lazy">';
-    $cards .= '<a class="post" href="' . $e($encodedUrl) . '">' . $img . '<div class="post-content"><h2>' . $e($post['title'] ?? '') . '</h2><p>' . $e($post['excerpt'] ?? '') . '</p><div class="date">' . $e($postDate) . '</div></div></a>';
+    $cover = trim((string)($post['cover'] ?? ''));
+    $postCat = trim((string)($post['category'] ?? ''));
+    if ($postCat !== '' && !in_array($postCat, $blogCats, true)) {
+      $blogCats[] = $postCat;
+    }
+    $plainForWords = trim(strip_tags((string)($post['body'] ?? $post['content'] ?? $post['excerpt'] ?? '')));
+    $wordCount = $plainForWords !== '' ? count(preg_split('/\s+/u', $plainForWords, -1, PREG_SPLIT_NO_EMPTY)) : 0;
+    $readMin = max(1, (int)ceil($wordCount / 200));
+    $readLabel = $faNum($readMin) . ' دقیقه مطالعه';
+    $dateDisplay = $faNum($postDate);
+    $isHero = ($cardIndex === 0);
+    $cardIndex++;
+
+    if ($isHero) {
+      $heroImgSrc = $cover !== '' ? $cover : '/assets/placeholder.svg';
+      $heroImg = '<img class="post-thumb" src="' . $e($heroImgSrc) . '" alt="' . $e($post['title'] ?? '') . '" loading="eager">';
+      $badgeText = !empty($post['is_featured']) ? 'مقاله ویژه' : ($postCat !== '' ? $postCat : 'جدیدترین مقاله');
+      $metaParts = '<span class="bl-badge">' . $e($badgeText) . '</span>';
+      if ($dateDisplay !== '') $metaParts .= '<span>' . $e($dateDisplay) . '</span>';
+      $metaParts .= '<span>•</span><span>' . $e($readLabel) . '</span>';
+      $cards .= '<a class="post post-featured" data-cat="' . $e($postCat) . '" href="' . $e($encodedUrl) . '">'
+        . $heroImg
+        . '<div class="post-content">'
+        . '<div class="post-meta">' . $metaParts . '</div>'
+        . '<h2>' . $e($post['title'] ?? '') . '</h2>'
+        . '<p>' . $e($post['excerpt'] ?? '') . '</p>'
+        . '<span class="bl-cta">خواندن مقاله ←</span>'
+        . '</div></a>';
+    } else {
+      $thumbHtml = $cover !== ''
+        ? '<img class="post-thumb" src="' . $e($cover) . '" alt="' . $e($post['title'] ?? '') . '" loading="lazy">'
+        : '';
+      $metaHtml = '';
+      if ($dateDisplay !== '') $metaHtml .= '<span>' . $e($dateDisplay) . '</span>';
+      if ($postCat !== '') {
+        if ($metaHtml !== '') $metaHtml .= '<span>•</span>';
+        $metaHtml .= '<span>' . $e($postCat) . '</span>';
+      }
+      $cards .= '<a class="post" data-cat="' . $e($postCat) . '" href="' . $e($encodedUrl) . '">'
+        . $thumbHtml
+        . '<div class="post-content">'
+        . ($metaHtml !== '' ? '<div class="post-meta">' . $metaHtml . '</div>' : '')
+        . '<h2>' . $e($post['title'] ?? '') . '</h2>'
+        . '<p>' . $e($post['excerpt'] ?? '') . '</p>'
+        . '<div class="post-foot"><span class="post-more">مطالعه ‹</span></div>'
+        . '</div></a>';
+    }
     $generated[] = $slug . '/index.html';
 
     $rawBody = (string)($post['body'] ?? '');
@@ -393,23 +466,36 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     }
     $coverHtml = $cover !== '' ? '<img class="cover" src="' . $e($cover) . '" alt="' . $e($post['title'] ?? '') . '">' : '';
 
+    $authorName = trim((string)($post['author'] ?? '')) ?: 'مدیر سایت';
+    $authorRole = trim((string)($post['author_role'] ?? '')) ?: 'نویسنده';
+    $authorInitial = function_exists('mb_substr') ? mb_substr($authorName, 0, 1, 'UTF-8') : substr($authorName, 0, 1);
+    $postCatLabel = $postCat !== '' ? $postCat : $rawTitle;
+
     $html = fi_blog_render_slots($postTemplate, [
       'tokens' => [
         '{{POST_TITLE}}' => $e($post['title'] ?? ''),
         '{{BLOG_TITLE}}' => $title,
+        '{{POST_CATEGORY}}' => $e($postCatLabel),
+        '{{POST_READ_TIME}}' => $e($readLabel),
+        '{{POST_AUTHOR}}' => $e($authorName),
+        '{{POST_AUTHOR_INITIAL}}' => $e($authorInitial),
+        '{{POST_AUTHOR_ROLE}}' => $e($authorRole),
         '{{POST_EXCERPT}}' => $e($post['excerpt'] ?? ''),
-        '{{POST_DATE}}' => $e($postDate),
+        '{{POST_DATE}}' => $e($dateDisplay),
         '{{POST_COVER}}' => $coverHtml,
         '{{POST_BODY}}' => $body,
         '{{POST_CANONICAL}}' => $canonicalTag,
         '{{BRAND_CSS}}' => $brandCss,
         '{{SITE_NAME}}' => $siteBrandName,
         '{{POWERED_BY}}' => $poweredHtml,
+        '{{STORE_HEADER}}' => $storeHeaderHtml,
+        '{{STORE_FOOTER}}' => $storeFooterHtml,
       ],
       'text' => [
         'blog-title' => $rawTitle,
         'post-title' => (string)($post['title'] ?? ''),
         'post-excerpt' => (string)($post['excerpt'] ?? ''),
+        'post-category' => $postCat,
         'post-date' => $postDate,
       ],
       'html' => [
@@ -453,16 +539,26 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     $publishedCount++;
   }
 
+  $catsHtml = '';
+  if (!empty($blogCats)) {
+    $catsHtml = '<button type="button" class="bl-cat active" data-cat="" role="tab" aria-selected="true">همه مطالب</button>';
+    foreach ($blogCats as $cName) {
+      $catsHtml .= '<button type="button" class="bl-cat" data-cat="' . $e($cName) . '" role="tab" aria-selected="false">' . $e($cName) . '</button>';
+    }
+  }
   if ($cards === '') $cards = '<div class="empty">هنوز مقاله‌ای منتشر نشده است.</div>';
   $html = fi_blog_render_slots($indexTemplate, [
     'tokens' => [
       '{{BLOG_TITLE}}' => $title,
       '{{BLOG_DESCRIPTION}}' => $description,
       '{{BLOG_LABEL}}' => 'وبلاگ',
+      '{{BLOG_CATS}}' => $catsHtml,
       '{{POST_LIST}}' => $cards,
       '{{BRAND_CSS}}' => $brandCss,
       '{{SITE_NAME}}' => $siteBrandName,
       '{{POWERED_BY}}' => $poweredHtml,
+      '{{STORE_HEADER}}' => $storeHeaderHtml,
+      '{{STORE_FOOTER}}' => $storeFooterHtml,
     ],
     'text' => [
       'blog-title' => $rawTitle,
@@ -545,6 +641,14 @@ function fi_blog_rebuild_static(string $root = FASTILIE_ROOT, bool $persistData 
 /**
  * Render one post card DOMElement from a template element (shared by blog index & data-fi-blog="latest").
  */
+/** Format a blog post date as Jalali (YYYY/MM/DD) using fi_jalali_date(), falling back to raw date. */
+function fi_blog_format_jalali_date(array $post): string {
+  $rawDate = trim((string)($post['published_at'] ?? substr((string)($post['created_at'] ?? $post['updated_at'] ?? ''), 0, 10)));
+  if ($rawDate === '') return '';
+  $jalali = function_exists('fi_jalali_date') ? fi_jalali_date($rawDate, false) : '';
+  return $jalali !== '' ? $jalali : $rawDate;
+}
+
 function fi_blog_populate_card(DOMDocument $dom, DOMXPath $xp, DOMElement $cardTpl, array $post, string $root = FASTILIE_ROOT): ?DOMElement {
   $slug = fi_blog_normalize_slug((string)($post['slug'] ?? ''));
   if (!fi_blog_valid_slug($slug)) return null;
@@ -560,7 +664,12 @@ function fi_blog_populate_card(DOMDocument $dom, DOMXPath $xp, DOMElement $cardT
     $sn = (string)$sub->getAttribute('data-fi-slot');
     if ($sn === 'post-title') $sub->textContent = (string)($post['title'] ?? '');
     elseif ($sn === 'post-excerpt') $sub->textContent = (string)($post['excerpt'] ?? '');
-    elseif ($sn === 'post-date') $sub->textContent = (string)($post['published_at'] ?? substr((string)($post['created_at'] ?? ''), 0, 10));
+    elseif ($sn === 'post-category') {
+      $catVal = trim((string)($post['category'] ?? ''));
+      if ($catVal === '') $sub->parentNode?->removeChild($sub);
+      else $sub->textContent = $catVal;
+    }
+    elseif ($sn === 'post-date') $sub->textContent = fi_blog_format_jalali_date($post);
     elseif ($sn === 'post-link') $sub->setAttribute('href', $url);
     elseif ($sn === 'post-cover') {
       $cover = (string)($post['cover'] ?? '');

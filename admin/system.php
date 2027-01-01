@@ -46,7 +46,6 @@ require_once __DIR__ . '/views/settings-nav.php';
 fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['subtitle' => 'مدیریت نوع ذخیره‌سازی، مدیران، پشتیبان‌گیری کامل و گزارش‌های امنیتی']);
 ?>
 <div class="sys-wrap">
-    <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs($activeSysTab === 'rbac' ? 'rbac' : 'system'); ?>
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
 
     <?php if ($isOwner): ?>
@@ -57,7 +56,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     ?>
     <div class="sys-v2-top-grid<?= $isTopGridVis ? '' : ' fi-tab-hidden' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops">
           <?php include __DIR__ . '/views/db-status-card.php'; ?>
-      <section class="sys-v2-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="maintenance-section">
+      <section class="fi-card sys-v2-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="maintenance-section">
         <div class="sys-v2-card-hd">
           <div>
             <h2>حالت تعمیر و نگهداری</h2>
@@ -129,7 +128,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         return $target !== '' ? $target : 'ثبت خودکار رویداد سیستم';
       };
     ?>
-    <section class="sys-v2-card sys-v2-audit-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="audit-section">
+    <section class="fi-card sys-v2-card sys-v2-audit-card<?= ($activeSysTab !== 'db' && $activeSysTab !== 'ops') ? ' fi-tab-hidden' : '' ?>" data-fi-tab-group="system" data-fi-tab-panel="db ops" id="audit-section">
       <div class="sys-v2-card-hd sys-v2-audit-hd">
         <div>
           <h2>لاگ فعالیت‌های امنیتی و سیستم</h2>
@@ -212,7 +211,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         <span class="sec-v2-owner-chip"><?= fi_icon('lock', 14) ?><span>فقط قابل مشاهده توسط مالک کل</span></span>
       </div>
 
-      <div class="sec-v2-card">
+      <div class="fi-card sec-v2-card">
         <!-- Section 1: Owner Profile, Avatar & Login URL -->
         <section class="sec-v2-row" id="login-gate-section">
           <div class="sec-v2-aside">
@@ -423,7 +422,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     </div>
 
   <?php include __DIR__ . '/views/profile-card.php'; ?>
-  <section class="sys-card<?= $tabHidden('db') ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-section">
+  <section class="fi-card sys-card<?= $tabHidden('db') ?>" data-fi-tab-group="system" data-fi-tab-panel="db" id="db-section">
         <h1>نوع ذخیره‌سازی اطلاعات</h1>
         <p class="sys-muted">برای سایت‌های شرکتی و وبلاگ، حالت سبک (بدون نیاز به پایگاه داده) کافی است. برای فعال‌سازی فروشگاه، پایگاه داده داخلی (پیشنهادی، بدون نیاز به تنظیم هاست) یا پایگاه داده سرور را انتخاب کنید.</p>
         <?php $sysDrvLbl = ['json' => 'حالت سبک', 'sqlite' => 'پایگاه داده داخلی', 'mysql' => 'پایگاه داده سرور'][strtolower((string)$dbCfg['driver'])] ?? 'پایگاه داده'; ?>
@@ -475,7 +474,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
       </section>
 
       <!-- 2. Multi-Admin RBAC -->
-      <section class="sys-card<?= $tabHidden('rbac') ?>" data-fi-tab-group="system" data-fi-tab-panel="rbac" id="rbac-section">
+      <section class="fi-card sys-card<?= $tabHidden('rbac') ?>" data-fi-tab-group="system" data-fi-tab-panel="rbac" id="rbac-section">
         <h2>مدیران و سطوح دسترسی</h2>
         <p class="sys-muted">برای اعضای تیم خود حساب کاربری با سطح دسترسی مشخص تعریف کنید تا بدون دسترسی به تنظیمات هسته و دیتابیس، سفارش‌ها یا محتوا را مدیریت کنند.</p>
 
@@ -492,15 +491,30 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <input type="email" name="email" dir="ltr" placeholder="sara@example.com">
             </label>
             <label>نقش و سطح دسترسی
-              <select name="role">
+              <select name="role" id="rbacRoleSelect">
                 <option value="shop_manager">اپراتور فروشگاه و سفارش‌ها</option>
                 <option value="editor">نویسنده و ویرایشگر محتوا</option>
+                <option value="seo">متخصص سئو و بهینه‌سازی</option>
                 <option value="admin">مدیر سایت</option>
               </select>
               <?php if (function_exists('fi_module_enabled') && !fi_module_enabled('shop', FASTILIE_ROOT)): ?>
-                <small style="display:block;margin-top:4px;color:var(--fi-warn,#b45309);">توجه: ماژول فروشگاه در حال حاضر غیرفعال است؛ برای مشاهده بخش سفارش‌ها و محصولات توسط اپراتور فروشگاه، پروفایل سایت را روی «فروشگاهی» بگذارید یا ماژول فروشگاه را فعال کنید.</small>
+                <small class="fi-warn-hint">توجه: ماژول فروشگاه در حال حاضر غیرفعال است؛ برای مشاهده بخش سفارش‌ها و محصولات توسط اپراتور فروشگاه، پروفایل سایت را روی «فروشگاهی» بگذارید یا ماژول فروشگاه را فعال کنید.</small>
               <?php endif; ?>
             </label>
+          </div>
+          <div class="fi-perm-matrix-box">
+            <div class="fi-perm-matrix-hd">
+              <strong class="fi-perm-matrix-title">ماتریس دسترسی‌ها (بر اساس نقش انتخابی پر می‌شود و قابل ویرایش است)</strong>
+              <span class="fi-muted-xs">تیک هر بخش را که لازم است کم یا زیاد کنید</span>
+            </div>
+            <div id="rbacPermMatrix" class="fi-perm-matrix-grid">
+              <?php foreach (FASTILIE_PERM_LABELS as $pKey => $pLbl): ?>
+                <label class="fi-perm-matrix-item">
+                  <input type="checkbox" name="perms[]" value="<?= $e($pKey) ?>" class="rbac-perm-cb">
+                  <span><?= $e($pLbl) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
           </div>
           <label>رمز عبور قوی (حداقل ۸ کاراکتر، حروف بزرگ/کوچک، عدد و نماد)
             <input type="password" name="password" required autocomplete="new-password" placeholder="مثلاً Strong@1234">
@@ -524,7 +538,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
                   </div>
                 </div>
                 <div class="sys-actions">
-                  <button type="button" class="sys-btn sec edit-adm-btn" data-json="<?= $e(json_encode(['username'=>$adm['username'],'name'=>$adm['name']??'','role'=>$adm['role']??'editor','status'=>$adm['status']??'active'], JSON_UNESCAPED_UNICODE)) ?>">ویرایش</button>
+                  <button type="button" class="sys-btn sec edit-adm-btn" data-json="<?= $e(json_encode(['username'=>$adm['username'],'name'=>$adm['name']??'','role'=>$adm['role']??'editor','status'=>$adm['status']??'active','perms'=>fi_rbac_get_admin_perms((string)$adm['username'], (string)($adm['role']??'editor'), FASTILIE_ROOT)], JSON_UNESCAPED_UNICODE)) ?>">ویرایش</button>
                   <button type="button" class="sys-btn sec toggle-adm-btn"
                     data-username="<?= $e($adm['username']) ?>"
                     data-next="<?= ($adm['status'] ?? 'active') === 'active' ? 'disabled' : 'active' ?>">
@@ -544,9 +558,20 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
             <input type="hidden" name="username" value="">
             <div class="sys-grid">
               <label>نام نمایشی<input type="text" name="name"></label>
-              <label>نقش<select name="role"><option value="shop_manager">اپراتور فروشگاه</option><option value="editor">نویسنده محتوا</option><option value="admin">مدیر سایت</option></select></label>
+              <label>نقش<select name="role" id="editAdmRoleSelect"><option value="shop_manager">اپراتور فروشگاه</option><option value="editor">نویسنده محتوا</option><option value="seo">متخصص سئو و بهینه‌سازی</option><option value="admin">مدیر سایت</option></select></label>
               <label>وضعیت<select name="status"><option value="active">فعال</option><option value="disabled">غیرفعال</option></select></label>
               <label>رمز عبور جدید (اختیاری)<input type="password" name="password" autocomplete="new-password" placeholder="خالی = بدون تغییر"></label>
+            </div>
+            <div class="fi-perm-matrix-box">
+              <strong class="fi-perm-matrix-title">ویرایش ماتریس دسترسی‌ها</strong>
+              <div id="editRbacPermMatrix" class="fi-perm-matrix-grid">
+                <?php foreach (FASTILIE_PERM_LABELS as $pKey => $pLbl): ?>
+                  <label class="fi-perm-matrix-item">
+                    <input type="checkbox" name="perms[]" value="<?= $e($pKey) ?>" class="edit-rbac-perm-cb">
+                    <span><?= $e($pLbl) ?></span>
+                  </label>
+                <?php endforeach; ?>
+              </div>
             </div>
             <div class="sys-actions"><button type="submit" class="sys-btn">ذخیره تغییرات</button><button type="button" class="sys-btn sec" id="cancelEditAdmBtn">انصراف</button></div>
           </form>
@@ -670,16 +695,31 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         } catch (err) { showMsg(err.message, true); }
       });
 
+            const RBAC_PRESETS = <?= json_encode(FASTILIE_ROLES, JSON_UNESCAPED_UNICODE) ?>;
+      const roleSel = document.getElementById('rbacRoleSelect');
+      const syncRoleMatrix = () => {
+        if (!roleSel) return;
+        const list = Array.isArray(RBAC_PRESETS[roleSel.value]) ? RBAC_PRESETS[roleSel.value] : [];
+        document.querySelectorAll('#rbacPermMatrix .rbac-perm-cb').forEach((cb) => {
+          cb.checked = list.includes('*') || list.includes(cb.value);
+        });
+      };
+      if (roleSel) {
+        roleSel.addEventListener('change', syncRoleMatrix);
+        syncRoleMatrix();
+      }
       document.getElementById('createAdminForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         try {
+          const checkedPerms = Array.from(document.querySelectorAll('#rbacPermMatrix .rbac-perm-cb:checked')).map((el) => el.value);
           const j = await post({
             action: 'admin_create',
             username: fd.get('username') || '',
             name: fd.get('name') || '',
             email: fd.get('email') || '',
             role: fd.get('role') || 'editor',
+            perms: checkedPerms,
             password: fd.get('password') || '',
           });
           showMsg(j.message || 'مدیر ساخته شد.');

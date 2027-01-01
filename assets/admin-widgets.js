@@ -367,7 +367,7 @@
   /* 4. Global Drag & Drop File Dropzone (eliminates raw browser Choose File everywhere) */
   const enhanceFileInput = (inp) => {
     if (!inp || inp.dataset.fiDzInit === '1' || inp.hasAttribute('data-fi-raw-file')) return;
-    if (inp.hidden || inp.style.display === 'none' || inp.dataset.noDropzone === '1' || inp.closest('.fi-dropzone, #mdDropzone, .md-dropzone')) return;
+    if (inp.hidden || inp.style.display === 'none' || inp.dataset.noDropzone === '1' || inp.closest('.fi-dropzone, .fi-mod-dropzone, #mdDropzone, .md-dropzone')) return;
     inp.dataset.fiDzInit = '1';
     const dz = document.createElement('div');
     dz.className = 'fi-dropzone';

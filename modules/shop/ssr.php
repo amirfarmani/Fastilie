@@ -397,11 +397,14 @@ HTML;
 /** Compile static SEO pages for all published products. */
 function fi_shop_compile_all_products(string $root = FASTILIE_ROOT): int {
   if (!fi_db_is_sql($root)) return 0;
-  $prods = fi_shop_products_list(['limit' => 500], true, $root);
+  $prods = function_exists('fi_shop_products_list_all')
+    ? fi_shop_products_list_all(true, $root)
+    : fi_shop_products_list(['limit' => 100], true, $root);
   $n = 0;
   foreach ($prods as $p) {
     if (fi_shop_compile_product_page($p, $root)) $n++;
   }
+  fi_shop_bake_site_latest_slots($root);
   return $n;
 }
 
@@ -429,4 +432,177 @@ function fi_shop_recompile_related_siblings(array $prod, string $root = FASTILIE
     if (is_array($full) && fi_shop_compile_product_page($full, $root)) $n++;
   }
   return $n;
+}
+
+
+/** Format a Toman amount cleanly for Persian storefront cards. */
+function fi_shop_format_price_label(int $amount): string {
+  return number_format(max(0, $amount)) . ' تومان';
+}
+
+/**
+ * Populate one product card DOMElement from a template element (for data-fi-shop="latest" custom themes).
+ * Supported data-fi-slot attributes: product-title, product-excerpt, product-category, product-price,
+ * product-compare-price, product-stock, product-link, product-image.
+ */
+function fi_shop_populate_card(DOMDocument $dom, DOMXPath $xp, DOMElement $cardTpl, array $prod, string $root = FASTILIE_ROOT): ?DOMElement {
+  $slug = trim((string)($prod['slug'] ?? ''));
+  if ($slug === '') return null;
+  $url = fi_shop_product_url($slug, $root);
+  $card = $cardTpl->cloneNode(true);
+  if (!$card instanceof DOMElement) return null;
+  $card->removeAttribute('data-fi-template');
+  if (strtolower($card->tagName) === 'a') $card->setAttribute('href', $url);
+
+  $price = (int)($prod['price'] ?? 0);
+  $effPrice = (int)($prod['effective_price'] ?? $price);
+  $onSale = $effPrice > 0 && $price > $effPrice;
+  $isDigital = (($prod['type'] ?? 'simple') === 'digital');
+  $inStock = $isDigital || !empty($prod['in_stock']) || (int)($prod['stock'] ?? 0) > 0;
+  $stockLabel = $isDigital ? 'دانلود فوری' : ($inStock ? 'موجود' : 'ناموجود');
+  $catLabel = trim((string)($prod['category_name'] ?? ''));
+  $imgSrc = trim((string)($prod['image'] ?? ''));
+
+  foreach ($xp->query('.//*[@data-fi-slot]', $card) ?: [] as $sub) {
+    if (!$sub instanceof DOMElement) continue;
+    $sn = (string)$sub->getAttribute('data-fi-slot');
+    if ($sn === 'product-title') $sub->textContent = (string)($prod['title'] ?? '');
+    elseif ($sn === 'product-excerpt') $sub->textContent = (string)($prod['excerpt'] ?? '');
+    elseif ($sn === 'product-category') {
+      if ($catLabel === '') $sub->parentNode?->removeChild($sub);
+      else $sub->textContent = $catLabel;
+    }
+    elseif ($sn === 'product-price') $sub->textContent = fi_shop_format_price_label($effPrice);
+    elseif ($sn === 'product-compare-price') {
+      if (!$onSale) $sub->parentNode?->removeChild($sub);
+      else $sub->textContent = fi_shop_format_price_label($price);
+    }
+    elseif ($sn === 'product-stock') $sub->textContent = $stockLabel;
+    elseif ($sn === 'product-link') $sub->setAttribute('href', $url);
+    elseif ($sn === 'product-image') {
+      if ($imgSrc === '') {
+        if (strtolower($sub->tagName) === 'img') $sub->setAttribute('src', '/assets/placeholder.svg');
+      } elseif (strtolower($sub->tagName) === 'img') {
+        $sub->setAttribute('src', $imgSrc);
+        $sub->setAttribute('alt', (string)($prod['title'] ?? ''));
+      } else {
+        while ($sub->firstChild) $sub->removeChild($sub->firstChild);
+        $img = $dom->createElement('img');
+        $img->setAttribute('src', $imgSrc);
+        $img->setAttribute('alt', (string)($prod['title'] ?? ''));
+        $sub->appendChild($img);
+      }
+    }
+  }
+  return $card;
+}
+
+/**
+ * Surgically bake <... data-fi-shop="latest" data-fi-limit="4" data-fi-category="optional-slug"> slots
+ * inside site HTML pages (e.g. index.html). Preserves an inert <template data-fi-template="product-card" hidden>
+ * inside the slot so repeated rebuilds stay 100% idempotent.
+ */
+function fi_shop_bake_latest_html(string $html, array $publishedProducts, string $root = FASTILIE_ROOT): ?string {
+  if (!str_contains($html, 'data-fi-shop') || !class_exists(DOMDocument::class)) return null;
+  $prev = libxml_use_internal_errors(true);
+  $dom = new DOMDocument('1.0', 'UTF-8');
+  $wrapped = '<!doctype html><html><head><meta charset="utf-8"></head><body>' . $html . '</body></html>';
+  $loaded = $dom->loadHTML('<?xml encoding="utf-8" ?>' . $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+  libxml_clear_errors();
+  libxml_use_internal_errors($prev);
+  if (!$loaded) return null;
+
+  $xp = new DOMXPath($dom);
+  $slots = $xp->query('//*[@data-fi-shop="latest"]');
+  if (!$slots || $slots->length === 0) return null;
+
+  $outHtml = $html;
+  $changed = false;
+
+  foreach ($slots as $slotEl) {
+    if (!$slotEl instanceof DOMElement) continue;
+    $limit = max(1, min(24, (int)($slotEl->getAttribute('data-fi-limit') ?: 4)));
+    $catFilter = strtolower(trim((string)$slotEl->getAttribute('data-fi-category')));
+
+    $tplNodes = $xp->query('.//template[@data-fi-template="product-card"]', $slotEl);
+    $cardTpl = null;
+    if ($tplNodes && $tplNodes->length > 0 && $tplNodes->item(0) instanceof DOMElement) {
+      $tplEl = $tplNodes->item(0);
+      foreach ($tplEl->childNodes as $cn) {
+        if ($cn instanceof DOMElement) { $cardTpl = $cn->cloneNode(true); break; }
+      }
+    }
+    if (!$cardTpl instanceof DOMElement) {
+      $directTpl = $xp->query('.//*[@data-fi-template="product-card"]', $slotEl);
+      if ($directTpl && $directTpl->length > 0 && $directTpl->item(0) instanceof DOMElement) {
+        $cardTpl = $directTpl->item(0)->cloneNode(true);
+      }
+    }
+    if (!$cardTpl instanceof DOMElement) continue;
+
+    $filtered = $publishedProducts;
+    if ($catFilter !== '') {
+      $filtered = array_values(array_filter($publishedProducts, static fn($p): bool =>
+        strtolower(trim((string)($p['category_slug'] ?? ''))) === $catFilter
+        || strtolower(trim((string)($p['category_name'] ?? ''))) === $catFilter
+      ));
+    }
+    $slice = array_slice($filtered, 0, $limit);
+
+    $tplFrag = $dom->createElement('template');
+    $tplFrag->setAttribute('data-fi-template', 'product-card');
+    $tplFrag->setAttribute('hidden', '');
+    $tplFrag->appendChild($cardTpl->cloneNode(true));
+
+    $renderedInner = $dom->saveHTML($tplFrag);
+    foreach ($slice as $prod) {
+      $card = fi_shop_populate_card($dom, $xp, $cardTpl, $prod, $root);
+      if ($card instanceof DOMElement) {
+        $renderedInner .= "\n" . $dom->saveHTML($card);
+      }
+    }
+
+    // Surgical regex replacement of inner HTML of this data-fi-shop="latest" element
+    $tag = preg_quote($slotEl->tagName, '#');
+    $pattern = '#(<' . $tag . '\b[^>]*\bdata-fi-shop\s*=\s*["\']latest["\'][^>]*>).*?(</' . $tag . '>)#is';
+    $replaced = preg_replace_callback($pattern, static fn($m): string => $m[1] . "\n" . $renderedInner . "\n" . $m[2], $outHtml, 1);
+    if (is_string($replaced) && $replaced !== $outHtml) {
+      $outHtml = $replaced;
+      $changed = true;
+    }
+  }
+
+  return $changed ? $outHtml : null;
+}
+
+/** Re-bake all root *.html files containing data-fi-shop="latest" with current published products. */
+function fi_shop_bake_site_latest_slots(string $root = FASTILIE_ROOT): int {
+  if (!fi_db_is_sql($root) || !function_exists('fi_shop_products_list') || !class_exists(DOMDocument::class)) return 0;
+  $htmlFiles = glob(rtrim($root, '/') . '/*.html') ?: [];
+  if (empty($htmlFiles)) return 0;
+  $targets = [];
+  foreach ($htmlFiles as $hf) {
+    $bn = basename($hf);
+    if ($bn === 'blog.html' || $bn === 'post.html') continue;
+    $raw = (string)@file_get_contents($hf);
+    if ($raw !== '' && str_contains($raw, 'data-fi-shop')) {
+      $targets[$hf] = $raw;
+    }
+  }
+  if (empty($targets)) return 0;
+  $prods = fi_shop_products_list(['limit' => 24, 'sort' => 'newest'], true, $root);
+  $baked = 0;
+  foreach ($targets as $hf => $raw) {
+    $next = fi_shop_bake_latest_html($raw, $prods, $root);
+    if ($next !== null && $next !== $raw) {
+      $tmp = $hf . '.' . bin2hex(random_bytes(4)) . '.tmp';
+      if (@file_put_contents($tmp, $next, LOCK_EX) !== false && @rename($tmp, $hf)) {
+        @chmod($hf, 0644);
+        $baked++;
+      } else {
+        @unlink($tmp);
+      }
+    }
+  }
+  return $baked;
 }

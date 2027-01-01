@@ -73,7 +73,127 @@ function fi_wpm_register_media_record(array $item, string $root = FASTILIE_ROOT)
   }
 }
 
+function fi_wpm_is_svg_media(array $item): bool {
+  $mime = strtolower(trim((string)($item['mime_type'] ?? ($item['mime'] ?? ''))));
+  if ($mime === 'image/svg+xml' || $mime === 'image/svg') {
+    return true;
+  }
+  foreach ([(string)($item['relative_path'] ?? ''), (string)($item['source_url'] ?? '')] as $rawPath) {
+    if ($rawPath === '') continue;
+    $path = (string)(parse_url($rawPath, PHP_URL_PATH) ?: $rawPath);
+    if (strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'svg') {
+      return true;
+    }
+  }
+  return false;
+}
+
+function fi_wpm_norm_media_path(string $raw): string {
+  $raw = trim(str_replace('\\', '/', $raw));
+  if ($raw === '') return '';
+  $path = (string)(parse_url($raw, PHP_URL_PATH) ?: $raw);
+  $path = strtolower(ltrim(rawurldecode($path), '/'));
+  // Strip WP thumbnail dimension suffix (e.g. -300x200.jpg -> .jpg)
+  $path = (string)preg_replace('/-\d+x\d+(?=\.[a-z0-9]{2,5}$)/i', '', $path);
+  return $path;
+}
+
+function fi_wpm_collect_referenced_media(array $job, array $orderedEntities, array $prodFilterOpts = []): array {
+  $ids = [];
+  $paths = [];
+  $basenames = [];
+  $extractDir = (string)($job['extract_dir'] ?? '');
+  if ($extractDir === '' || !is_dir($extractDir)) {
+    return ['ids' => [], 'paths' => [], 'basenames' => []];
+  }
+  $addId = static function ($v) use (&$ids): void {
+    $s = trim((string)$v);
+    if ($s !== '' && $s !== '0') $ids[$s] = true;
+  };
+  $addUrl = static function ($u) use (&$paths, &$basenames): void {
+    $n = fi_wpm_norm_media_path((string)$u);
+    if ($n === '') return;
+    $paths[$n] = true;
+    $bn = basename($n);
+    if ($bn !== '' && str_contains($bn, '.')) $basenames[$bn] = true;
+  };
+  $scanHtml = static function (string $html) use ($addId, $addUrl): void {
+    if ($html === '') return;
+    if (preg_match_all('/\bwp-image-(\d+)\b/i', $html, $m)) {
+      foreach ($m[1] as $id) $addId($id);
+    }
+    if (preg_match_all('/(?:src|data-src|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
+      foreach ($m[1] as $u) $addUrl($u);
+    }
+    if (preg_match_all('#https?://[^\s\"\'<>\\\\]+\.(?:jpe?g|png|webp|gif|svg)#i', $html, $m)) {
+      foreach ($m[0] as $u) $addUrl($u);
+    }
+  };
+
+  if (in_array('site_identity', $orderedEntities, true) && !empty($job['manifest']['site_profile']) && is_array($job['manifest']['site_profile'])) {
+    $sp = $job['manifest']['site_profile'];
+    foreach (['logo_id', 'favicon_id', 'site_icon_id'] as $k) { if (!empty($sp[$k])) $addId($sp[$k]); }
+    foreach (['logo_url', 'favicon_url', 'site_icon_url'] as $k) { if (!empty($sp[$k])) $addUrl($sp[$k]); }
+  }
+
+  $scanEntities = array_values(array_intersect($orderedEntities, ['posts', 'pages', 'products', 'product_categories', 'product_brands']));
+  foreach ($scanEntities as $ent) {
+    $items = fi_wpm_load_zip_entity($extractDir, $ent);
+    foreach ($items as $it) {
+      if (!is_array($it)) continue;
+      if ($ent === 'products' && function_exists('fi_wpm_product_matches_filters') && !fi_wpm_product_matches_filters($it, $prodFilterOpts)) {
+        continue;
+      }
+      foreach (['featured_media_id', 'image_id', 'thumbnail_id'] as $k) {
+        if (!empty($it[$k])) $addId($it[$k]);
+      }
+      if (!empty($it['gallery_media_ids']) && is_array($it['gallery_media_ids'])) {
+        foreach ($it['gallery_media_ids'] as $gid) $addId($gid);
+      }
+      if (!empty($it['variations']) && is_array($it['variations'])) {
+        foreach ($it['variations'] as $var) {
+          if (is_array($var) && !empty($var['image_id'])) $addId($var['image_id']);
+        }
+      }
+      foreach (['content', 'body', 'description', 'short_description', 'excerpt'] as $hk) {
+        if (!empty($it[$hk]) && is_string($it[$hk])) $scanHtml($it[$hk]);
+      }
+      if (!empty($it['elementor_data'])) {
+        $scanHtml(is_string($it['elementor_data']) ? $it['elementor_data'] : (string)json_encode($it['elementor_data'], JSON_UNESCAPED_SLASHES));
+      }
+    }
+  }
+  return ['ids' => $ids, 'paths' => $paths, 'basenames' => $basenames];
+}
+
+function fi_wpm_media_matches_scope(array $item, array $job): bool {
+  $scope = (string)($job['options']['media_scope'] ?? 'all');
+  if ($scope !== 'used') {
+    return true;
+  }
+  $filter = is_array($job['media_filter'] ?? null) ? $job['media_filter'] : null;
+  if ($filter === null) {
+    // REST jobs do not have full content pre-downloaded; allow if no pre-index exists.
+    return true;
+  }
+  $wpId = trim((string)($item['id'] ?? ''));
+  if ($wpId !== '' && !empty($filter['ids'][$wpId])) {
+    return true;
+  }
+  foreach ([(string)($item['source_url'] ?? ''), (string)($item['relative_path'] ?? '')] as $u) {
+    $n = fi_wpm_norm_media_path($u);
+    if ($n === '') continue;
+    if (!empty($filter['paths'][$n])) return true;
+    $bn = basename($n);
+    if ($bn !== '' && !empty($filter['basenames'][$bn])) return true;
+  }
+  return false;
+}
+
 function fi_wpm_is_non_image_media(array $item): ?string {
+  if (fi_wpm_is_svg_media($item)) {
+    return null;
+  }
   $mime = strtolower(trim((string)($item['mime_type'] ?? ($item['mime'] ?? ''))));
   if ($mime !== '' && !str_starts_with($mime, 'image/')) {
     return $mime;
@@ -114,6 +234,16 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
       $job['url_map'][$sourceUrl] = $oldNew;
     }
     return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id'], 'url' => $oldNew];
+  }
+
+  $includeSvg = array_key_exists('include_svg', (array)($job['options'] ?? []))
+    ? (bool)$job['options']['include_svg']
+    : true;
+  if (!$includeSvg && fi_wpm_is_svg_media($item)) {
+    return ['status' => 'skipped', 'reason' => 'svg_disabled'];
+  }
+  if (!fi_wpm_media_matches_scope($item, $job)) {
+    return ['status' => 'skipped', 'reason' => 'unused_media'];
   }
 
   $nonImg = fi_wpm_is_non_image_media($item);

@@ -61,7 +61,10 @@ fi_admin_shell_start($pageHeading, 'blog', [
 ]);
 ?>
 <div class="fi-page-wrap">
-  <?php require_once dirname(__DIR__, 2) . '/admin/views/content-tabs.php'; fi_render_content_tabs($initialTab === 'settings' ? 'taxonomy' : 'posts'); ?>
+  <nav class="fi-tabs" role="tablist" aria-label="بخش‌های وبلاگ">
+    <a class="fi-tab<?= $initialTab !== 'settings' ? ' active' : '' ?>" href="/modules/blog/admin.php">مقاله‌ها و نوشته‌ها</a>
+    <a class="fi-tab<?= $initialTab === 'settings' ? ' active' : '' ?>" href="/modules/blog/admin.php?tab=settings">دسته‌بندی‌ها و برچسب‌ها</a>
+  </nav>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <!-- TAB 1: Articles Table -->
@@ -207,13 +210,17 @@ fi_admin_shell_start($pageHeading, 'blog', [
             <input name="cover" id="postCoverInput" type="text" class="fi-input fi-dir-ltr" dir="ltr" data-fi-media-picker value="<?= $e($editing['cover'] ?? '') ?>" placeholder="/uploads/media/...">
           </label>
           <div id="postCoverPreview" class="fi-cover-preview<?= empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>">
-            <img src="<?= $e($editing['cover'] ?? '') ?>" alt="">
+            <img src="<?= $e($editing['cover'] ?? '') ?>" alt="" data-fi-media-picker="#postCoverInput" title="کلیک برای تغییر تصویر">
+            <div class="fi-cover-preview-actions">
+              <button type="button" class="fi-pm-link-btn" data-fi-media-picker="#postCoverInput">تغییر تصویر</button>
+              <button type="button" class="fi-pm-link-btn fi-pm-link-btn--danger" id="postCoverClearBtn">حذف تصویر</button>
+            </div>
           </div>
-          <div id="postCoverEmptyHint" class="fi-cover-empty-hint<?= !empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>">
+          <button type="button" id="postCoverEmptyHint" class="fi-cover-empty-hint<?= !empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>" data-fi-media-picker="#postCoverInput" aria-label="بارگذاری یا انتخاب تصویر شاخص مقاله">
             <?= fi_icon('image', 18) ?>
             <strong>بارگذاری تصویر مقاله</strong>
             <span>پیشنهاد: ۱۲۰۰×۶۳۰ پیکسل</span>
-          </div>
+          </button>
 
           <div class="fi-field fi-m-0">
             <span>دسته‌بندی</span>
@@ -569,14 +576,23 @@ fi_admin_shell_start($pageHeading, 'blog', [
   });
   bodyEl?.addEventListener('input', () => { if (pvBox && !pvBox.hidden) renderPostPreview(); });
 
-  // Cover preview
-  document.getElementById('postCoverInput')?.addEventListener('change', (e) => {
+  // Cover preview & clear
+  const syncBlogCover = () => {
+    const inp = document.getElementById('postCoverInput');
     const wrap = document.getElementById('postCoverPreview');
-    const v = e.target.value.trim();
-    if (!wrap) return;
+    const empty = document.getElementById('postCoverEmptyHint');
+    if (!inp || !wrap) return;
+    const v = inp.value.trim();
     wrap.classList.toggle('fi-tab-hidden', !v);
-    document.getElementById('postCoverEmptyHint')?.classList.toggle('fi-tab-hidden', !!v);
-    if (v) wrap.querySelector('img').src = v;
+    empty?.classList.toggle('fi-tab-hidden', !!v);
+    const img = wrap.querySelector('img');
+    if (img) img.src = v || '';
+  };
+  document.getElementById('postCoverInput')?.addEventListener('change', syncBlogCover);
+  document.getElementById('postCoverInput')?.addEventListener('input', syncBlogCover);
+  document.getElementById('postCoverClearBtn')?.addEventListener('click', () => {
+    const inp = document.getElementById('postCoverInput');
+    if (inp) { inp.value = ''; syncBlogCover(); }
   });
 
   const errMap = {

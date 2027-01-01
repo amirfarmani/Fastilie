@@ -64,6 +64,9 @@
   const enableMediaBtn = document.getElementById('wpmEnableMediaBtn');
   const productFilters = document.getElementById('wpmProductFilters');
   const pubProductsOnly = document.getElementById('wpmPubProductsOnly');
+  const mediaFilters = document.getElementById('wpmMediaFilters');
+  const mediaUsedOnly = document.getElementById('wpmMediaUsedOnly');
+  const includeSvgCb = document.getElementById('wpmIncludeSvg');
   const catFilterWrap = document.getElementById('wpmCatFilterWrap');
   const catChecks = document.getElementById('wpmCatChecks');
   const runStateBadge = document.getElementById('wpmRunStateBadge');
@@ -201,6 +204,9 @@
     }
     if (productFilters) {
       productFilters.hidden = !hasProd;
+    }
+    if (mediaFilters) {
+      mediaFilters.hidden = !hasMedia;
     }
   }
   function applyPreset(presetKey) {
@@ -343,6 +349,8 @@
         convert_currency: !!(convCb && !convCb.closest('[hidden]') && convCb.checked),
         published_products_only: !!(pubProductsOnly && productFilters && !productFilters.hidden && pubProductsOnly.checked),
         product_category_ids: selectedCats,
+        media_scope: (mediaUsedOnly && mediaFilters && !mediaFilters.hidden && mediaUsedOnly.checked) ? 'used' : 'all',
+        include_svg: !(includeSvgCb && mediaFilters && !mediaFilters.hidden && !includeSvgCb.checked),
       });
       dryHighlights.innerHTML = '';
       if (data.currency_info && data.currency_info.mismatch) {
@@ -621,4 +629,111 @@
   }
   loadSavedElementorPages();
   if (window.FastilieWpmV2) { window.FastilieWpmV2.initDeltaSync({ apiUrl, postJson, showAlert, onDeltaReady }); }
+
+  // Saved connection clear + Persistent Migration History & Logs
+  const clearConnBtn = document.getElementById('wpmClearConnBtn');
+  if (clearConnBtn) {
+    clearConnBtn.addEventListener('click', async () => {
+      try {
+        await postJson({ action: 'clear_connection' });
+        if (restUrlInput) restUrlInput.value = '';
+        if (restTokenInput) restTokenInput.value = '';
+        clearConnBtn.hidden = true;
+        showAlert('اطلاعات اتصال ذخیره‌شده پاک شد.', 'success');
+      } catch (err) {
+        showAlert(err.message);
+      }
+    });
+  }
+
+  const histCard = document.getElementById('wpmHistoryCard');
+  const histBody = document.getElementById('wpmHistoryBody');
+  const histDetail = document.getElementById('wpmHistoryDetail');
+  const histDetailTitle = document.getElementById('wpmHistoryDetailTitle');
+  const histErrors = document.getElementById('wpmHistoryErrors');
+  const histLogs = document.getElementById('wpmHistoryLogs');
+  const histClose = document.getElementById('wpmHistoryDetailClose');
+  const histRefresh = document.getElementById('wpmRefreshHistoryBtn');
+  const STATUS_FA = { completed: 'تکمیل‌شده', running: 'در حال اجرا', dry_run_ok: 'پیش‌نمایش', error: 'خطا', init: 'شروع‌شده' };
+
+  async function openHistoryDetail(jobId) {
+    if (!histDetail || !jobId) return;
+    try {
+      const res = await fetch(`${apiUrl}?action=get_job&job_id=${encodeURIComponent(jobId)}`);
+      const data = await res.json();
+      if (!data.ok || !data.job) throw new Error(data.message || 'خطا در خواندن گزارش');
+      const j = data.job;
+      histDetailTitle.textContent = `گزارش مهاجرت ${j.site_url || j.source_type} (${STATUS_FA[j.status] || j.status})`;
+      histErrors.innerHTML = '';
+      if (j.failed && j.failed.length) {
+        const ul = document.createElement('ul');
+        ul.style.cssText = 'margin:0;padding-right:18px;color:#b91c1c;font-size:13px;line-height:1.8';
+        j.failed.slice(0, 40).forEach((f) => {
+          const li = document.createElement('li');
+          li.textContent = `[${f.entity}${f.id ? ' #' + f.id : ''}] ${f.error}`;
+          ul.appendChild(li);
+        });
+        histErrors.appendChild(ul);
+      } else {
+        const okP = document.createElement('p');
+        okP.className = 'wpm-muted';
+        okP.style.margin = '0';
+        okP.textContent = 'هیچ خطای ثبت‌شده‌ای در این مهاجرت وجود ندارد.';
+        histErrors.appendChild(okP);
+      }
+      const statLines = Object.entries(j.stats || {}).map(([k, v]) =>
+        `• ${k}: ایجاد ${fmtNum(v.created || 0)} | بروز ${fmtNum(v.updated || 0)} | رد ${fmtNum(v.skipped || 0)} | خطا ${fmtNum(v.failed || 0)}`
+      );
+      const logLines = (j.logs || []).length ? j.logs : ['(لاگی ثبت نشده است)'];
+      histLogs.textContent = (statLines.length ? '--- آمار بخش‌ها ---\n' + statLines.join('\n') + '\n\n--- لاگ اجرا ---\n' : '') + logLines.join('\n');
+      histDetail.hidden = false;
+    } catch (err) {
+      showAlert(err.message);
+    }
+  }
+
+  async function loadHistory() {
+    if (!histCard || !histBody) return;
+    try {
+      const res = await fetch(`${apiUrl}?action=list_jobs`);
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.jobs) || !data.jobs.length) {
+        histCard.hidden = true;
+        return;
+      }
+      histBody.innerHTML = '';
+      data.jobs.forEach((j) => {
+        const tr = document.createElement('tr');
+        const tdDate = document.createElement('td');
+        tdDate.textContent = (j.updated_at || j.created_at || '').replace('T', ' ').slice(0, 16);
+        tdDate.dir = 'ltr';
+        const tdSrc = document.createElement('td');
+        tdSrc.textContent = j.site_url || (j.source_type === 'zip' ? 'فایل ZIP' : 'REST');
+        const tdSt = document.createElement('td');
+        tdSt.textContent = STATUS_FA[j.status] || j.status;
+        const tdStat = document.createElement('td');
+        const t = j.totals || {};
+        tdStat.textContent = `${fmtNum(t.created || 0)} / ${fmtNum(t.updated || 0)} / ${fmtNum(t.skipped || 0)} / ${fmtNum(t.failed || 0)}`;
+        const tdAct = document.createElement('td');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fi-btn fi-btn--secondary fi-btn--sm';
+        btn.textContent = 'مشاهده لاگ';
+        btn.addEventListener('click', () => openHistoryDetail(j.job_id));
+        const dl = document.createElement('a');
+        dl.className = 'fi-btn fi-btn--ghost fi-btn--sm';
+        dl.href = `${apiUrl}?action=report&download=1&job_id=${encodeURIComponent(j.job_id)}`;
+        dl.textContent = 'دانلود JSON';
+        tdAct.append(btn, ' ', dl);
+        tr.append(tdDate, tdSrc, tdSt, tdStat, tdAct);
+        histBody.appendChild(tr);
+      });
+      histCard.hidden = false;
+    } catch (_) {}
+  }
+
+  if (histClose && histDetail) histClose.addEventListener('click', () => { histDetail.hidden = true; });
+  if (histRefresh) histRefresh.addEventListener('click', loadHistory);
+  loadHistory();
+
 })();

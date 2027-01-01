@@ -11,46 +11,91 @@
 </style>
 <link rel="stylesheet" href="/assets/storefront.css">
 <style>
-.bl-wrap{max-width:1180px;margin:0 auto;padding:24px 20px 64px;flex:1 0 auto;width:100%}
+.bl-wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px;flex:1 0 auto;width:100%}
 .bl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .bl-title{font-size:clamp(22px,3vw,30px);line-height:1.35;margin:4px 0 0;font-weight:800;letter-spacing:-.3px;color:var(--st-text)}
+.bl-cats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bl-cat{appearance:none;border:1px solid var(--st-bd);background:var(--st-card);color:var(--st-text);border-radius:999px;padding:7px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;line-height:1.4;transition:background .15s,color .15s,border-color .15s}
+.bl-cat:hover{border-color:var(--st-bd-strong);background:var(--st-alt)}
+.bl-cat.active{background:var(--st-pri);color:#fff;border-color:var(--st-pri)}
 .bl-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 @media(max-width:920px){.bl-posts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.bl-posts{grid-template-columns:1fr}}
-.post{display:flex;flex-direction:column;background:var(--st-card);border:1px solid var(--st-bd);border-radius:var(--st-rad);overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--st-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+.post{display:flex;flex-direction:column;background:var(--st-card);border:1px solid var(--st-bd);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none;box-shadow:var(--st-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
 .post:hover{transform:translateY(-2px);box-shadow:var(--st-shadow-h);border-color:var(--st-bd-strong)}
-.post img{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--st-alt);display:block}
-.post-content{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}
-.post h2{font-size:17px;line-height:1.5;margin:0;font-weight:800;color:var(--st-text)}
+.post.is-hidden{display:none!important}
+.post .post-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--st-alt);display:block}
+.post-content{padding:22px 24px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.post-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--st-muted);font-weight:500}
+.bl-badge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--st-alt);border:1px solid var(--st-bd);font-size:11.5px;font-weight:700;color:var(--st-text)}
+.post h2{font-size:16.5px;line-height:1.55;margin:0;font-weight:800;color:var(--st-text)}
 .post p{font-size:13.5px;color:var(--st-muted);margin:0;line-height:1.85;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.date{font-size:12px;color:var(--st-muted);margin-top:auto;padding-top:10px;border-top:1px solid var(--st-bd);display:flex;align-items:center;justify-content:space-between}
-@media(min-width:921px){
-  .bl-posts .post:first-child{grid-column:1/-1;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;padding:20px;gap:28px}
-  .bl-posts .post:first-child img{border-radius:14px;height:100%;max-height:320px}
-  .bl-posts .post:first-child .post-content{padding:8px 4px}
-  .bl-posts .post:first-child h2{font-size:24px;line-height:1.45}
+.post-foot{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:flex-end}
+.post-more{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:var(--st-text)}
+.bl-cta{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;background:var(--st-pri);color:#fff;font-size:13.5px;font-weight:700;margin-top:6px;transition:background .15s}
+.post-featured:hover .bl-cta{background:var(--st-pri-h)}
+.bl-posts .post-featured{grid-column:1/-1;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;padding:24px;gap:32px}
+.bl-posts .post-featured .post-thumb{border-radius:14px;height:100%;max-height:340px}
+.bl-posts .post-featured .post-content{padding:6px 4px;gap:14px;align-items:flex-start}
+.bl-posts .post-featured h2{font-size:clamp(20px,2.4vw,26px);line-height:1.45}
+.bl-posts .post-featured p{font-size:14px;line-height:1.9}
+@media(max-width:820px){
+  .bl-posts .post-featured{grid-template-columns:1fr;padding:18px;gap:18px}
+  .bl-posts .post-featured .post-thumb{max-height:240px}
 }
-.empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:var(--st-card);border:1px solid var(--st-bd);border-radius:var(--st-rad);color:var(--st-muted);font-size:14px}
+.empty{grid-column:1/-1;padding:48px 20px;text-align:center;background:var(--st-card);border:1px solid var(--st-bd);border-radius:20px;color:var(--st-muted);font-size:14px}
 </style>
 </head>
 <body>
 <header data-fi-partial="header"></header>
-<div class="st-bar"><div class="st-bar-in">
-  <a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a>
-  <nav class="st-site-nav" aria-label="منوی اصلی"><a href="/">صفحه اصلی</a><a href="/shop">فروشگاه</a><a href="/blog/" class="active">وبلاگ</a><a href="/shop/track.php">پیگیری سفارش</a></nav>
-  <nav class="st-nav" aria-label="حساب و سبد"><a href="/shop/account.php">حساب کاربری</a><a href="/shop/checkout.php" class="st-cart-link">سبد خرید</a></nav>
-</div></div>
+{{STORE_HEADER}}
 <main class="bl-wrap">
   <div class="bl-head">
     <div>
       <nav class="st-bc" aria-label="مسیر صفحه"><a href="/">خانه</a><span>/</span><span>وبلاگ</span></nav>
       <h1 class="bl-title">{{BLOG_TITLE}}</h1>
     </div>
+    <div class="bl-cats" role="tablist" aria-label="دسته‌بندی مقالات">{{BLOG_CATS}}</div>
   </div>
-  <section class="bl-posts">{{POST_LIST}}</section>
+  <section class="bl-posts" id="fiBlogPosts">{{POST_LIST}}</section>
 </main>
-<footer class="st-footer"><div class="st-footer-in"><div class="st-footer-grid"><div class="st-footer-brand"><a class="st-brand" href="/"><img src="/assets/logo.svg" alt="" class="st-brand-logo"><span>{{SITE_NAME}}</span></a><p class="st-footer-desc">{{BLOG_DESCRIPTION}}</p><div class="st-footer-meta"><span class="st-footer-meta-item"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span dir="ltr">۰۲۱-۸۸۴۴۱۲۰۰</span></span><span class="st-footer-meta-item"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>شنبه تا پنج‌شنبه ۹ تا ۱۸</span></span></div></div><div class="st-footer-col"><h3>دسترسی سریع</h3><nav class="st-footer-links"><a href="/">صفحه اصلی</a><a href="/shop">فروشگاه</a><a href="/blog/">وبلاگ و راهنما</a></nav></div><div class="st-footer-col"><h3>خدمات مشتریان</h3><nav class="st-footer-links"><a href="/track">پیگیری سفارش</a><a href="/account">حساب کاربری</a><a href="/checkout">سبد خرید و تسویه‌حساب</a></nav></div><div class="st-footer-col st-footer-trust-col"><h3>نمادهای اعتماد</h3><div class="st-trust-badges"><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><span>اینماد</span></div><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="2.2"/><path d="M14.2 11v.8a1.4 1.4 0 0 0 2.8 0V11a5 5 0 1 0-2 4"/></svg></span><span>ساماندهی</span></div><div class="st-trust-card"><span class="st-trust-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg></span><span>شاپرک</span></div></div></div></div><div class="st-footer-bottom"><p class="st-footer-copy">© ۱۴۰۵ {{SITE_NAME}} — تمامی حقوق محفوظ است.</p><div class="st-footer-perks"><span class="st-footer-perk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>ضمانت بازگشت ۷ روزه</span></span><span class="st-footer-perk"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="1"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>ارسال سریع به سراسر کشور</span></span>{{POWERED_BY}}</div></div></div></footer>
+{{STORE_FOOTER}}
 <footer data-fi-partial="footer"></footer>
+<script>
+(function(){
+  var wrap=document.querySelector('.bl-cats');
+  var grid=document.getElementById('fiBlogPosts');
+  if(!wrap||!grid)return;
+  wrap.addEventListener('click',function(e){
+    var btn=e.target.closest('.bl-cat');
+    if(!btn)return;
+    var cat=btn.getAttribute('data-cat')||'';
+    wrap.querySelectorAll('.bl-cat').forEach(function(b){
+      var on=(b===btn);
+      b.classList.toggle('active',on);
+      b.setAttribute('aria-selected',on?'true':'false');
+    });
+    var cards=grid.querySelectorAll('.post');
+    var shown=0;
+    cards.forEach(function(c){
+      var ok=(!cat||(c.getAttribute('data-cat')||'')===cat);
+      c.classList.toggle('is-hidden',!ok);
+      if(ok)shown++;
+    });
+    var empty=grid.querySelector('.bl-filter-empty');
+    if(shown===0&&cards.length>0){
+      if(!empty){
+        empty=document.createElement('div');
+        empty.className='empty bl-filter-empty';
+        empty.textContent='مقاله‌ای در این دسته‌بندی یافت نشد.';
+        grid.appendChild(empty);
+      }
+    }else if(empty){
+      empty.remove();
+    }
+  });
+})();
+</script>
 <script src="/assets/client.js" defer></script>
 <script src="/assets/router.js" defer></script>
 </body>

@@ -1,5 +1,5 @@
 {
-  "version": "0.9.8.17",
+  "version": "0.9.8.30",
   "min_php": "8.2.0",
   "required_extensions": [
     "dom",
@@ -7,5 +7,6 @@
     "json",
     "fileinfo"
   ],
-  "package_model": "single-unified-github-release"
+  "package_model": "single-unified-github-release",
+  "released_at": "2027-01-01"
 }

@@ -313,3 +313,88 @@ img{max-width:100%}
 .st-input,.st-select,.st-textarea{border-radius:12px;border:1px solid var(--st-bd)}
 .st-badge{border-radius:999px}
 .st-footer{background:var(--st-card);border-top:1px solid var(--st-bd)}
+
+/* ============================================================================
+   Figma Designer Edition Storefront Unification (v0.9.8.29)
+   Matches Desktop Archive, Product Detail & Mobile Cart/Checkout Screens
+   ============================================================================ */
+:root{
+  --st-bg:#f5f6f8;
+  --st-bd:#eaecf0;
+  --st-pri:#18181b;
+  --st-pri-h:#27272a;
+  --st-rad:24px;
+  --st-rad-sm:14px;
+  --st-shadow:0 2px 10px rgba(15,23,42,.035);
+}
+.st-bar{background:#ffffff;border-bottom:1px solid var(--st-bd)}
+.st-brand-mark{background:#18181b;color:#ffffff;border-radius:10px}
+.st-nav a[href="/account"]{background:#ffffff;border:1px solid var(--st-bd);color:var(--st-text)}
+.st-nav a[href="/account"]:hover{background:var(--st-alt);border-color:var(--st-bd-strong)}
+.st-nav .st-cart-link{background:#18181b;color:#ffffff;border-color:#18181b;box-shadow:0 2px 8px rgba(24,24,27,.14)}
+.st-nav .st-cart-badge{background:#ffffff;color:#18181b;font-weight:800}
+.st-card,.sh-filter-card,.sh-prod,.fi-prod-card,.fi-tabs-card,.st-box{
+  background:#ffffff;
+  border:1px solid var(--st-bd);
+  border-radius:24px;
+  box-shadow:var(--st-shadow);
+}
+.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:680px){.sh-grid{grid-template-columns:1fr;gap:16px}}
+.sh-prod:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,23,42,.07)}
+.sh-thumb{aspect-ratio:16/11;background:#f3f4f6}
+.st-input,.st-select,.st-textarea{border-radius:16px;padding:11px 16px;border:1px solid var(--st-bd);background:#ffffff}
+.st-input:focus,.st-select:focus,.st-textarea:focus{border-color:#18181b;box-shadow:0 0 0 3px rgba(24,24,27,.07)}
+.fi-gal-thumb.active,.fi-thumb.active{border-color:#18181b !important;box-shadow:0 0 0 1px #18181b}
+.fi-buy-box{background:#f8f9fb;border:1px solid var(--st-bd);border-radius:18px}
+.st-empty{
+  text-align:center;
+  padding:42px 24px;
+  background:#ffffff;
+  border:1px solid var(--st-bd);
+  border-radius:24px;
+}
+
+/* Mobile Sticky Checkout / Cart Paybar (Figma Mobile Cart & Checkout Screen) */
+.st-mobile-paybar{
+  display:none;
+}
+@media(max-width:780px){
+  body.st-has-mobile-paybar{padding-bottom:84px}
+  .st-mobile-paybar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    position:fixed;
+    inset-inline:0;
+    bottom:0;
+    z-index:60;
+    background:#ffffff;
+    border-top:1px solid var(--st-bd);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    box-shadow:0 -6px 20px rgba(15,23,42,.06);
+  }
+  .st-mobile-paybar-meta{display:flex;flex-direction:column;gap:2px}
+  .st-mobile-paybar-lbl{font-size:11.5px;color:var(--st-muted);font-weight:600}
+  .st-mobile-paybar-amt{font-size:16px;font-weight:800;color:var(--st-text)}
+  .st-mobile-paybar-btn{
+    flex:1 1 auto;
+    max-width:220px;
+    justify-content:center;
+    gap:8px;
+    background:#18181b;
+    color:#ffffff;
+    border:1px solid #18181b;
+    border-radius:999px;
+    padding:12px 18px;
+    font:inherit;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+  }
+  .st-mobile-paybar-btn:disabled{opacity:.5;cursor:not-allowed}
+}

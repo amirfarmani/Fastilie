@@ -62,6 +62,7 @@ $prodTypeLabels = [
             </select>
           <?php endif; ?>
         </form>
+        <button type="button" class="fi-btn fi-btn--secondary" id="openPriceCsvModalBtn"><?= fi_icon('upload-cloud', 15) ?><span>آپدیت گروهی قیمت (CSV)</span></button>
         <button type="button" class="fi-btn fi-btn--primary" id="openProductDrawerBtn"><?= fi_icon('plus', 15) ?><span>افزودن محصول</span></button>
       </div>
     </div>
@@ -184,137 +185,196 @@ $prodTypeLabels = [
   </div>
 </section>
 
-<aside class="fi-drawer fi-product-modal" id="productDrawer" role="dialog" aria-modal="true" aria-labelledby="prodFormTitle">
-  <div class="fi-drawer-head">
-    <h2 id="prodFormTitle">افزودن محصول جدید</h2>
-    <div class="fi-row-gap">
+<aside class="fi-drawer fi-product-modal fi-pm-v3" id="productDrawer" role="dialog" aria-modal="true" aria-labelledby="prodFormTitle">
+  <div class="fi-pm-head">
+    <div class="fi-pm-head-title">
+      <h2 id="prodFormTitle">افزودن محصول جدید</h2>
       <a id="prodDrawerViewLink" class="fi-btn fi-btn--secondary fi-btn--sm" href="#" target="_blank" rel="noopener" style="display:none">مشاهده محصول ↗</a>
-      <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" data-close-drawer="productDrawer">بستن ✕</button>
     </div>
+    <button type="button" class="fi-pm-close" data-close-drawer="productDrawer" aria-label="بستن">✕</button>
   </div>
-  <div class="fi-drawer-body">
-    <form id="productForm">
+  <div class="fi-pm-body">
+    <form id="productForm" class="fi-pm-form">
       <input type="hidden" name="id" id="prodId" value="0">
+      <select name="type" id="prodType" data-fi-raw-select hidden>
+        <option value="simple">فیزیکی ساده</option>
+        <option value="variable">متغیر (رنگ/سایز)</option>
+        <option value="digital">فایل دانلودی</option>
+      </select>
+      <select name="taxable" id="prodTaxable" data-fi-raw-select hidden>
+        <option value="1">مشمول مالیات</option>
+        <option value="0">معاف از مالیات</option>
+      </select>
+      <select name="status" id="prodStatus" data-fi-raw-select hidden>
+        <option value="published">منتشرشده</option>
+        <option value="draft">پیش‌نویس</option>
+      </select>
 
-      <div class="fi-prod-layout">
-        <!-- ستون اصلی: اطلاعات محصول، تصاویر، توضیحات و ویژگی‌ها -->
-        <div class="fi-prod-col">
-          <div class="fi-prod-panel">
-            <h3 class="fi-prod-panel-title">اطلاعات پایه محصول</h3>
-            <div class="fi-grid-2">
-              <label class="fi-field"><span>عنوان محصول *</span><input type="text" name="title" id="prodTitle" class="fi-input" required placeholder="مثلاً کفش رانینگ نایکی"></label>
-              <label class="fi-field"><span>نشانی انگلیسی (اختیاری)</span><input type="text" name="slug" id="prodSlug" class="fi-input" dir="ltr" placeholder="nike-running-shoe"></label>
+      <div class="fi-pm-grid">
+        <!-- ستون راست (سفید): اطلاعات اصلی محصول -->
+        <div class="fi-pm-main">
+          <label class="fi-pm-field">
+            <span class="fi-pm-lbl">عنوان محصول</span>
+            <input type="text" name="title" id="prodTitle" class="fi-input fi-pm-pill-inp" required placeholder="مثلاً دوره جامع طراحی رابط کاربری">
+          </label>
+
+          <div class="fi-pm-field">
+            <span class="fi-pm-lbl">نوع محصول</span>
+            <div class="fi-pm-seg" id="prodTypeSeg" role="radiogroup" aria-label="نوع محصول">
+              <button type="button" class="fi-pm-seg-btn is-active" data-prod-type="simple" aria-pressed="true">فیزیکی ساده</button>
+              <button type="button" class="fi-pm-seg-btn" data-prod-type="variable" aria-pressed="false">متغیر (رنگ/سایز)</button>
+              <button type="button" class="fi-pm-seg-btn" data-prod-type="digital" aria-pressed="false">فایل دانلودی</button>
             </div>
-            <label class="fi-field"><span>خلاصه کوتاه</span><input type="text" name="excerpt" id="prodExcerpt" class="fi-input" placeholder="توضیح یک‌خطی برای نمایش در کارت محصول"></label>
           </div>
 
-          <div class="fi-prod-panel">
-            <div class="fi-prod-panel-hd">
-              <h3 class="fi-prod-panel-title">تصویر شاخص و گالری محصول</h3>
-              <div class="fi-row-gap">
-                <input type="hidden" id="prodGalleryPickTarget" value="">
-                <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#prodGalleryPickTarget">انتخاب گالری از رسانه</button>
-              </div>
-            </div>
-            <div class="fi-field">
-              <span>تصویر شاخص</span>
-              <div class="fi-prod-img-row">
-                <input type="text" name="image" id="prodImage" class="fi-input" dir="ltr" placeholder="/uploads/shoe.webp">
-                <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#prodImage">انتخاب از رسانه</button>
-                <img id="prodImagePreview" src="" alt="" class="fi-prod-img-preview">
-              </div>
-            </div>
-            <label class="fi-field"><span>آپلود مستقیم تصویر شاخص</span><input type="file" id="prodImageFile" accept="image/*"></label>
-            <div id="prodGalleryDropzone" tabindex="0" role="button" aria-label="آپلود گروهی تصاویر گالری" class="fi-gallery-dropzone">
-              <input type="file" id="prodGalleryFiles" accept="image/*" multiple hidden>
-              <div class="fi-gallery-dz-title">چند تصویر گالری را هم‌زمان اینجا بکشید و رها کنید یا کلیک کنید</div>
-              <div id="prodGalleryProgress" class="fi-gallery-dz-sub">آپلود گروهی سریع در پوشه فروشگاه (در صورت خالی بودن تصویر شاخص، اولین عکس خودکار انتخاب می‌شود)</div>
-            </div>
-            <div id="prodGalleryGrid" class="fi-gallery-grid"></div>
+          <div class="fi-pm-row-2">
+            <label class="fi-pm-field">
+              <span class="fi-pm-lbl">قیمت (تومان)</span>
+              <input type="number" name="price" id="prodPrice" class="fi-input fi-pm-pill-inp" min="0" value="0" dir="ltr" placeholder="0">
+            </label>
+            <label class="fi-pm-field">
+              <span class="fi-pm-lbl">قیمت با تخفیف</span>
+              <input type="number" name="sale_price" id="prodSalePrice" class="fi-input fi-pm-pill-inp" min="0" value="" dir="ltr" placeholder="اختیاری">
+            </label>
           </div>
 
-          <div class="fi-prod-panel">
-            <h3 class="fi-prod-panel-title">توضیحات کامل محصول</h3>
-            <label class="fi-field"><textarea name="description" id="prodDescription" class="fi-textarea" data-fi-richtext placeholder="مشخصات و توضیحات کامل محصول…"></textarea></label>
+          <label class="fi-pm-field">
+            <span class="fi-pm-lbl">توضیح کوتاه</span>
+            <textarea name="excerpt" id="prodExcerpt" class="fi-textarea fi-pm-textarea" rows="3" placeholder="یک توضیح کوتاه و خوانا درباره ویژگی‌های اصلی این محصول..."></textarea>
+          </label>
+
+          <div id="digitalBox" class="fi-pm-subbox" style="display:none">
+            <h3 class="fi-pm-subbox-title">فایل دانلودی محصول</h3>
+            <label class="fi-pm-field">
+              <span class="fi-pm-lbl">فایل ذخیره‌شده</span>
+              <input type="text" name="digital_file" id="prodDigitalFile" class="fi-input fi-pm-pill-inp" dir="ltr" readonly placeholder="پس از آپلود اینجا ثبت می‌شود">
+            </label>
+            <label class="fi-pm-field">
+              <span class="fi-pm-lbl">آپلود فایل دیجیتال (حداکثر ۵۰ مگابایت)</span>
+              <input type="file" id="digitalFileInput">
+            </label>
           </div>
 
-          <div class="fi-prod-panel">
-            <div class="fi-prod-panel-hd">
-              <h3 class="fi-prod-panel-title">ویژگی‌های ساختاریافته (برند، رنگ، گارانتی…)</h3>
-              <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="addAttrBtn">+ افزودن ویژگی</button>
-            </div>
-            <div id="attrsList"></div>
-          </div>
-
-          <div id="digitalBox" class="fi-prod-panel" style="display:none">
-            <h3 class="fi-prod-panel-title">فایل دانلودی محصول</h3>
-            <label class="fi-field"><span>فایل دانلودی ذخیره‌شده</span><input type="text" name="digital_file" id="prodDigitalFile" class="fi-input" dir="ltr" readonly placeholder="پس از آپلود اینجا ثبت می‌شود"></label>
-            <label class="fi-field"><span>آپلود فایل دیجیتال (حداکثر ۵۰ مگابایت)</span><input type="file" id="digitalFileInput"></label>
-          </div>
-
-          <div id="variantsBox" class="fi-prod-panel" style="display:none">
-            <div class="fi-prod-panel-hd">
-              <h3 class="fi-prod-panel-title">متغیرهای محصول (رنگ، سایز، پکیج…)</h3>
+          <div id="variantsBox" class="fi-pm-subbox" style="display:none">
+            <div class="fi-pm-subbox-hd">
+              <h3 class="fi-pm-subbox-title">متغیرهای محصول (رنگ، سایز، پکیج…)</h3>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="addVariantBtn">+ افزودن متغیر</button>
             </div>
             <div id="variantsList"></div>
           </div>
+
+          <details class="fi-pm-more" id="prodMoreDetails">
+            <summary class="fi-pm-more-sum">
+              <span>جزئیات بیشتر (توضیحات کامل، گالری، ویژگی‌ها، کد کالا و وزن)</span>
+              <span class="fi-pm-more-chev" aria-hidden="true">▾</span>
+            </summary>
+            <div class="fi-pm-more-body">
+              <div class="fi-pm-row-3">
+                <label class="fi-pm-field">
+                  <span class="fi-pm-lbl">نشانی انگلیسی (اختیاری)</span>
+                  <input type="text" name="slug" id="prodSlug" class="fi-input fi-pm-pill-inp" dir="ltr" placeholder="product-slug">
+                </label>
+                <label class="fi-pm-field">
+                  <span class="fi-pm-lbl">کد کالا (SKU)</span>
+                  <input type="text" name="sku" id="prodSku" class="fi-input fi-pm-pill-inp" dir="ltr" placeholder="مثلاً P-101">
+                </label>
+                <label class="fi-pm-field">
+                  <span class="fi-pm-lbl">وزن (گرم)</span>
+                  <input type="number" name="weight_grams" id="prodWeight" class="fi-input fi-pm-pill-inp" min="0" value="0" dir="ltr" placeholder="500">
+                </label>
+              </div>
+
+              <label class="fi-pm-field">
+                <span class="fi-pm-lbl">توضیحات کامل محصول</span>
+                <textarea name="description" id="prodDescription" class="fi-textarea" data-fi-richtext placeholder="مشخصات و توضیحات کامل محصول…"></textarea>
+              </label>
+
+              <div class="fi-pm-subbox">
+                <div class="fi-pm-subbox-hd">
+                  <h3 class="fi-pm-subbox-title">گالری تصاویر اضافی</h3>
+                  <input type="hidden" id="prodGalleryPickTarget" value="">
+                  <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="#prodGalleryPickTarget">انتخاب از رسانه</button>
+                </div>
+                <div id="prodGalleryDropzone" tabindex="0" role="button" aria-label="آپلود گروهی تصاویر گالری" class="fi-gallery-dropzone">
+                  <input type="file" id="prodGalleryFiles" accept="image/*" multiple hidden data-no-dropzone="1">
+                  <div class="fi-gallery-dz-title">چند تصویر گالری را اینجا بکشید یا کلیک کنید</div>
+                  <div id="prodGalleryProgress" class="fi-gallery-dz-sub">آپلود گروهی سریع در پوشه فروشگاه</div>
+                </div>
+                <div id="prodGalleryGrid" class="fi-gallery-grid"></div>
+              </div>
+
+              <div class="fi-pm-subbox">
+                <div class="fi-pm-subbox-hd">
+                  <h3 class="fi-pm-subbox-title">ویژگی‌های ساختاریافته (برند، رنگ، گارانتی…)</h3>
+                  <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="addAttrBtn">+ افزودن ویژگی</button>
+                </div>
+                <div id="attrsList"></div>
+              </div>
+            </div>
+          </details>
         </div>
 
-        <!-- ستون کناری: انتشار، دسته‌بندی، قیمت و انبارداری -->
-        <div class="fi-prod-col">
-          <div class="fi-prod-panel">
-            <h3 class="fi-prod-panel-title">انتشار و دسته‌بندی</h3>
-            <label class="fi-field"><span>وضعیت انتشار</span>
-              <select name="status" id="prodStatus">
-                <option value="published">منتشرشده</option>
-                <option value="draft">پیش‌نویس</option>
-              </select>
-            </label>
-            <label class="fi-field"><span>نوع محصول</span>
-              <select name="type" id="prodType">
-                <option value="simple">فیزیکی ساده</option>
-                <option value="variable">متغیر (رنگ، سایز و…)</option>
-                <option value="digital">فایل دانلودی (دیجیتال)</option>
-              </select>
-            </label>
-            <label class="fi-field"><span>دسته‌بندی</span>
-              <select name="category_id" id="prodCategory">
-                <option value="">— بدون دسته‌بندی —</option>
-                <?php foreach ($categories as $c): ?>
-                  <option value="<?= (int)$c['id'] ?>"><?= $e($c['name']) ?></option>
-                <?php endforeach; ?>
-              </select>
-            </label>
+        <!-- ستون چپ (خاکستری نرم): تصویر اصلی، دسته‌بندی، موجودی و تنظیمات -->
+        <div class="fi-pm-side">
+          <div class="fi-pm-field">
+            <span class="fi-pm-lbl">تصویر اصلی محصول</span>
+            <input type="hidden" name="image" id="prodImage" value="">
+            <div class="fi-pm-img-dz" id="prodImageDropzone" tabindex="0" role="button" aria-label="انتخاب یا رها کردن تصویر اصلی محصول">
+              <img id="prodImagePreview" src="" alt="" class="fi-pm-img-prev">
+              <div class="fi-pm-img-ph" id="prodImagePlaceholder">
+                <span class="fi-pm-img-ico" aria-hidden="true"><?= fi_icon('image', 18) ?></span>
+                <strong>انتخاب یا رها کردن تصویر</strong>
+                <span>ابعاد پیشنهادی: مربعی یا ۴:۳</span>
+              </div>
+              <input type="file" id="prodImageFile" accept="image/*" class="fi-sr-only" data-no-dropzone="1">
+            </div>
+            <div class="fi-pm-img-actions">
+              <button type="button" class="fi-pm-link-btn" data-fi-media-picker="#prodImage">انتخاب از کتابخانه رسانه</button>
+              <button type="button" class="fi-pm-link-btn fi-pm-link-btn--danger" id="prodImageClearBtn" style="display:none">حذف تصویر</button>
+            </div>
           </div>
 
-          <div class="fi-prod-panel">
-            <h3 class="fi-prod-panel-title">قیمت‌گذاری و مالیات</h3>
-            <label class="fi-field"><span>قیمت (تومان)</span><input type="number" name="price" id="prodPrice" class="fi-input" min="0" value="0" dir="ltr"></label>
-            <label class="fi-field"><span>قیمت با تخفیف (تومان، اختیاری)</span><input type="number" name="sale_price" id="prodSalePrice" class="fi-input" min="0" value="" dir="ltr" placeholder="خالی = بدون تخفیف"></label>
-            <label class="fi-field"><span>مالیات بر ارزش افزوده</span>
-              <select name="taxable" id="prodTaxable">
-                <option value="1">مشمول مالیات</option>
-                <option value="0">معاف از مالیات</option>
-              </select>
-            </label>
-          </div>
+          <label class="fi-pm-field">
+            <span class="fi-pm-lbl">دسته‌بندی</span>
+            <select name="category_id" id="prodCategory" class="fi-input fi-pm-pill-inp">
+              <option value="">— بدون دسته‌بندی —</option>
+              <?php foreach ($categories as $c): ?>
+                <option value="<?= (int)$c['id'] ?>"><?= $e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
 
-          <div class="fi-prod-panel">
-            <h3 class="fi-prod-panel-title">انبارداری و ارسال</h3>
-            <label class="fi-field"><span>موجودی انبار</span><input type="number" name="stock" id="prodStock" class="fi-input" min="0" value="10" dir="ltr"></label>
-            <label class="fi-field"><span>کد کالا (اختیاری)</span><input type="text" name="sku" id="prodSku" class="fi-input" dir="ltr" placeholder="مثلاً P-101"></label>
-            <label class="fi-field"><span>وزن محصول (گرم)</span><input type="number" name="weight_grams" id="prodWeight" class="fi-input" min="0" value="0" dir="ltr" placeholder="مثلاً 500"></label>
+          <label class="fi-pm-field">
+            <span class="fi-pm-lbl">موجودی انبار</span>
+            <input type="number" name="stock" id="prodStock" class="fi-input fi-pm-pill-inp" min="0" value="10" dir="ltr">
+          </label>
+
+          <div class="fi-pm-toggles">
+            <label class="fi-pm-toggle-row">
+              <span class="fi-pm-toggle-copy">
+                <strong>مشمول مالیات بر ارزش افزوده</strong>
+                <span>محاسبه خودکار مالیات در سبد خرید</span>
+              </span>
+              <input type="checkbox" id="prodTaxableToggle" class="fi-pm-chk" checked>
+            </label>
+
+            <label class="fi-pm-toggle-row">
+              <span class="fi-pm-toggle-copy">
+                <strong>انتشار در ویترین</strong>
+                <span>نمایش فوری در فروشگاه عمومی</span>
+              </span>
+              <input type="checkbox" id="prodStatusToggle" class="fi-pm-chk" checked>
+            </label>
           </div>
         </div>
       </div>
     </form>
   </div>
-  <div class="fi-drawer-foot">
-    <button type="button" class="fi-btn fi-btn--ghost" id="resetProdBtn">پاک کردن فرم</button>
-    <div class="fi-row-gap">
-      <button type="button" class="fi-btn fi-btn--secondary" data-close-drawer="productDrawer">انصراف</button>
-      <button type="submit" form="productForm" class="fi-btn fi-btn--primary">ذخیره محصول</button>
+  <div class="fi-pm-foot">
+    <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="resetProdBtn">پاک کردن فرم</button>
+    <div class="fi-pm-foot-actions">
+      <button type="button" class="fi-btn fi-btn--secondary fi-pm-pill-btn" data-close-drawer="productDrawer">انصراف</button>
+      <button type="submit" form="productForm" class="fi-btn fi-btn--primary fi-pm-pill-btn">✓ ذخیره محصول</button>
     </div>
   </div>
 </aside>
@@ -339,6 +399,168 @@ $prodTypeLabels = [
   });
   document.getElementById('emptyAddProdBtn')?.addEventListener('click', () => {
     document.getElementById('openProductDrawerBtn')?.click();
+  });
+})();
+</script>
+
+<!-- Bulk CSV Price & Stock Update Modal -->
+<div id="priceCsvModal" class="fi-modal-backdrop--csv" style="display:none" role="dialog" aria-modal="true" aria-labelledby="priceCsvModalTitle">
+  <div class="fi-card fi-modal-card--csv">
+    <div class="fi-flex-between fi-modal-hd--csv">
+      <div>
+        <h3 id="priceCsvModalTitle" class="fi-modal-title--csv">آپدیت گروهی قیمت و موجودی با فایل CSV / اکسل</h3>
+        <p class="fi-muted-xs fi-modal-sub--csv">ابتدا فایل فعلی محصولات را دانلود کنید، قیمت یا موجودی را در اکسل تغییر دهید و همین‌جا با پیش‌نمایش امن اعمال کنید (تنوع‌ها و توضیحات دست‌نخورده می‌مانند).</p>
+      </div>
+      <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="closePriceCsvModalBtn" aria-label="بستن">✕</button>
+    </div>
+
+    <div class="fi-row-gap fi-csv-toolbar">
+      <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/api.php?action=products_export_csv"><?= fi_icon('download', 14) ?><span>۱. دانلود فایل فعلی (CSV)</span></a>
+      <label class="fi-btn fi-btn--ghost fi-btn--sm fi-csv-file-label">
+        <span>۲. انتخاب فایل ویرایش‌شده (.csv)</span>
+        <input type="file" id="priceCsvFileInput" accept=".csv,text/csv" style="display:none">
+      </label>
+      <span id="priceCsvFileName" class="fi-muted-xs">هنوز فایلی انتخاب نشده</span>
+    </div>
+
+    <div id="priceCsvNotice" class="fi-notice fi-csv-notice"></div>
+
+    <div id="priceCsvPreviewWrap" class="fi-csv-preview-wrap" style="display:none">
+      <div id="priceCsvSummary" class="fi-muted-xs fi-csv-summary"></div>
+      <div class="fi-table-wrap fi-csv-table-scroll">
+        <table class="fi-table fi-zebra fi-w-full">
+          <thead>
+            <tr>
+              <th>محصول</th>
+              <th>قیمت (قبل ← بعد)</th>
+              <th>حراجی</th>
+              <th>موجودی</th>
+              <th>وضعیت</th>
+            </tr>
+          </thead>
+          <tbody id="priceCsvPreviewBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="fi-flex-between fi-csv-foot">
+      <button type="button" class="fi-btn fi-btn--secondary" id="btnPreviewPriceCsv" disabled>بررسی و پیش‌نمایش تغییرات</button>
+      <div class="fi-row-gap">
+        <button type="button" class="fi-btn fi-btn--ghost" id="cancelPriceCsvModalBtn">انصراف</button>
+        <button type="button" class="fi-btn fi-btn--primary" id="btnApplyPriceCsv" disabled>✓ تایید و اعمال روی فروشگاه</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script nonce="<?= fi_csp_nonce() ?>">
+(() => {
+  const modal = document.getElementById('priceCsvModal');
+  const openBtn = document.getElementById('openPriceCsvModalBtn');
+  const closeBtn = document.getElementById('closePriceCsvModalBtn');
+  const cancelBtn = document.getElementById('cancelPriceCsvModalBtn');
+  const fileIn = document.getElementById('priceCsvFileInput');
+  const fileNameEl = document.getElementById('priceCsvFileName');
+  const btnPrev = document.getElementById('btnPreviewPriceCsv');
+  const btnApply = document.getElementById('btnApplyPriceCsv');
+  const notice = document.getElementById('priceCsvNotice');
+  const wrap = document.getElementById('priceCsvPreviewWrap');
+  const sumEl = document.getElementById('priceCsvSummary');
+  const tbody = document.getElementById('priceCsvPreviewBody');
+  let csvReady = false;
+
+  const setMsg = (txt, kind = 'info') => {
+    if (!notice) return;
+    if (!txt) { notice.className = 'fi-notice'; notice.textContent = ''; return; }
+    notice.textContent = txt;
+    notice.className = 'fi-notice is-show fi-notice--' + (kind === 'err' ? 'err' : (kind === 'ok' ? 'ok' : 'info'));
+  };
+  const toggleModal = (show) => {
+    if (modal) modal.style.display = show ? 'flex' : 'none';
+    if (!show) { setMsg(''); }
+  };
+  openBtn?.addEventListener('click', () => toggleModal(true));
+  closeBtn?.addEventListener('click', () => toggleModal(false));
+  cancelBtn?.addEventListener('click', () => toggleModal(false));
+  modal?.addEventListener('click', (e) => { if (e.target === modal) toggleModal(false); });
+
+  fileIn?.addEventListener('change', () => {
+    const f = fileIn.files && fileIn.files[0];
+    csvReady = false;
+    if (btnApply) btnApply.disabled = true;
+    if (wrap) wrap.style.display = 'none';
+    if (fileNameEl) fileNameEl.textContent = f ? f.name : 'هنوز فایلی انتخاب نشده';
+    if (btnPrev) btnPrev.disabled = !f;
+    setMsg('');
+  });
+
+  const fmt = (n) => (n === null || n === undefined || n === '') ? '—' : Number(n).toLocaleString('fa-IR');
+
+  btnPrev?.addEventListener('click', async () => {
+    const f = fileIn?.files?.[0];
+    if (!f) return;
+    btnPrev.disabled = true;
+    setMsg('در حال بررسی فایل CSV...', 'info');
+    try {
+      const fd = new FormData();
+      fd.append('action', 'products_csv_preview');
+      fd.append('csv_file', f);
+      const res = await window.FastilieAPI.upload('/modules/shop/api.php', fd);
+      if (!res || !res.ok) {
+        setMsg(res?.message || 'خطا در بررسی فایل CSV.', 'err');
+        return;
+      }
+      const changes = Array.isArray(res.changes) ? res.changes : [];
+      if (tbody) {
+        tbody.innerHTML = '';
+        changes.slice(0, 80).forEach((c) => {
+          const tr = document.createElement('tr');
+          const cells = [
+            `${c.title || c.slug}${c.sku ? ' (' + c.sku + ')' : ''}`,
+            `${fmt(c.before?.price)} ← ${fmt(c.after?.price)}`,
+            `${fmt(c.before?.sale_price)} ← ${fmt(c.after?.sale_price)}`,
+            `${fmt(c.before?.stock)} ← ${fmt(c.after?.stock)}`,
+            `${c.before?.status || ''} ← ${c.after?.status || ''}`,
+          ];
+          cells.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+          tbody.appendChild(tr);
+        });
+      }
+      if (sumEl) {
+        sumEl.textContent = `${changes.length} محصول قابل به‌روزرسانی · ${res.unchanged_count || 0} بدون تغییر` + (res.not_found_count ? ` · ${res.not_found_count} شناسه پیدا نشد` : '');
+      }
+      if (wrap) wrap.style.display = changes.length ? '' : 'none';
+      csvReady = changes.length > 0;
+      if (btnApply) btnApply.disabled = !csvReady;
+      setMsg(csvReady ? `پیش‌نمایش آماده شد (${changes.length} محصول تغییر می‌کند). روی «تایید و اعمال» کلیک کنید.` : 'هیچ تغییری نسبت به قیمت و موجودی فعلی پیدا نشد.', csvReady ? 'ok' : 'info');
+    } catch (e) {
+      setMsg(e?.message || 'خطا در ارتباط با سرور.', 'err');
+    } finally {
+      btnPrev.disabled = false;
+    }
+  });
+
+  btnApply?.addEventListener('click', async () => {
+    const f = fileIn?.files?.[0];
+    if (!f || !csvReady) return;
+    btnApply.disabled = true;
+    setMsg('در حال اعمال تغییرات قیمت و موجودی...', 'info');
+    try {
+      const fd = new FormData();
+      fd.append('action', 'products_csv_apply');
+      fd.append('csv_file', f);
+      const res = await window.FastilieAPI.upload('/modules/shop/api.php', fd);
+      if (!res || !res.ok) {
+        setMsg(res?.message || 'اعمال تغییرات ناموفق بود.', 'err');
+        btnApply.disabled = false;
+        return;
+      }
+      setMsg(res.message || 'تغییرات با موفقیت اعمال شد.', 'ok');
+      setTimeout(() => window.location.reload(), 900);
+    } catch (e) {
+      setMsg(e?.message || 'خطا در اعمال تغییرات.', 'err');
+      btnApply.disabled = false;
+    }
   });
 })();
 </script>

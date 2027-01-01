@@ -16,6 +16,7 @@ $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBS
 $backups = fi_updater_list_backups(FASTILIE_ROOT);
 $cached = function_exists('fi_updater_cache_read') ? fi_updater_cache_read(FASTILIE_ROOT) : [];
 $hasUpdate = !empty($cached['has_update']);
+$isAhead = !empty($cached['is_ahead']);
 $latestVer = trim((string)($cached['latest_version'] ?? '')) ?: FASTILIE_VERSION;
 $todayJalali = function_exists('fi_jalali_date') ? fi_jalali_date(gmdate('c')) : gmdate('Y-m-d');
 
@@ -24,18 +25,17 @@ fi_admin_shell_start('به‌روزرسانی هسته', 'system', [
 ]);
 ?>
 <div class="sys-wrap upd-wrap">
-  <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
   <?php fi_settings_hub_nav('updater', false); ?>
 
   <div class="upd-grid-v2">
-    <section class="upd-card-v2" aria-label="به‌روزرسانی خودکار از مخزن رسمی">
+    <section class="fi-card upd-card-v2" aria-label="به‌روزرسانی خودکار از مخزن رسمی">
       <div class="upd-card-hd">
         <div>
           <h2>به‌روزرسانی خودکار از مخزن رسمی</h2>
           <p class="upd-sub">بررسی خودکار نسخه‌های جدید از مخزن رسمی فستی‌لای (<code><?= $e(FASTILIE_GITHUB_REPO) ?></code>) و نصب بدون نیاز به آپلود دستی.</p>
         </div>
         <span class="upd-status-pill<?= $hasUpdate ? ' is-warn' : ' is-ok' ?>" id="updTopBadge">
-          <?= $hasUpdate ? ('نسخه <bdi dir="ltr">' . $e($latestVer) . '</bdi> آماده نصب') : ('نسخه <bdi dir="ltr">' . $e(FASTILIE_VERSION) . '</bdi> به‌روز است') ?>
+          <?= $hasUpdate ? ('نسخه <bdi dir="ltr">' . $e($latestVer) . '</bdi> آماده نصب') : ($isAhead ? ('نسخه فعلی (<bdi dir="ltr">' . $e(FASTILIE_VERSION) . '</bdi>) جدیدتر از GitHub است') : ('نسخه <bdi dir="ltr">' . $e(FASTILIE_VERSION) . '</bdi> به‌روز است')) ?>
         </span>
       </div>
 
@@ -45,7 +45,7 @@ fi_admin_shell_start('به‌روزرسانی هسته', 'system', [
           <strong dir="ltr"><?= $e(FASTILIE_VERSION) ?></strong>
         </div>
         <div class="upd-ver-tile<?= $hasUpdate ? ' is-highlight' : '' ?>" id="updLatestTile">
-          <span>نسخه جدید</span>
+          <span>آخرین انتشار GitHub</span>
           <strong dir="ltr" id="updLatestVerVal"><?= $e($latestVer) ?></strong>
         </div>
         <div class="upd-ver-tile">
@@ -79,7 +79,7 @@ fi_admin_shell_start('به‌روزرسانی هسته', 'system', [
       </div>
     </section>
 
-    <section class="upd-card-v2" aria-label="نصب دستی با فایل فشرده">
+    <section class="fi-card upd-card-v2" aria-label="نصب دستی با فایل فشرده">
       <div class="upd-card-hd">
         <div>
           <h2>نصب دستی با فایل فشرده</h2>
@@ -122,7 +122,7 @@ fi_admin_shell_start('به‌روزرسانی هسته', 'system', [
     </section>
   </div>
 
-  <section class="upd-card-v2 upd-hist-card" aria-label="تاریخچه نسخه‌های نصب‌شده">
+  <section class="fi-card upd-card-v2 upd-hist-card" aria-label="تاریخچه نسخه‌های نصب‌شده">
     <div class="upd-card-hd fi-mb-12">
       <div>
         <h2>تاریخچه نسخه‌های نصب‌شده و بکاپ‌ها</h2>
@@ -203,16 +203,22 @@ fi_admin_shell_start('به‌روزرسانی هسته', 'system', [
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.message || 'خطا در بررسی GitHub');
       if (latestVal && j.latest_version) latestVal.textContent = String(j.latest_version);
+      const curV = String(j.current_version || '');
+      const latV = String(j.latest_version || '');
       if (j.has_update) {
-        if (topBadge) { topBadge.className = 'upd-status-pill is-warn'; topBadge.textContent = `نسخه ${j.latest_version || ''} آماده نصب`; }
+        if (topBadge) { topBadge.className = 'upd-status-pill is-warn'; topBadge.textContent = `نسخه ${latV} آماده نصب`; }
         if (latestTile) latestTile.classList.add('is-highlight');
-        if (installLbl) installLbl.textContent = `نصب نسخه ${j.latest_version || ''}`;
+        if (installLbl) installLbl.textContent = `نصب نسخه ${latV}`;
         if (installBtn) installBtn.style.display = 'inline-flex';
-        renderMsg(`نسخه جدید ${j.latest_version || ''} آماده نصب است.`, 'ok', j.notes || '');
-      } else {
-        if (topBadge) { topBadge.className = 'upd-status-pill is-ok'; topBadge.textContent = `نسخه ${j.latest_version || ''} به‌روز است`; }
+        renderMsg(`نسخه جدید ${latV} آماده نصب است.`, 'ok', j.notes || '');
+      } else if (j.is_ahead || j.relation === 'ahead') {
+        if (topBadge) { topBadge.className = 'upd-status-pill is-ok'; topBadge.textContent = `نسخه فعلی (${curV}) جدیدتر از GitHub است`; }
         if (latestTile) latestTile.classList.remove('is-highlight');
-        renderMsg(`فستی‌لای شما به‌روز است (آخرین نسخه: ${j.latest_version || ''}) ✓`, 'ok');
+        renderMsg(`نسخه نصب‌شده شما (${curV}) از آخرین انتشار رسمی در GitHub (${latV}) جدیدتر است (نسخه آزمایشی/توسعه). نیازی به به‌روزرسانی نیست ✓`, 'ok');
+      } else {
+        if (topBadge) { topBadge.className = 'upd-status-pill is-ok'; topBadge.textContent = `نسخه ${curV || latV} به‌روز است`; }
+        if (latestTile) latestTile.classList.remove('is-highlight');
+        renderMsg(`فستی‌لای شما روی آخرین نسخه رسمی (${curV || latV}) به‌روز است ✓`, 'ok');
       }
     } catch (err) {
       renderMsg(err?.message || 'خطا در بررسی GitHub', 'err');

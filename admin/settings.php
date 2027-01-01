@@ -23,11 +23,12 @@ $canOps = $isOwner || fi_admin_can('audit_view');
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
 fi_admin_shell_start('تنظیمات سایت', 'settings', [
+  'subtitle' => 'مدیریت نام برند، دامنه، شبکه‌های اجتماعی، حالت تعمیر و تنظیمات عمومی سایت',
   'topbar_actions' => $canSite ? '<button type="button" class="fi-btn fi-btn--primary fi-btn--sm" id="fiSaveSiteGeneral"><span>ذخیره تغییرات</span></button>' : '',
 ]);
 ?>
 <div class="fi-page-wrap fi-page--narrow fi-stack-md">
-  <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs('general'); ?>
+  <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('general', false); ?>
   <?php if ($canSite): ?>
     <form id="fiSiteGeneralForm" class="fi-stack-md" autocomplete="off">
       <section class="fi-card" aria-label="هویت و مشخصات پایه">
@@ -129,7 +130,7 @@ fi_admin_shell_start('تنظیمات سایت', 'settings', [
     </form>
   <?php endif; ?>
 
-  <?php $curAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'coral'; ?>
+  <?php $curAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal'; ?>
   <?php if ($canSettings): ?>
     <div class="fi-accent-bar" id="fiAccentBar">
       <div>
@@ -138,13 +139,13 @@ fi_admin_shell_start('تنظیمات سایت', 'settings', [
       </div>
       <div class="fi-accent-bar-controls">
         <div class="fi-accent-pills" role="group" aria-label="انتخاب پالت رنگی پنل">
-          <button type="button" class="fi-accent-pill<?= $curAccent === 'coral' ? ' is-active' : '' ?>" data-set-accent="coral">
-            <span class="fi-accent-dot fi-dot-coral"></span>
-            <span>مرجانی برند (پیش‌فرض)</span>
-          </button>
           <button type="button" class="fi-accent-pill<?= $curAccent === 'charcoal' ? ' is-active' : '' ?>" data-set-accent="charcoal">
             <span class="fi-accent-dot fi-dot-charcoal"></span>
-            <span>خنثی ذغالی</span>
+            <span>زغالی</span>
+          </button>
+          <button type="button" class="fi-accent-pill<?= $curAccent === 'coral' ? ' is-active' : '' ?>" data-set-accent="coral">
+            <span class="fi-accent-dot fi-dot-coral"></span>
+            <span>مرجانی</span>
           </button>
         </div>
       </div>

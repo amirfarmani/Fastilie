@@ -152,6 +152,8 @@ function fi_updater_check_github(string $repo = FASTILIE_GITHUB_REPO): array {
     'current_version' => $current,
     'latest_version' => $tag,
     'has_update' => version_compare($tag, $current, '>'),
+    'is_ahead' => version_compare($current, $tag, '>'),
+    'relation' => version_compare($tag, $current, '>') ? 'update_available' : (version_compare($current, $tag, '>') ? 'ahead' : 'up_to_date'),
     'release_name' => (string)$parsed['release_name'],
     'published_at' => '',
     'notes' => '',
@@ -195,6 +197,7 @@ function fi_updater_cache_read(string $root = FASTILIE_ROOT, ?int $now = null): 
   $age = $nowTs - $checkedAt;
   $stale = ($checkedAt <= 0) || ($age < 0) || ($age >= $ttl) || ($cachedCur !== '' && $cachedCur !== $current);
   $hasUpdate = $ok && $latest !== '' && version_compare($latest, $current, '>');
+  $isAhead = $ok && $latest !== '' && version_compare($current, $latest, '>');
 
   return [
     'ok' => $ok,
@@ -204,6 +207,8 @@ function fi_updater_cache_read(string $root = FASTILIE_ROOT, ?int $now = null): 
     'current_version' => $current,
     'latest_version' => $latest,
     'has_update' => $hasUpdate,
+    'is_ahead' => $isAhead,
+    'relation' => $hasUpdate ? 'update_available' : ($isAhead ? 'ahead' : 'up_to_date'),
     'release_name' => (string)($raw['release_name'] ?? ''),
     'download_url' => (string)($raw['download_url'] ?? ''),
     'html_url' => (string)($raw['html_url'] ?? ''),

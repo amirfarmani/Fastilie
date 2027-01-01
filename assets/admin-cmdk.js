@@ -27,7 +27,7 @@
     if (h.includes('tab=products') || h.includes('tab=coupons')) return 'products';
     if (h.includes('tab=orders')) return 'orders';
     if (h.includes('/blog/') || h.includes('/content.php')) return 'posts';
-    if (h.includes('/users/') || h.includes('/forms/') || h.includes('/reviews/') || h.includes('/audience.php')) return 'customers';
+    if (h.includes('/users/') || h.includes('/forms/') || h.includes('/reviews/')) return 'customers';
     return 'quick';
   };
 

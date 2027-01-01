@@ -1,3 +1,105 @@
+## [0.9.8.30] - 2027-01-01
+### رفع باگ‌های UX/UI گزارش‌شده در تست زنده (رسانه، سئو، رنگ برند مشکی، هاب راه‌اندازی و هدر ویترین)
+- **رفع خطای `grid is not defined` در کتابخانه رسانه (`assets/media-admin.js`):** اصلاح رفرنس کانتینر (`container`) در بارگذاری اسکلتون بدون `innerHTML` تا لیست فایل‌ها و تغییر نمای کارتی/لیستی بدون خطا کار کنند.
+- **اصلاحات صفحه سئو (`admin/seo.php`):**
+  - تشخیص داینامیک دامنه واقعی سایت به‌جای `https://example.ir` هاردکد در پیش‌نمایش گوگل و ساختار آدرس‌ها.
+  - رفع شکستن سه‌خطی لیبل `(پیش‌فرض: blog/shop/product)` با قرار دادن متن لیبل داخل `<span>` و `display: inline` روی `<code>`.
+  - یکدست‌سازی تمام دکمه‌های قدیمی `.s-btn` با کلاس استاندارد و قرصی `.fi-btn`.
+- **رنگ پیش‌فرض برند = زغالی/مشکی (`fonts-manager.php`، `admin/settings.php`، `admin/layout.php`، `admin/index.php`):** بازگرداندن پیش‌فرض پنل به `charcoal` (`#18181B`) و تمیز کردن برچسب انتخابگر پالت به «زغالی» و «مرجانی».
+- **آواتار هدر و دسترسی مستقیم پروفایل (`admin/layout.php`، `assets/fi-design.css`):** فعال‌سازی انیمیشن پیوسته آواتار هدر و افزودن لینک مستقیم «تنظیمات پروفایل و آواتار» در ابتدای منوی آواتار.
+- **هاب راه‌اندازی و هدر ویترین (`assets/fi-design.css`، `shop/store-layout.php`):** چپ‌چین شدن دکمه‌های کارت‌های مسیر راه‌اندازی (RTL `justify-content: flex-end`)، افزایش کنتراست بج‌های `مسیر ۱/۲/۳` با پس‌زمینه سفید، و یکپارچه‌سازی هر ۴ لینک ناوبری ویترین فروشگاه در منوی میانی برای حذف فاصله اضافی هدر.
+
+## [0.9.8.29] - 2027-01-01
+### تکمیل پنل مدیریت (Toast، بازیابی رمز، اسکلتون زنده) + صفحات خطای ۴۰۳/۵۰۰ و یکدست‌سازی ویترین فروشگاه با فیگما
+- **پنل مدیریت:**
+  - افزودن سیستم اعلان لحظه‌ای شناور (`window.fiToast`) در `assets/admin-ux.js` و `assets/fi-design.css` با اتصال خودکار به `.fi-notice` در کل صفحات پنل.
+  - افزودن جریان امن بازیابی رمز عبور مدیر (`?view=forgot`) در `admin/index.php` با کد ۶ رقمی هش‌شده (معتبر تا ۱۵ دقیقه، حداکثر ۵ تلاش) و ثبت در لاگ ممیزی.
+  - اتصال بارگذاری اسکلتون زنده (`.fi-skeleton-card` / `.fi-skeleton-row`) به کتابخانه رسانه (`assets/media-admin.js`) و پیش‌نمایش CSV محصولات (`modules/shop/views/products.php`).
+- **صفحات خطای اختصاصی:** ساخت `403.php` و `500.php` و یکدست‌سازی `404.php` با کارت ۲۴px و دکمه‌های قرصی + ثبت `ErrorDocument 403/500` در `.htaccess`.
+- **ویترین فروشگاه (`assets/storefront.css`، `shop/checkout.php`):** یکدست‌سازی کامل با اسکرین‌های فیگما (بوم `#f5f6f8`، کارت‌های ۲۴px، گرید ۲ستونه فروشگاه کنار سایدبار فیلتر، دکمه قرصی حساب کاربری و سبد خرید زغالی، و نوار پرداخت ثابت پایین صفحه در موبایل تسویه‌حساب).
+
+## [0.9.8.28] - 2027-01-01
+### یکدست‌سازی کامل پنل مدیریت با دیزاین سیستم Designer Edition
+- **یکپارچه‌سازی ۶ صفحه قدیمی پنل روی الگوی واحد `.fi-card` (`admin/health.php`، `admin/seo.php`، `admin/system.php`، `admin/updater.php`، `admin/site.php`، `modules/wp-migrator/admin.php`):**
+  - نرمال‌سازی هندسه کارت‌ها (شعاع ۲۴px، حاشیه و سایه یکسان Designer Edition) بدون شکستن سلکتورهای جاوااسکریپت و ارتقای دکمه‌های قدیمی `btn-secondary` در `admin/site.php` به `fi-btn fi-btn--secondary fi-btn--sm`.
+  - حذف کامل کارت‌های تودرتو (`.fi-card` داخل `.fi-card`) در هاب راه‌اندازی (`admin/views/setup-checklist.php`) و جایگزینی با زیرکارت‌های تخت `.fi-launch-card`.
+- **حذف استایل‌های اینلاین و استانداردسازی کامپوننت‌های مشترک (`assets/fi-design.css`):**
+  - انتقال استایل‌های اینلاین از مودال آپدیت گروهی CSV محصولات، راهنمای اتصال قالب (`theme-integration.php`)، نوار پیشرفت AI Sync، ماتریس دسترسی‌های RBAC، فرم‌های برگه و تاریخچه مهاجرت وردپرس به کلاس‌های تمیز و قابل استفاده مجدد در `fi-design.css`.
+  - یکسان‌سازی تب‌های پرامپت (`.prompt-tabs`) با الگوی خط زیرین (Hairline Underline) پنل مدیریت.
+  - افزودن کلاس‌های استاندارد بارگذاری اسکلتون (`.fi-skeleton`، `.fi-skeleton-line`، `.fi-skeleton-row`، `.fi-skeleton-card`) با پشتیبانی از `prefers-reduced-motion`.
+- **تکمیل هدر صفحات مدیریت:** افزودن زیرعنوان فارسی هماهنگ (`subtitle`) به صفحات `admin/settings.php` و `modules/forms/admin.php`.
+
+## [0.9.8.27] - 2027-01-01
+### فاز فروشگاه — آپدیت گروهی قیمت/موجودی با CSV و اسلات `data-fi-shop="latest"` برای قالب‌های اختصاصی
+- **آپدیت گروهی قیمت و موجودی با CSV/اکسل (`modules/shop/orders-tools.php`، `api.php`، `views/products.php`):**
+  - خروجی کامل UTF-8 BOM از همه محصولات بدون سقف ۱۰۰تایی (`products_export_csv`).
+  - پیش‌نمایش دقیق تغییرات (`products_csv_preview`) با پشتیبانی از اعداد فارسی/عربی، جداکننده کاما یا سمیکالن اکسل فارسی، و تطبیق خودکار بر اساس `id`، `sku` یا `slug`.
+  - اعمال اتمیک (`products_csv_apply`) در یک تراکنش SQL (بدون دست زدن به تنوع‌ها و توضیحات) همراه با بازسازی صفحات SSR و اسلات‌های صفحه اصلی.
+- **اسلات استاندارد `data-fi-shop="latest"` برای قالب‌های اختصاصی (`modules/shop/ssr.php`، `products-core.php`، `admin/views/theme-integration.php`):**
+  - پخت خودکار و idempotent کارت‌های آخرین محصولات در فایل‌های HTML ریشه (با پشتیبانی از `data-fi-limit`، `data-fi-category` و اسلات‌های `product-title`، `product-price`، `product-compare-price`، `product-category`، `product-stock`، `product-image` و `product-link`).
+  - رفع سقف ۱۰۰ محصول در `fi_shop_compile_all_products()` با استفاده از `fi_shop_products_list_all()`.
+
+## [0.9.8.26] - 2027-01-01
+### یکدست‌سازی کامل دسته‌بندی و تاریخ شمسی در تمام بخش‌های وبلاگ
+- **کارت‌های `data-fi-blog="latest"` (`fi_blog_populate_card` در `modules/blog/lib.php`):** پر کردن اسلات `data-fi-slot="post-category"` (با حذف خودکار برچسب در صورت خالی بودن دسته‌بندی) و تبدیل تاریخ `post-date` به شمسی با `fi_jalali_date()`.
+- **صفحه تکی مقاله (`post.html`) و لیست `/blog/` (`modules/blog/lib.php`):** همگام‌سازی کامل اسلات `post-category` (با حذف تمیز هنگام خالی بودن) و تاریخ شمسی (`fi_blog_format_jalali_date()`) در همه قالب‌های وبلاگ.
+
+## [0.9.8.25] - 2027-01-01
+### بهبودهای عمومی کالکشن‌ها، وبلاگ و اسکوپ `collections` در AI Sync
+- **کالکشن‌ها (`modules/collections/collections-core.php` و `api.php`):**
+  - افزودن توکن‌های سئو `{{item.seo_title}}` و `{{item.seo_desc}}` (با fallback هوشمند) در `fi_collections_render_tokens()`.
+  - پاک‌سازی خودکار پوشه و `index.html` قدیمی هنگام حذف یا تبدیل آیتم به `draft` در `fi_collections_rebuild_static()`.
+  - افزودن اکشن عمومی و امن `import_seed` برای درون‌ریزی فایل‌های `data/*-seed.json` در قالب‌های دارای اسکیمای کالکشن.
+- **وبلاگ (`modules/blog/lib.php`):** پر کردن اسلات `data-fi-slot="post-category"` و نمایش خودکار تاریخ شمسی (`fi_jalali_date`) در حلقه کارت‌های وبلاگ.
+- **AI Sync (`ai-sync-manager.php`، `api/ai-sync.php`، `admin/ai-sync.php`، `assets/ai-sync.js`):** افزودن اسکوپ کامل `collections` (خروجی، پیش‌نمایش، بکاپ/بازگردانی و اجرای مرحله‌ای).
+
+## [0.9.8.24] - 2027-01-01
+### پایدارسازی کامل AI Sync، رفع ۶ باگ هسته و اجرای مرحله‌ای با نوار پیشرفت
+- **رفع خطای مرگبار روی هاست بدون `php-mbstring` (`core.php`):** افزودن polyfill امن `mb_check_encoding()`.
+- **رفع سقف پنهان ۱۰۰ محصول (`ai-sync-manager.php`):** افزودن `fi_ai_sync_load_all_shop_products()` با صفحه‌بندی حلقه‌ای برای خروجی، شمارش و اسنپ‌شات.
+- **امن‌سازی کامل آپدیت محتوایی فروشگاه (`modules/shop/products-core.php` و `ai-sync-manager.php`):** افزودن `fi_shop_product_update_content()` که صرفاً فیلدهای متنی/رسانه‌ای/ویژگی‌ها را به‌روزرسانی می‌کند و هرگز به قیمت، موجودی و تنوع‌ها (`shop_variants`) دست نمی‌زند؛ ذخیره متای سئوی محصول در مسیر استاندارد `seo.json`.
+- **تکمیل فیلدهای کمپین‌ها و ذخیره استاندارد (`ai-sync-manager.php`):** خروجی و همگام‌سازی کامل فیلدهای کمپین (`kind`، رنگ‌ها، زمان‌بندی، تصاویر دسکتاپ/موبایل) و ذخیره از طریق `fi_campaigns_save()`.
+- **حذف آپلود دوگانه و استریم امن ZIP (`ai-sync-manager.php`، `api/ai-sync.php`، `admin/ai-sync.php`، `assets/ai-sync.js`):** ذخیره یک‌باره بسته با `job_id`، استریم ۶۴ کیلوبایتی با شمارش بایت‌های واقعیِ بازشده، قفل هم‌زمانی، اجرای مرحله‌ای (`apply_chunk`) با `idempotency_key`، نوار پیشرفت ساده فارسی و تلاش مجدد خودکار.
+
+## [0.9.8.23] - 2027-01-01
+### رفع باگ‌های پروفایل/آواتار هدر، به‌روزرسانی GitHub و ویرایش ماتریس دسترسی
+- **رفع باگ عدم نمایش آواتار و نام مالک در هدر (`admin/layout.php`، `assets/fi-design.css`، `assets/system-admin-ext.js`):** مقداردهی صحیح `$siteCfg` در `fi_admin_shell_start()` و رندر مستقیم اسپرایت ۴‌فریمی کاراکتر انتخاب‌شده در هدر بالا با حرکت نرم دوره‌ای (Idle Wiggle هر ۱۲ ثانیه) + انیمیشن روان روی هاور.
+- **رفع باگ مقایسه نسخه GitHub و پیام اشتباه (`updater.php`، `api/updater.php`، `admin/updater.php`):** افزودن وضعیت `is_ahead` و `relation` (`update_available | up_to_date | ahead`) تا وقتی نسخه نصب‌شده جدیدتر از انتشار رسمی GitHub است، پیام شفاف و دقیق نمایش داده شود.
+- **حذف نوار تب تکراری بالای صفحه به‌روزرسانی (`admin/updater.php:28`).**
+- **تکمیل فرم ویرایش مدیر موجود (`admin/system.php` و `assets/system-admin-ext.js`):** افزودن نقش `seo` و چک‌باکس‌های قابل ویرایش ماتریس دسترسی.
+
+## [0.9.8.22] - 2026-12-31
+### Phase 3 — یکپارچه‌سازی JSON اسکنر بصری با AI Sync و استانداردسازی قالب پیش‌فرض
+- **یکپارچه‌سازی کامل `AI Sync` با اسکنر بصری و HTML Baker (`ai-sync-manager.php`):**
+  - در `fi_ai_sync_build_pack()`، فایل‌های HTML جدید به‌صورت خودکار با `fi_scan_site()` اسکن و بدون بازنویسی مقادیر قبلی وارد خروجی JSON می‌شوند (بدون نیاز به باز کردن دستی ویرایشگر بصری).
+  - در `fi_ai_sync_apply_pack()`، پس از ذخیره `content.json`، تغییرات متنی و تصویری بلافاصله با `fi_bake_content_into_html()` درون فایل‌های HTML استاتیک پخت می‌شوند.
+- **استانداردسازی قالب پیش‌فرض (`starter-theme.php` و `assets/shop.js`):** افزودن حالت خالی استاندارد فارسی (`.fi-st-empty`) به‌جای کارت مصنوعی «۰ تومان»، وضعیت لودینگ (`.fi-st-loading`) و بهینه‌سازی ریسپانسیو موبایل بدون سرریز افقی (`overflow-x: hidden`).
+
+## [0.9.8.21] - 2026-12-31
+### Phase 2 — داشبورد دو‌حالته شروع، مسیر ۴گامه ساخت قالب/ماژول و ماتریس دسترسی‌ها
+- **ماتریس دسترسی‌ها و نقش متخصص سئو (`rbac.php` و `admin/system.php`):** افزودن نقش پیش‌فرض `seo` (متخصص سئو و بهینه‌سازی) + امکان شخصی‌سازی تک‌تک مجوزها با چک‌باکس ماتریسی برای هر مدیر (ذخیره‌سازی امن در `storage/admin-perms.json` بدون اجازه ارتقای دسترسی به کلیدهای سیستمی).
+- **داشبورد دو‌حالته (`admin/index.php` و `admin/views/setup-checklist.php`):** نمایش مرکز شروع ۳‌مسیره (ادامه با قالب پیش‌فرض، ساخت قالب اختصاصی با فیگما/AI/کلونر، و مهاجرت از وردپرس) در سایت‌های تازه‌نصب به‌جای کارت‌های صفر، همراه با دکمه ورود به داشبورد عملیاتی و بازگشایی مجدد.
+- **مرکز ۴گامه ساخت قالب و ماژول (`admin/views/theme-integration.php`):** بازطراحی جریان اتصال قالب در ۴ گام شفاف (طراحی/کلونر ← ساخت ماژول PHP پیش از فرانت ← اتصال تیکه‌تیکه HTML با هدر/فوتر یکسان ← پیش‌نمایش امن و انتشار) همراه با راهنمای اختصاصی مهاجرت وردپرس.
+
+## [0.9.8.20] - 2026-12-31
+### Phase 1 — پاک‌سازی کدهای مرده، رفع باگ CSS و تثبیت هدر/فوتر ۳‌حالته
+- **حذف کامل ۶ فایل مرده و بازمانده معماری قبلی:** حذف `onboarding-helper.php`، `admin/onboarding.php`، `admin/audience.php`، `admin/views/content-tabs.php`، `admin/views/audience-tabs.php` و `admin/views/settings-tabs.php` همراه با پاک‌سازی ارجاعات قدیمی.
+- **رفع باگ ۴۰۴ استایل در `hooks.php`:** جایگزینی لینک‌های ناموجود `/assets/fi-tokens.css` و `/assets/fi-ui.css` با `/assets/fi-design.css` در صفحه ماژول غیرفعال.
+- **حل ریشه‌ای باگ هدر/فوتر دوتایی و برگشت Fallback:** افزودن وضعیت صریح `slot_modes` (`auto | partial | theme | none`) در `partials-manager.php`، `api/partials.php` و `shop/store-layout.php` (حذف هدر/فوتر دیگر Fallback پیش‌فرض را برنمی‌گرداند) و افزودن بررسی `header_footer_conflict` در اعتبارسنجی پیش‌نمایش امن (`site-staging.php`).
+
+## [0.9.8.19] - 2026-12-31
+- **Removed Mandatory Onboarding Wizard**: `admin/setup.php` now auto-installs the starter theme if absent, writes `onboarding-done.flag`, and redirects straight into `/admin/index.php`; `/admin/onboarding.php` redirects directly to Dashboard and onboarding banners were removed from `admin/views/setup-checklist.php`.
+- **Restored Clean 0.9.7.3 Explicit IA (4 Groups, Zero 2-Layer Tabs)**: Rebuilt `fi_admin_nav_items()` in `admin/layout.php` into 4 explicit sidebar groups (`سایت و صفحات`, `محتوا و مخاطبان`, `فروشگاه`, `سئو و سیستم`) with direct sidebar items for every module (including `برگه‌ها` and `مجموعه‌ها`); removed overlapping `content-tabs.php`, `audience-tabs.php`, and duplicate `settings-tabs.php` layers in favor of a single unified `admin/views/settings-nav.php` bar.
+- **WordPress Migrator Persistence & History Logs**: Persisted `site_url` + `rest_token` securely in `storage/modules/wp-migrator/connection.json` (auto-loaded in Step 1 and Delta Sync with a clear button); added `list_jobs` / `get_job` API endpoints and an interactive «تاریخچه و گزارش‌های مهاجرت قبلی» viewer in `modules/wp-migrator/admin.php` + `assets/wp-migrator.js`; persisted REST fetch errors and per-batch created/updated/skipped/failed counts into job logs.
+- **Release Sync**: Bumped `VERSION`, `core.php`, `release-manifest.json`, and `tests/run-tests.php` to `0.9.8.19`.
+
+## [0.9.8.18] - 2026-12-31
+- **Admin Navigation & Module Installer**: Unified system breadcrumbs (`ابزارها و سیستم`) and sub-nav tabs across `wp-migrator`, `updater`, and `health`; fixed duplicate dropzone and checkbox styling in the ZIP module installer (`admin/views/profile-card.php`, `assets/admin-widgets.js`).
+- **Product Modal V3 & Blog Cover Media Picker**: Rebuilt `#productDrawer` into the 2-column V3 split layout preserving all existing fields/IDs (`modules/shop/views/products.php`, `assets/shop-admin.js`, `assets/fi-design.css`); wired `#postCoverEmptyHint` and `#postCoverPreview` directly to the global media picker (`modules/blog/admin.php`).
+- **Storefront V3 Starter Theme & Blog Templates**: Unified Home Page starter theme (`starter-theme.php`, `assets/shop.js` with `data-fi-limit`), Blog Index (`modules/blog/templates/index.html` with category filter pills, featured hero card, reading time, and conditional cover thumbnails), and Blog Single Post (`modules/blog/templates/post.html` 2-column layout with author row and related product sidebar) with `shop/store-layout.php` header/footer and `#111827` palette.
+- **WordPress Migrator (SVG & Media Scope Filter)**: Fixed `.svg` import rejection for `text/xml`/`application/xml` MIME types and non-`media/` ZIP paths while retaining `fi_wpm_sanitize_svg()`; added Step 2 Media Filters (`media_scope: 'used' | 'all'` and `include_svg`) across `admin.php`, `wp-migrator.js`, `api.php`, `engine.php`, and `importer-media.php`.
+- **Release Sync**: Bumped `VERSION`, `core.php`, `release-manifest.json`, and `tests/run-tests.php` to `0.9.8.18`.
+
 ## [0.9.8.17] - 2026-12-31
 ### Changed — Complete Tier C Visual Redesign (7/7 Pages, V3 Light-Mode)
 - **Batch 2 (Remaining 4 Tier C Pages):**

@@ -40,21 +40,56 @@ function fi_partials_validate_html(string $html): ?string {
 function fi_partials_read(string $root = FASTILIE_ROOT): array {
   $raw = @file_get_contents(fi_partials_path($root));
   if ($raw === false || $raw === '') {
-    return ['partials' => []];
+    return ['partials' => [], 'slot_modes' => []];
   }
   $d = json_decode($raw, true);
-  if (!is_array($d) || !is_array($d['partials'] ?? null)) {
-    return ['partials' => []];
+  if (!is_array($d)) {
+    return ['partials' => [], 'slot_modes' => []];
   }
-  return ['partials' => $d['partials']];
+  $partials = is_array($d['partials'] ?? null) ? $d['partials'] : [];
+  $slotModes = is_array($d['slot_modes'] ?? null) ? $d['slot_modes'] : [];
+  return ['partials' => $partials, 'slot_modes' => $slotModes];
+}
+
+function fi_partials_slot_mode(string $slot, string $root = FASTILIE_ROOT): string {
+  $slug = fi_partials_normalize_slug($slot);
+  if ($slug === null) return 'auto';
+  $state = fi_partials_read($root);
+  $mode = strtolower(trim((string)($state['slot_modes'][$slug] ?? 'auto')));
+  return in_array($mode, ['auto', 'partial', 'theme', 'none'], true) ? $mode : 'auto';
+}
+
+function fi_partials_set_slot_mode(string $rawSlot, string $mode, string $root = FASTILIE_ROOT): array {
+  $slug = fi_partials_normalize_slug($rawSlot);
+  if ($slug === null) {
+    return ['ok' => false, 'error' => 'invalid_slug', 'message' => 'شناسه بخش نامعتبر است.'];
+  }
+  $mode = strtolower(trim($mode));
+  if (!in_array($mode, ['auto', 'partial', 'theme', 'none'], true)) {
+    return ['ok' => false, 'error' => 'invalid_mode', 'message' => 'حالت نمایش نامعتبر است (auto, partial, theme, none).'];
+  }
+  return (array)fi_with_lock('partials_json', static function () use ($slug, $mode, $root): array {
+    $state = fi_partials_read($root);
+    $state['slot_modes'][$slug] = $mode;
+    if (!fi_partials_write($state, $root)) {
+      return ['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره وضعیت بخش مشترک ناموفق بود.'];
+    }
+    return ['ok' => true, 'slug' => $slug, 'mode' => $mode];
+  }, $root);
 }
 
 function fi_partials_public_map(string $root = FASTILIE_ROOT): array {
   $state = fi_partials_read($root);
+  $modes = is_array($state['slot_modes'] ?? null) ? $state['slot_modes'] : [];
   $map = [];
   foreach ($state['partials'] as $slug => $item) {
+    $s = (string)$slug;
+    $m = strtolower(trim((string)($modes[$s] ?? 'auto')));
+    if ($m === 'none' || $m === 'theme') {
+      continue;
+    }
     if (is_array($item) && is_string($item['html'] ?? null)) {
-      $map[(string)$slug] = $item['html'];
+      $map[$s] = $item['html'];
     }
   }
   return $map;
@@ -106,6 +141,9 @@ function fi_partials_save(string $rawSlug, string $html, string $title = '', str
       'updated_at' => gmdate('c'),
     ];
     $state['partials'][$slug] = $item;
+    if ($slug === 'header' || $slug === 'footer') {
+      $state['slot_modes'][$slug] = 'partial';
+    }
     if (!fi_partials_write($state, $root)) {
       return ['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره بخش مشترک ناموفق بود.'];
     }
@@ -113,20 +151,23 @@ function fi_partials_save(string $rawSlug, string $html, string $title = '', str
   }, $root);
 }
 
-function fi_partials_delete(string $rawSlug, string $root = FASTILIE_ROOT): array {
+function fi_partials_delete(string $rawSlug, string $root = FASTILIE_ROOT, bool $resetToAuto = false): array {
   $slug = fi_partials_normalize_slug($rawSlug);
   if ($slug === null) {
     return ['ok' => false, 'error' => 'invalid_slug', 'message' => 'شناسه بخش مشترک نامعتبر است.'];
   }
-  return (array)fi_with_lock('partials_json', static function () use ($slug, $root): array {
+  return (array)fi_with_lock('partials_json', static function () use ($slug, $root, $resetToAuto): array {
     $state = fi_partials_read($root);
-    if (!isset($state['partials'][$slug])) {
+    $existed = isset($state['partials'][$slug]);
+    unset($state['partials'][$slug]);
+    if ($slug === 'header' || $slug === 'footer') {
+      $state['slot_modes'][$slug] = $resetToAuto ? 'auto' : 'none';
+    } elseif (!$existed) {
       return ['ok' => false, 'error' => 'not_found', 'message' => 'بخش مشترک پیدا نشد.'];
     }
-    unset($state['partials'][$slug]);
     if (!fi_partials_write($state, $root)) {
       return ['ok' => false, 'error' => 'write_failed', 'message' => 'حذف بخش مشترک ناموفق بود.'];
     }
-    return ['ok' => true, 'message' => 'بخش مشترک حذف شد.'];
+    return ['ok' => true, 'mode' => $state['slot_modes'][$slug] ?? 'auto', 'message' => 'بخش مشترک حذف شد.'];
   }, $root);
 }

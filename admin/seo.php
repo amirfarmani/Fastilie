@@ -35,7 +35,11 @@ $hasSitemap = is_file(FASTILIE_ROOT . '/sitemap.xml');
 $hasRobots = is_file(FASTILIE_ROOT . '/robots.txt');
 $curRoutes = function_exists('fi_routes_read') ? fi_routes_read(FASTILIE_ROOT) : ['blog' => 'blog', 'shop' => 'shop', 'product' => 'product'];
 $shopEnabled = function_exists('fi_module_enabled') && fi_module_enabled('shop', FASTILIE_ROOT);
-$previewHost = rtrim((string)($seoState['base_url'] ?? ''), '/') ?: 'https://example.ir';
+$liveScheme = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https') ? 'https' : 'http';
+$liveHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+$liveOrigin = $liveHost !== '' ? ($liveScheme . '://' . $liveHost) : '';
+$cfgSiteUrl = function_exists('fi_config') ? rtrim(trim((string)(fi_config(false, FASTILIE_ROOT)['site_url'] ?? '')), '/') : '';
+$previewHost = rtrim(trim((string)($seoState['base_url'] ?? '')), '/') ?: ($cfgSiteUrl ?: ($liveOrigin ?: 'https://example.ir'));
 
 $e = static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 require_once __DIR__ . '/layout.php';
@@ -53,14 +57,14 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
     </div>
 
     <!-- 1A. Sitemap Status & Full Link Sync -->
-    <section class="s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="sitemap" id="seoSitemapStatusCard">
+    <section class="fi-card s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="sitemap" id="seoSitemapStatusCard">
       <h1>نقشه سایت خودکار (<code>sitemap.xml</code>) و همگام‌سازی لینک‌ها</h1>
       <p class="s-muted">فستی‌لای تمام صفحات عمومی HTML (<?= count($discoveredHtml) ?> صفحه شناسایی‌شده) و نوشته‌های منتشرشده وبلاگ را خودکار در <code>sitemap.xml</code> قرار می‌دهد و صفحات خصوصی یا <code>noindex</code> را حذف می‌کند.</p>
       <div class="s-actions fi-mb-sm">
         <span class="s-pill">وضعیت sitemap.xml: <b><?= $hasSitemap ? 'آماده ✓ (' . (int)$seoState['sitemap_count'] . ' آدرس)' : 'هنوز ساخته نشده' ?></b></span>
         <span class="s-pill">وضعیت robots.txt: <b><?= $hasRobots ? 'آماده ✓' : 'هنوز ساخته نشده' ?></b></span>
-        <?php if ($hasSitemap): ?><a class="s-btn sec" href="/sitemap.xml" target="_blank" rel="noopener">مشاهده sitemap.xml ↗</a><?php endif; ?>
-        <?php if ($hasRobots): ?><a class="s-btn sec" href="/robots.txt" target="_blank" rel="noopener">مشاهده robots.txt ↗</a><?php endif; ?>
+        <?php if ($hasSitemap): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/sitemap.xml" target="_blank" rel="noopener">مشاهده sitemap.xml ↗</a><?php endif; ?>
+        <?php if ($hasRobots): ?><a class="fi-btn fi-btn--secondary fi-btn--sm" href="/robots.txt" target="_blank" rel="noopener">مشاهده robots.txt ↗</a><?php endif; ?>
       </div>
       <div class="fi-subbox">
         <div class="fi-row-between">
@@ -69,8 +73,8 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
             <p class="s-muted fi-m0">تمام صفحات HTML سایت، مقالات وبلاگ و قوانین ریدایرکت را یکجا بررسی و <code>sitemap.xml</code> را بازسازی می‌کند.</p>
           </div>
           <div class="fi-row-gap">
-            <button type="button" class="s-btn sec" id="rebuildSitemapBtn">بازسازی فوری نقشه سایت</button>
-            <button type="button" class="s-btn sec" id="syncAllLinksBtn">بروزرسانی و بازسازی همه لینک‌ها و سئو</button>
+            <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="rebuildSitemapBtn">بازسازی فوری نقشه سایت</button>
+            <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="syncAllLinksBtn">بروزرسانی و بازسازی همه لینک‌ها و سئو</button>
           </div>
         </div>
         <div id="syncAllResult" class="fi-subbox--result" style="display:none"></div>
@@ -78,7 +82,7 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
     </section>
 
     <!-- 1B. Primary Domain & robots.txt -->
-    <section class="s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="sitemap" id="seoDomainRobotsCard">
+    <section class="fi-card s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="sitemap" id="seoDomainRobotsCard">
       <h2>دامنه اصلی و قوانین خزنده‌ها (<code>robots.txt</code>)</h2>
       <p class="s-muted">نشانی دامنه اصلی سایت برای ساخت آدرس‌های دقیق داخل نقشه سایت و قوانین دسترسی موتورهای جستجو.</p>
       <form id="seoGeneralForm" class="s-form">
@@ -89,14 +93,14 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
           <textarea name="robots_txt" dir="ltr" class="fi-mono-ta"><?= $e($seoState['robots_txt']) ?></textarea>
         </label>
         <div class="s-actions">
-          <button type="submit" class="s-btn">ذخیره و تولید sitemap.xml و robots.txt</button>
+          <button type="submit" class="fi-btn fi-btn--primary">ذخیره و تولید sitemap.xml و robots.txt</button>
         </div>
       </form>
     </section>
 
     <!-- 2B. Per-Page Google SEO + Collapsible Social / Advanced -->
     <?php $hasAdvSeo = (trim((string)($curPageSeo['og_title'] ?? '')) !== '' || trim((string)($curPageSeo['og_description'] ?? '')) !== '' || trim((string)($curPageSeo['og_image'] ?? '')) !== '' || trim((string)($curPageSeo['canonical'] ?? '')) !== '' || !empty($curPageSeo['noindex'])); ?>
-    <section class="s-card" data-fi-tab-group="seo" data-fi-tab-panel="pages" id="seoPageCard">
+    <section class="fi-card s-card" data-fi-tab-group="seo" data-fi-tab-panel="pages" id="seoPageCard">
       <h2>سئوی اختصاصی هر صفحه</h2>
       <p class="s-muted">صفحه مورد نظر را انتخاب کنید و عنوان گوگل و توضیحات متای آن را تنظیم نمایید؛ پیش‌نمایش نتیجه گوگل به‌صورت زنده نمایش داده می‌شود.</p>
       <?php if ($usedHtmlFallback): ?>
@@ -144,7 +148,7 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
             <label>تصویر اشتراک‌گذاری (OG Image)
               <div class="fi-media-input-row">
                 <input type="text" id="seoOgImage" name="og_image" dir="ltr" value="<?= $e($curPageSeo['og_image'] ?? '') ?>" placeholder="/uploads/cover.webp یا https://...">
-                <button type="button" class="s-btn sec" data-fi-media-picker="seoOgImage">انتخاب از کتابخانه رسانه</button>
+                <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-fi-media-picker="seoOgImage">انتخاب از کتابخانه رسانه</button>
               </div>
             </label>
             <label class="fi-toggle-row">
@@ -155,27 +159,27 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         </details>
 
         <div class="s-actions">
-          <button type="submit" class="s-btn">ذخیره سئوی این صفحه</button>
+          <button type="submit" class="fi-btn fi-btn--primary">ذخیره سئوی این صفحه</button>
         </div>
       </form>
     </section>
 
     <!-- 2.5. Module URL Prefixes (Permalinks) -->
-    <section class="s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="routes">
+    <section class="fi-card s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="routes">
       <h2>ساختار آدرس‌ها (Permalinks)</h2>
       <p class="s-muted">پیشوند نشانی بخش‌های پویای سایت را دلخواه تغییر دهید (فقط حروف کوچک انگلیسی، عدد و خط تیره). هنگام تغییر، ریدایرکت ۳۰۱ از آدرس قبلی خودکار ثبت، لینک‌های داخلی قالب و ویرایشگر بصری هماهنگ و نقشه سایت بازسازی می‌شوند.</p>
       <form id="seoRoutesForm" class="s-form">
-        <label>پیشوند آدرس وبلاگ (پیش‌فرض: <code>blog</code>)
+        <label><span>پیشوند آدرس وبلاگ (پیش‌فرض: <code>blog</code>)</span>
           <input type="text" name="blog" id="rtBlog" dir="ltr" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]?|[a-z0-9]" value="<?= $e($curRoutes['blog']) ?>" placeholder="مثلاً mag یا magazine" required>
           <span class="s-muted" dir="ltr" id="rtBlogPrev"><?= $e($previewHost . '/' . $curRoutes['blog'] . '/post-slug/') ?></span>
         </label>
         <?php if ($shopEnabled): ?>
           <div class="s-grid">
-            <label>پیشوند آدرس فروشگاه (پیش‌فرض: <code>shop</code>)
+            <label><span>پیشوند آدرس فروشگاه (پیش‌فرض: <code>shop</code>)</span>
               <input type="text" name="shop" id="rtShop" dir="ltr" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]?|[a-z0-9]" value="<?= $e($curRoutes['shop']) ?>" placeholder="مثلاً store یا kala" required>
               <span class="s-muted" dir="ltr" id="rtShopPrev"><?= $e($previewHost . '/' . $curRoutes['shop']) ?></span>
             </label>
-            <label>پیشوند آدرس صفحه محصول (پیش‌فرض: <code>product</code>)
+            <label><span>پیشوند آدرس صفحه محصول (پیش‌فرض: <code>product</code>)</span>
               <input type="text" name="product" id="rtProduct" dir="ltr" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]?|[a-z0-9]" value="<?= $e($curRoutes['product']) ?>" placeholder="مثلاً item یا course" required>
               <span class="s-muted" dir="ltr" id="rtProductPrev"><?= $e($previewHost . '/' . $curRoutes['product'] . '/sample-item/') ?></span>
             </label>
@@ -183,13 +187,13 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         <?php endif; ?>
         <p class="s-muted">مسیرهای سیستمی (<code>admin</code>، <code>api</code>، <code>cart</code>، <code>checkout</code>، <code>account</code>، <code>track</code> و...) رزرو و محافظت‌شده هستند.</p>
         <div class="s-actions">
-          <button type="submit" class="s-btn" id="saveRoutesBtn">ذخیره و اعمال ساختار آدرس‌ها</button>
+          <button type="submit" class="fi-btn fi-btn--primary" id="saveRoutesBtn">ذخیره و اعمال ساختار آدرس‌ها</button>
         </div>
       </form>
     </section>
 
     <!-- 3. WordPress Migration 301 Redirects -->
-    <section class="s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="redirects">
+    <section class="fi-card s-card fi-tab-hidden" data-fi-tab-group="seo" data-fi-tab-panel="redirects">
       <h2>ریدایرکت‌های ۳۰۱ (تغییر آدرس بدون افت سئو)</h2>
       <p class="s-muted">اگر آدرس قدیمی دارید (مثلاً از سایت قبلی یا وردپرس)، آن را به آدرس جدید هدایت کنید. آدرس‌های فارسی (UTF-8)، بلند و <code>/?p=ID</code> از طریق موتور PHP (<code>404.php</code>) و مسیرهای ASCII در <code>.htaccess</code> فعال می‌شوند.</p>
       <div class="fi-redir-head">
@@ -208,13 +212,13 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
               <option value="302" <?= $rc === 302 ? 'selected' : '' ?>>302 — انتقال موقت</option>
               <option value="410" <?= $rc === 410 ? 'selected' : '' ?>>410 — حذف دائمی (Gone)</option>
             </select>
-            <button type="button" class="s-btn danger r-del">حذف</button>
+            <button type="button" class="fi-btn fi-btn--danger fi-btn--sm r-del">حذف</button>
           </div>
         <?php endforeach; ?>
       </div>
       <div class="s-actions fi-mt-sm">
-        <button type="button" class="s-btn sec" id="addRedirBtn">+ افزودن ریدایرکت جدید</button>
-        <button type="button" class="s-btn" id="saveRedirsBtn">ذخیره و اعمال در .htaccess</button>
+        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="addRedirBtn">+ افزودن ریدایرکت جدید</button>
+        <button type="button" class="fi-btn fi-btn--primary" id="saveRedirsBtn">ذخیره و اعمال در .htaccess</button>
       </div>
     </section>
 </div>
@@ -386,7 +390,7 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
       document.getElementById('addRedirBtn')?.addEventListener('click', () => {
         const row = document.createElement('div');
         row.className = 'redir-row';
-        row.innerHTML = '<input type="text" class="r-from" dir="ltr" placeholder="/old-url"><input type="text" class="r-to" dir="ltr" placeholder="/new-url/"><select class="r-code"><option value="301">301 — انتقال دائمی</option><option value="302">302 — انتقال موقت</option><option value="410">410 — حذف دائمی (Gone)</option></select><button type="button" class="s-btn danger r-del">حذف</button>';
+        row.innerHTML = '<input type="text" class="r-from" dir="ltr" placeholder="/old-url"><input type="text" class="r-to" dir="ltr" placeholder="/new-url/"><select class="r-code"><option value="301">301 — انتقال دائمی</option><option value="302">302 — انتقال موقت</option><option value="410">410 — حذف دائمی (Gone)</option></select><button type="button" class="fi-btn fi-btn--danger fi-btn--sm r-del">حذف</button>';
         bindRow(row);
         redirList.appendChild(row);
       });

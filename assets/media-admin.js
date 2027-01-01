@@ -324,6 +324,25 @@
       sort: state.sort, page: String(state.page), per_page: String(state.perPage),
     });
     try {
+      if (container && (!state.items || !state.items.length)) {
+        container.className = state.view === 'list' ? 'md-list' : 'md-grid';
+        container.textContent = '';
+        for (let i = 0; i < 8; i++) {
+          const card = document.createElement('div');
+          card.className = 'fi-skeleton-card';
+          card.setAttribute('aria-hidden', 'true');
+          const thumb = document.createElement('div');
+          thumb.className = 'fi-skeleton';
+          thumb.style.height = state.view === 'list' ? '44px' : '110px';
+          thumb.style.marginBottom = '10px';
+          const l1 = document.createElement('div');
+          l1.className = 'fi-skeleton fi-skeleton-line fi-skeleton-line--lg';
+          const l2 = document.createElement('div');
+          l2.className = 'fi-skeleton fi-skeleton-line fi-skeleton-line--sm';
+          card.append(thumb, l1, l2);
+          container.appendChild(card);
+        }
+      }
       const r = await fetch('/modules/media/api.php?' + params.toString());
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.message || 'خطا در بارگذاری رسانه');

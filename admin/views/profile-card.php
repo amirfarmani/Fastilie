@@ -146,9 +146,9 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
                 <span>فرمت مجاز: فایل فشرده ZIP</span>
               </div>
               <button type="button" class="fi-mod-drop-btn" id="modZipPickBtn">انتخاب فایل</button>
-              <input type="file" name="module_zip" id="moduleZipInput" accept=".zip,application/zip" required class="fi-sr-only">
+              <input type="file" name="module_zip" id="moduleZipInput" accept=".zip,application/zip" required class="fi-sr-only" data-no-dropzone="1">
             </div>
-            <label class="fi-mod-overwrite-row">
+            <label class="fi-mod-overwrite-row fi-toggle-row">
               <input type="checkbox" name="overwrite" id="moduleOverwriteCb" value="1">
               <span>جایگزینی خودکار در صورت وجود نسخه قبلی</span>
             </label>

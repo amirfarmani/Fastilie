@@ -44,8 +44,8 @@ function fi_wpm_check_zip_entry_name(string $rawName): ?string {
   $parts = explode('.', $base);
   if (count($parts) >= 2) {
     $lastExt = end($parts);
-    if ($lastExt === 'svg' && str_starts_with(strtolower($norm), 'media/')) {
-      // Allowed inside media/ only; strictly sanitized by fi_wpm_sanitize_svg() on import.
+    if ($lastExt === 'svg') {
+      // Strictly sanitized by fi_wpm_sanitize_svg() before writing on import.
     } elseif (in_array($lastExt, $forbidden, true)) {
       return 'پسوند فایل غیرمجاز در آرشیو ZIP: .' . $lastExt;
     }

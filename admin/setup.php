@@ -109,7 +109,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         $bypassTok = function_exists('fi_maintenance_bypass_token') ? fi_maintenance_bypass_token(FASTILIE_ROOT) : bin2hex(random_bytes(16));
         @setcookie('fi_admin_bypass', $bypassTok, ['expires' => 0, 'path' => '/', 'secure' => $secure, 'samesite' => 'Lax', 'httponly' => true]);
-        header('Location: /admin/onboarding.php');
+        if (!is_file($root . '/index.html') && is_file($root . '/starter-theme.php')) {
+          require_once $root . '/starter-theme.php';
+          if (function_exists('fi_install_starter_theme')) {
+            fi_install_starter_theme($root, 'فستی‌لای', $dbDriver !== 'json', false);
+          }
+        }
+        @file_put_contents($root . '/storage/onboarding-done.flag', gmdate('c') . "\n", LOCK_EX);
+        header('Location: /admin/index.php');
         exit;
       }
     }

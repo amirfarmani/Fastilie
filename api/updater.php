@@ -21,6 +21,8 @@ if ($method === 'GET') {
       'current_version' => (string)($res['current_version'] ?? FASTILIE_VERSION),
       'latest_version' => (string)($res['latest_version'] ?? ''),
       'has_update' => !empty($res['has_update']),
+    'is_ahead' => !empty($res['is_ahead']),
+    'relation' => (string)($res['relation'] ?? (!empty($res['has_update']) ? 'update_available' : 'up_to_date')),
       'checked_at' => (int)($res['checked_at'] ?? 0),
       'html_url' => (string)($res['html_url'] ?? ''),
     ], 200);

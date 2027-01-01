@@ -11,61 +11,75 @@ if (!function_exists('fi_admin_nav_items')) {
   function fi_admin_nav_items(?string $root = null): array {
     $r = $root ?? FASTILIE_ROOT;
     $modOn = static fn(string $slug): bool => !function_exists('fi_module_enabled') || fi_module_enabled($slug, $r);
-    $isOwner = function_exists('fi_admin_role') && fi_admin_role() === 'owner';
 
-    $bizItems = [];
-    if ($modOn('shop')) {
-      $bizItems[] = ['id' => 'shop', 'label' => 'فروشگاه', 'href' => '/modules/shop/admin.php', 'perm' => 'shop', 'icon' => 'shopping-bag'];
-    }
-    if ($modOn('blog')) {
-      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/blog/admin.php', 'perm' => 'blog', 'icon' => 'pen-tool'];
-    } elseif ($modOn('collections')) {
-      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/collections/admin.php', 'perm' => 'content', 'icon' => 'layers'];
-    } elseif ($modOn('campaigns')) {
-      $bizItems[] = ['id' => 'content', 'label' => 'محتوا', 'href' => '/modules/campaigns/admin.php', 'perm' => 'campaigns', 'icon' => 'megaphone'];
-    }
-    if ($modOn('forms') || $modOn('reviews') || $modOn('users')) {
-      $bizItems[] = ['id' => 'audience', 'label' => 'مخاطبان', 'href' => '/admin/audience.php', 'perm' => null, 'icon' => 'users'];
-    }
-
-    $siteItems = [
-      ['id' => 'pages', 'label' => 'برگه‌ها', 'href' => '/admin/content.php', 'perm' => 'content', 'icon' => 'file-text'],
-      ['id' => 'design', 'label' => 'ظاهر و قالب', 'href' => '/admin/site.php', 'perm' => 'site', 'icon' => 'palette'],
-    ];
-    if ($modOn('media')) {
-      $siteItems[] = ['id' => 'media', 'label' => 'رسانه', 'href' => '/modules/media/admin.php', 'perm' => 'media', 'icon' => 'image'];
-    }
-    $siteItems[] = ['id' => 'seo', 'label' => 'سئو', 'href' => '/admin/seo.php', 'perm' => 'seo', 'icon' => 'globe'];
-
-    $sysItems = [
-      ['id' => 'settings_general', 'label' => 'عمومی و هویت', 'href' => '/admin/settings.php', 'perm' => null, 'icon' => 'sliders'],
-    ];
-    if ($modOn('users')) {
-      $sysItems[] = ['id' => 'settings_comms', 'label' => 'ایمیل و پیامک', 'href' => '/modules/users/admin.php?tab=recovery', 'perm' => 'users', 'icon' => 'inbox'];
-    }
-    if ($isOwner) {
-      $sysItems[] = ['id' => 'settings_rbac', 'label' => 'تیم و دسترسی‌ها', 'href' => '/admin/system.php?tab=rbac', 'perm' => 'settings', 'icon' => 'shield'];
-    }
-    $sysItems[] = ['id' => 'settings_system', 'label' => 'ابزارها و سیستم', 'href' => '/admin/system.php', 'perm' => 'audit_view', 'icon' => 'database'];
-
-    return [
+    $groups = [
       [
-        'group' => '',
+        'group' => 'سایت و صفحات',
         'items' => [
           ['id' => 'dashboard', 'label' => 'داشبورد', 'href' => '/admin/index.php', 'perm' => null, 'icon' => 'home'],
+          ['id' => 'pages', 'label' => 'برگه‌ها', 'href' => '/admin/content.php', 'perm' => 'content', 'icon' => 'file-text'],
+          ['id' => 'site', 'label' => 'قالب و ظاهر', 'href' => '/admin/site.php', 'perm' => 'site', 'icon' => 'palette'],
+          ['id' => 'visual', 'label' => 'ویرایشگر بصری', 'href' => '/admin/visual-editor.php', 'perm' => 'content', 'icon' => 'layers'],
         ],
       ],
-      ['group' => 'کسب‌وکار', 'items' => $bizItems],
-      ['group' => 'سایت و طراحی', 'items' => $siteItems],
       [
-        'group' => 'تنظیمات و سیستم',
-        'id' => 'settings',
-        'icon' => 'settings',
-        'href' => '/admin/settings.php',
-        'collapsible' => true,
-        'items' => $sysItems,
+        'group' => 'محتوا و مخاطبان',
+        'items' => array_values(array_filter([
+          $modOn('blog') ? ['id' => 'blog', 'label' => 'وبلاگ', 'href' => '/modules/blog/admin.php', 'perm' => 'blog', 'icon' => 'pen-tool'] : null,
+          $modOn('collections') ? ['id' => 'collections', 'label' => 'مجموعه‌ها', 'href' => '/modules/collections/admin.php', 'perm' => 'content', 'icon' => 'layers'] : null,
+          $modOn('media') ? ['id' => 'media', 'label' => 'رسانه‌ها', 'href' => '/modules/media/admin.php', 'perm' => 'media', 'icon' => 'image'] : null,
+          $modOn('forms') ? ['id' => 'forms', 'label' => 'فرم‌ها', 'href' => '/modules/forms/admin.php', 'perm' => 'forms', 'icon' => 'inbox'] : null,
+          $modOn('campaigns') ? ['id' => 'campaigns', 'label' => 'کمپین‌ها', 'href' => '/modules/campaigns/admin.php', 'perm' => 'campaigns', 'icon' => 'megaphone'] : null,
+          $modOn('reviews') ? ['id' => 'reviews', 'label' => 'دیدگاه‌ها', 'href' => '/modules/reviews/admin.php', 'perm' => 'reviews', 'icon' => 'star'] : null,
+          $modOn('users') ? ['id' => 'users', 'label' => 'کاربران', 'href' => '/modules/users/admin.php', 'perm' => 'users', 'icon' => 'users'] : null,
+        ])),
       ],
     ];
+
+    if ($modOn('shop')) {
+      $groups[] = [
+        'group' => 'فروشگاه',
+        'items' => [
+          ['id' => 'shop', 'label' => 'فروشگاه و سفارش‌ها', 'href' => '/modules/shop/admin.php', 'perm' => 'shop', 'icon' => 'shopping-bag'],
+        ],
+      ];
+    }
+
+    $groups[] = [
+      'group' => 'سئو و سیستم',
+      'items' => [
+        ['id' => 'seo', 'label' => 'سئو و آدرس‌ها', 'href' => '/admin/seo.php', 'perm' => 'seo', 'icon' => 'globe'],
+        ['id' => 'system', 'label' => 'تنظیمات و سیستم', 'href' => '/admin/settings.php', 'perm' => null, 'icon' => 'settings'],
+      ],
+    ];
+
+    if (function_exists('fi_modules_admin_menus')) {
+      $seenIds = [];
+      foreach ($groups as $grp) {
+        foreach ($grp['items'] as $it) { $seenIds[(string)$it['id']] = true; }
+      }
+      foreach (fi_modules_admin_menus($r) as $mm) {
+        if (isset($seenIds[$mm['id']])) continue;
+        $targetIdx = null;
+        foreach ($groups as $gi => $grp) {
+          if ($grp['group'] === $mm['group']) { $targetIdx = $gi; break; }
+        }
+        if ($targetIdx === null) {
+          $groups[] = ['group' => $mm['group'] !== '' ? $mm['group'] : 'ماژول‌ها', 'items' => []];
+          $targetIdx = count($groups) - 1;
+        }
+        $groups[$targetIdx]['items'][] = [
+          'id' => $mm['id'],
+          'label' => $mm['label'],
+          'href' => $mm['href'],
+          'perm' => $mm['perm'],
+          'icon' => $mm['icon'],
+        ];
+        $seenIds[$mm['id']] = true;
+      }
+    }
+
+    return $groups;
   }
 }
 
@@ -110,7 +124,7 @@ if (!function_exists('fi_admin_sidebar_badges')) {
       }
       if (function_exists('fi_updater_cache_read')) {
         $uc = fi_updater_cache_read($root);
-        if (!empty($uc['has_update'])) $badges['settings'] = 1;
+        if (!empty($uc['has_update'])) { $badges['settings'] = 1; $badges['system'] = 1; }
       }
     }
     return $badges;
@@ -222,10 +236,6 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
       $crumbs[] = ['label' => 'برگه‌های سایت', 'href' => ''];
       return $crumbs;
     }
-    if (str_ends_with($script, '/admin/audience.php')) {
-      $crumbs[] = ['label' => 'مخاطبان و پیام‌ها', 'href' => ''];
-      return $crumbs;
-    }
     if (str_ends_with($script, '/admin/settings.php')) {
       $crumbs[] = ['label' => 'تنظیمات و سیستم', 'href' => ''];
       return $crumbs;
@@ -287,7 +297,7 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
 
     // Audience sub-modules
     if ($normalizedNav === 'audience') {
-      $crumbs[] = ['label' => 'مخاطبان', 'href' => '/admin/audience.php'];
+      $crumbs[] = ['label' => 'فرم‌ها و پیام‌ها', 'href' => '/modules/forms/admin.php'];
       $crumbs[] = ['label' => $pageTitle, 'href' => ''];
       return $crumbs;
     }
@@ -306,10 +316,18 @@ if (!function_exists('fi_admin_resolve_breadcrumbs')) {
           'maintenance' => 'حالت تعمیر و گزارش خطا',
         ];
         if ($tab !== '' && isset($sysTabs[$tab])) {
-          $crumbs[] = ['label' => 'سیستم و نگهداری', 'href' => '/admin/system.php'];
+          $crumbs[] = ['label' => 'ابزارها و سیستم', 'href' => '/admin/system.php'];
           $crumbs[] = ['label' => $sysTabs[$tab], 'href' => ''];
           return $crumbs;
         }
+      } elseif (
+        str_ends_with($script, '/modules/wp-migrator/admin.php')
+        || str_ends_with($script, '/admin/updater.php')
+        || str_ends_with($script, '/admin/health.php')
+      ) {
+        $crumbs[] = ['label' => 'ابزارها و سیستم', 'href' => '/admin/system.php'];
+        $crumbs[] = ['label' => $pageTitle, 'href' => ''];
+        return $crumbs;
       } elseif (str_ends_with($script, '/admin/site.php')) {
         $siteTabs = [
           'pages' => 'صفحات سایت',
@@ -370,13 +388,15 @@ if (!function_exists('fi_admin_shell_start')) {
   function fi_admin_shell_start(string $pageTitle, string $activeNav = '', array $opts = []): void {
     $rawActiveNav = $activeNav;
     $navMap = [
-      'blog' => 'content', 'collections' => 'content', 'campaigns' => 'content',
-      'visual' => 'pages', 'pages' => 'pages',
-      'site' => 'design', 'fonts' => 'design', 'ai-sync' => 'design',
-      'media' => 'media',
-      'seo' => 'seo',
-      'forms' => 'audience', 'reviews' => 'audience', 'users' => 'audience',
-      'system' => 'settings', 'updater' => 'settings', 'health' => 'settings', 'wp-migrator' => 'settings',
+      'content' => 'pages', 'pages' => 'pages', 'visual' => 'visual',
+      'design' => 'site', 'site' => 'site', 'fonts' => 'site', 'ai-sync' => 'site',
+      'blog' => 'blog', 'collections' => 'collections', 'campaigns' => 'campaigns',
+      'media' => 'media', 'forms' => 'forms', 'reviews' => 'reviews', 'users' => 'users',
+      'audience' => 'forms',
+      'shop' => 'shop', 'seo' => 'seo',
+      'settings' => 'system', 'settings_general' => 'system', 'settings_rbac' => 'system',
+      'settings_system' => 'system', 'settings_comms' => 'users',
+      'system' => 'system', 'updater' => 'system', 'health' => 'system', 'wp-migrator' => 'system',
     ];
     if (isset($navMap[$activeNav])) $activeNav = $navMap[$activeNav];
     $curScript = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
@@ -433,7 +453,7 @@ if (!function_exists('fi_admin_shell_start')) {
     if ($extraHead !== '') {
       echo $extraHead . "\n";
     }
-    $fiAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'coral';
+    $fiAccent = function_exists('fi_admin_accent_read') ? fi_admin_accent_read(FASTILIE_ROOT) : 'charcoal';
     echo "</head>\n<body class=\"fi-admin-body\" data-accent=\"{$e($fiAccent)}\">\n";
     echo "<div class=\"fi-shell\">\n";
     echo "  <div class=\"fi-sidebar-backdrop\" data-fi-sidebar-close></div>\n";
@@ -513,6 +533,7 @@ if (!function_exists('fi_admin_shell_start')) {
     $outIco = function_exists('fi_icon') ? fi_icon('log-out', 15) : '';
     $roleKey = function_exists('fi_admin_role') ? fi_admin_role() : 'owner';
     $roleText = (defined('FASTILIE_ROLE_LABELS') && isset(FASTILIE_ROLE_LABELS[$roleKey])) ? (string)FASTILIE_ROLE_LABELS[$roleKey] : 'مدیر سایت';
+    $siteCfg = function_exists('fi_config') ? fi_config(false, FASTILIE_ROOT) : [];
     $ownerDispCfg = trim((string)($siteCfg['owner_display_name'] ?? ''));
     if ($roleKey === 'owner' && $ownerDispCfg !== '') {
       $adminDisplay = $ownerDispCfg;
@@ -523,7 +544,17 @@ if (!function_exists('fi_admin_shell_start')) {
     $avatarChar = mb_strtoupper(mb_substr(trim($adminDisplay) !== '' ? trim($adminDisplay) : 'م', 0, 1));
     $rawAvatar = trim((string)($siteCfg['admin_avatar'] ?? ''));
     $adminAvatar = ($rawAvatar !== '' && (str_starts_with($rawAvatar, '/') || preg_match('#^https?://#i', $rawAvatar))) ? $rawAvatar : '';
-    $avatarInner = $adminAvatar !== '' ? ('<img src="' . $e($adminAvatar) . '" alt="" class="fi-profile-avatar-img">') : $e($avatarChar);
+    $avatarPresetId = '';
+    if ($adminAvatar !== '' && preg_match('#^/assets/avatars/(cat|panda|whale|penguin|octopus|fox|owl|bunny)\.webp$#', $adminAvatar, $_avm)) {
+      $avatarPresetId = (string)$_avm[1];
+    }
+    if ($avatarPresetId !== '') {
+      $avatarInner = '<span class="fi-profile-avatar-sprite fl-avatar-anim fl-avatar-anim--' . $e($avatarPresetId) . '" aria-hidden="true"></span>';
+    } elseif ($adminAvatar !== '') {
+      $avatarInner = '<img src="' . $e($adminAvatar) . '" alt="" class="fi-profile-avatar-img">';
+    } else {
+      $avatarInner = $e($avatarChar);
+    }
     echo "  </aside>\n";
     echo "  <div class=\"fi-main\">\n";
     $searchIco = function_exists('fi_icon') ? fi_icon('search', 15) : '';
@@ -541,6 +572,9 @@ if (!function_exists('fi_admin_shell_start')) {
       . '<span class="fi-topbar-user-chev" aria-hidden="true">' . $chevDown . '</span>'
       . '</summary>'
       . '<div class="fi-topbar-user-pop">'
+      . (fi_admin_role() === 'owner'
+          ? '<a href="/admin/system.php?tab=security#login-gate-section" class="fi-topbar-user-link">' . (function_exists('fi_icon') ? fi_icon('user', 15) : '') . '<span>تنظیمات پروفایل و آواتار</span></a>'
+          : '')
       . '<a href="/admin/settings.php" class="fi-topbar-user-link">' . $setIco . '<span>تنظیمات پنل</span></a>'
       . '<form method="post" action="/admin/logout.php" class="fi-profile-logout"><input type="hidden" name="csrf" value="' . $e(fi_csrf()) . '"><button type="submit" class="fi-topbar-user-link fi-topbar-user-link--danger fi-logout-btn">' . $outIco . '<span>خروج از حساب</span></button></form>'
       . '</div>'

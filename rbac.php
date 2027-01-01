@@ -12,6 +12,7 @@ const FASTILIE_ROLES = [
   'admin' => ['site', 'pages', 'partials', 'content', 'seo', 'blog', 'forms', 'users', 'shop', 'orders', 'media', 'reviews', 'campaigns', 'health', 'audit_view'],
   'shop_manager' => ['shop', 'orders', 'forms', 'media', 'reviews', 'campaigns'],
   'editor' => ['content', 'blog', 'media', 'reviews', 'campaigns'],
+  'seo' => ['seo', 'blog', 'pages', 'content', 'media'],
 ];
 
 const FASTILIE_ROLE_LABELS = [
@@ -19,6 +20,25 @@ const FASTILIE_ROLE_LABELS = [
   'admin' => 'مدیر سایت',
   'shop_manager' => 'اپراتور فروشگاه و سفارش‌ها',
   'editor' => 'نویسنده و ویرایشگر محتوا',
+  'seo' => 'متخصص سئو و بهینه‌سازی',
+];
+
+const FASTILIE_PERM_LABELS = [
+  'site' => 'قالب و ظاهر سایت',
+  'pages' => 'برگه‌ها',
+  'partials' => 'هدر و فوتر سراسری',
+  'content' => 'ویرایشگر بصری و محتوا',
+  'blog' => 'وبلاگ و مقالات',
+  'media' => 'رسانه‌ها',
+  'shop' => 'محصولات و فروشگاه',
+  'orders' => 'سفارش‌ها',
+  'forms' => 'فرم‌ها و پیام‌ها',
+  'reviews' => 'دیدگاه‌ها',
+  'users' => 'کاربران و مشتریان',
+  'campaigns' => 'کمپین‌ها و تخفیف‌ها',
+  'seo' => 'سئو و ریدایرکت‌ها',
+  'health' => 'سلامت هاست',
+  'audit_view' => 'مشاهده لاگ‌ها',
 ];
 
 function fi_rbac_admins_json_path(string $root = FASTILIE_ROOT): string {
@@ -96,9 +116,75 @@ function fi_admin_username(): string {
   return (string)($_SESSION['fi_admin_username'] ?? 'owner');
 }
 
+function fi_rbac_custom_perms_path(string $root = FASTILIE_ROOT): string {
+  return rtrim($root, '/') . '/storage/admin-perms.json';
+}
+
+function fi_rbac_sanitize_perms(mixed $raw, ?string $root = null): ?array {
+  if (!is_array($raw)) return null;
+  $allowed = array_keys(FASTILIE_PERM_LABELS);
+  $modMap = fi_rbac_module_perms_map($root);
+  foreach (array_keys($modMap) as $mk) {
+    $allowed[] = $mk;
+  }
+  $allowedSet = array_flip($allowed);
+  $clean = [];
+  foreach ($raw as $item) {
+    if (!is_string($item)) continue;
+    $k = strtolower(trim($item));
+    if ($k !== '' && isset($allowedSet[$k])) {
+      $clean[$k] = true;
+    }
+  }
+  return array_keys($clean);
+}
+
+function fi_rbac_read_custom_perms_map(string $root = FASTILIE_ROOT): array {
+  $p = fi_rbac_custom_perms_path($root);
+  if (!is_file($p)) return [];
+  $d = json_decode((string)@file_get_contents($p), true);
+  return is_array($d) ? $d : [];
+}
+
+function fi_rbac_save_custom_perms(string $username, ?array $perms, string $root = FASTILIE_ROOT): void {
+  $u = strtolower(trim($username));
+  if ($u === '' || $u === 'owner') return;
+  fi_with_lock('admin_perms_json', static function () use ($u, $perms, $root): void {
+    $p = fi_rbac_custom_perms_path($root);
+    $map = fi_rbac_read_custom_perms_map($root);
+    if ($perms === null) {
+      unset($map[$u]);
+    } else {
+      $map[$u] = array_values($perms);
+    }
+    fi_rbac_atomic_write($p, $map);
+  }, $root);
+}
+
+function fi_rbac_get_admin_perms(string $username, string $role, string $root = FASTILIE_ROOT): array {
+  if ($role === 'owner') return ['*'];
+  $u = strtolower(trim($username));
+  $map = fi_rbac_read_custom_perms_map($root);
+  if ($u !== '' && isset($map[$u]) && is_array($map[$u])) {
+    return $map[$u];
+  }
+  return FASTILIE_ROLES[$role] ?? [];
+}
+
 function fi_admin_can(string $perm): bool {
   $role = fi_admin_role();
   if ($role === null) return false;
+  if ($role === 'owner') return true;
+  if (isset($_SESSION['fi_admin_perms']) && is_array($_SESSION['fi_admin_perms'])) {
+    return in_array($perm, $_SESSION['fi_admin_perms'], true);
+  }
+  $u = fi_admin_username();
+  if ($u !== '' && $u !== 'owner') {
+    $map = fi_rbac_read_custom_perms_map(FASTILIE_ROOT);
+    if (isset($map[$u]) && is_array($map[$u])) {
+      return in_array($perm, $map[$u], true);
+    }
+  }
   return fi_rbac_role_has_perm($role, $perm);
 }
 
@@ -298,6 +384,10 @@ function fi_rbac_authenticate(string $username, string $password, string $root =
         }, $root);
       }
       unset($staff['password_hash']);
+      $cpMap = fi_rbac_read_custom_perms_map($root);
+      if (isset($cpMap[$u]) && is_array($cpMap[$u])) {
+        $staff['perms'] = $cpMap[$u];
+      }
       return $staff;
     }
     return null;
@@ -317,7 +407,7 @@ function fi_rbac_create_admin(array $input, string $root = FASTILIE_ROOT): array
     return ['ok' => false, 'error' => 'invalid_username', 'message' => 'نام کاربری نامعتبر است (۳ تا ۳۲ کاراکتر انگلیسی کوچک، شروع با حرف).'];
   }
   $role = strtolower(trim((string)($input['role'] ?? 'editor')));
-  if (!in_array($role, ['admin', 'shop_manager', 'editor'], true)) {
+  if (!in_array($role, ['admin', 'shop_manager', 'editor', 'seo'], true)) {
     return ['ok' => false, 'error' => 'invalid_role', 'message' => 'نقش انتخاب‌شده معتبر نیست.'];
   }
   $password = (string)($input['password'] ?? '');
@@ -342,11 +432,13 @@ function fi_rbac_create_admin(array $input, string $root = FASTILIE_ROOT): array
     } catch (Throwable $e) {
       return ['ok' => false, 'error' => 'duplicate_username', 'message' => 'این نام کاربری قبلاً ثبت شده است.'];
     }
-    fi_audit_log('admin_created', $username, ['role' => $role], $root);
-    return ['ok' => true, 'admin' => ['id' => $id, 'username' => $username, 'email' => $email, 'name' => $name, 'role' => $role, 'status' => 'active'], 'message' => 'حساب مدیر جدید ساخته شد.'];
+    $customPerms = array_key_exists('perms', $input) ? fi_rbac_sanitize_perms($input['perms'], $root) : null;
+    if ($customPerms !== null) { fi_rbac_save_custom_perms($username, $customPerms, $root); }
+    fi_audit_log('admin_created', $username, ['role' => $role, 'custom_perms' => $customPerms !== null], $root);
+    return ['ok' => true, 'admin' => ['id' => $id, 'username' => $username, 'email' => $email, 'name' => $name, 'role' => $role, 'status' => 'active', 'perms' => $customPerms ?? (FASTILIE_ROLES[$role] ?? [])], 'message' => 'حساب مدیر جدید ساخته شد.'];
   }
 
-  return (array)fi_with_lock('admins_json', static function () use ($username, $email, $name, $hash, $role, $now, $root): array {
+  return (array)fi_with_lock('admins_json', static function () use ($username, $email, $name, $hash, $role, $now, $root, $input): array {
     $p = fi_rbac_admins_json_path($root);
     $list = json_decode((string)@file_get_contents($p), true);
     if (!is_array($list)) $list = [];
@@ -372,7 +464,12 @@ function fi_rbac_create_admin(array $input, string $root = FASTILIE_ROOT): array
       return ['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره مدیر جدید ناموفق بود.'];
     }
     unset($rec['password_hash']);
-    fi_audit_log('admin_created', $username, ['role' => $role], $root);
+    $customPerms = array_key_exists('perms', $input) ? fi_rbac_sanitize_perms($input['perms'], $root) : null;
+    if ($customPerms !== null) {
+      fi_rbac_save_custom_perms($username, $customPerms, $root);
+      $rec['perms'] = $customPerms;
+    }
+    fi_audit_log('admin_created', $username, ['role' => $role, 'custom_perms' => $customPerms !== null], $root);
     return ['ok' => true, 'admin' => $rec, 'message' => 'حساب مدیر جدید ساخته شد.'];
   }, $root);
 }
@@ -383,7 +480,7 @@ function fi_rbac_update_admin(string $targetUsername, array $input, string $root
     return ['ok' => false, 'error' => 'protected_account', 'message' => 'حساب مالک کل از این بخش قابل تغییر نیست.'];
   }
   $role = isset($input['role']) ? strtolower(trim((string)$input['role'])) : null;
-  if ($role !== null && !in_array($role, ['admin', 'shop_manager', 'editor'], true)) {
+  if ($role !== null && !in_array($role, ['admin', 'shop_manager', 'editor', 'seo'], true)) {
     return ['ok' => false, 'error' => 'invalid_role', 'message' => 'نقش انتخاب‌شده معتبر نیست.'];
   }
   $status = isset($input['status']) ? strtolower(trim((string)$input['status'])) : null;
@@ -411,7 +508,11 @@ function fi_rbac_update_admin(string $targetUsername, array $input, string $root
     if (isset($input['name'])) { $sets[] = 'name = :n'; $params[':n'] = mb_substr(trim((string)$input['name']), 0, 100); }
     $st = $pdo->prepare("UPDATE {$t} SET " . implode(', ', $sets) . " WHERE username = :u");
     $st->execute($params);
-    fi_audit_log('admin_updated', $u, array_filter(['role' => $role, 'status' => $status, 'password_changed' => $newPass !== '']), $root);
+    if (array_key_exists('perms', $input)) {
+      $cp = fi_rbac_sanitize_perms($input['perms'], $root);
+      fi_rbac_save_custom_perms($u, $cp, $root);
+    }
+    fi_audit_log('admin_updated', $u, array_filter(['role' => $role, 'status' => $status, 'password_changed' => $newPass !== '', 'perms_updated' => array_key_exists('perms', $input)]), $root);
     return ['ok' => true, 'message' => 'اطلاعات مدیر به‌روزرسانی شد.'];
   }
 
@@ -436,7 +537,11 @@ function fi_rbac_update_admin(string $targetUsername, array $input, string $root
     if (!fi_rbac_atomic_write($p, $list)) {
       return ['ok' => false, 'error' => 'write_failed', 'message' => 'به‌روزرسانی ناموفق بود.'];
     }
-    fi_audit_log('admin_updated', $u, array_filter(['role' => $role, 'status' => $status, 'password_changed' => $newPass !== '']), $root);
+    if (array_key_exists('perms', $input)) {
+      $cp = fi_rbac_sanitize_perms($input['perms'], $root);
+      fi_rbac_save_custom_perms($u, $cp, $root);
+    }
+    fi_audit_log('admin_updated', $u, array_filter(['role' => $role, 'status' => $status, 'password_changed' => $newPass !== '', 'perms_updated' => array_key_exists('perms', $input)]), $root);
     return ['ok' => true, 'message' => 'اطلاعات مدیر به‌روزرسانی شد.'];
   }, $root);
 }

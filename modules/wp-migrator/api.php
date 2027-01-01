@@ -44,6 +44,49 @@ if ($method === 'GET') {
     }
     fi_json(['ok' => true, 'slug' => (string)($rec['slug'] ?? $slug), 'title' => (string)($rec['title'] ?? ''), 'prompt' => $prompt]);
   }
+  if ($action === 'list_jobs') {
+    $conn = fi_wpm_conn_read(FASTILIE_ROOT);
+    fi_json([
+      'ok' => true,
+      'jobs' => fi_wpm_list_jobs(FASTILIE_ROOT, 20),
+      'connection' => [
+        'site_url' => $conn['site_url'],
+        'has_token' => $conn['token'] !== '',
+        'saved_at' => $conn['saved_at'],
+      ],
+    ]);
+  }
+  if ($action === 'get_job') {
+    $gid = trim((string)($_GET['job_id'] ?? ''));
+    $gjob = fi_wpm_job_read($gid, FASTILIE_ROOT);
+    if ($gjob === null) {
+      fi_json(['ok' => false, 'error' => 'job_not_found', 'message' => 'گزارش موردنظر یافت نشد.'], 404);
+    }
+    $failedSafe = [];
+    foreach ((array)($gjob['failed'] ?? []) as $f) {
+      if (!is_array($f)) continue;
+      $failedSafe[] = [
+        'entity' => (string)($f['entity'] ?? ''),
+        'id' => (string)($f['id'] ?? ''),
+        'error' => (string)($f['error'] ?? ''),
+      ];
+    }
+    fi_json([
+      'ok' => true,
+      'job' => [
+        'job_id' => (string)($gjob['job_id'] ?? ''),
+        'source_type' => (string)($gjob['source_type'] ?? ''),
+        'site_url' => (string)($gjob['site_url'] ?? ''),
+        'status' => (string)($gjob['status'] ?? ''),
+        'created_at' => (string)($gjob['created_at'] ?? ''),
+        'updated_at' => (string)($gjob['updated_at'] ?? ''),
+        'stats' => is_array($gjob['stats'] ?? null) ? $gjob['stats'] : [],
+        'logs' => is_array($gjob['logs'] ?? null) ? $gjob['logs'] : [],
+        'failed' => $failedSafe,
+        'options' => is_array($gjob['options'] ?? null) ? $gjob['options'] : [],
+      ],
+    ]);
+  }
   $jobId = trim((string)($_GET['job_id'] ?? ''));
   $job = fi_wpm_job_read($jobId, FASTILIE_ROOT);
   if ($job === null) {
@@ -99,6 +142,13 @@ if ($action === 'upload') {
 if ($action === 'test_connection') {
   $siteUrl = trim((string)($in['site_url'] ?? ''));
   $token = trim((string)($in['token'] ?? ''));
+  if ($token === '') {
+    $savedConn = fi_wpm_conn_read(FASTILIE_ROOT);
+    if ($savedConn['token'] !== '' && ($siteUrl === '' || rtrim($siteUrl, '/') === rtrim($savedConn['site_url'], '/'))) {
+      $token = $savedConn['token'];
+      if ($siteUrl === '') $siteUrl = $savedConn['site_url'];
+    }
+  }
   if ($siteUrl === '') {
     fi_json(['ok' => false, 'error' => 'missing_url', 'message' => 'آدرس سایت وردپرس الزامی است.'], 422);
   }
@@ -138,7 +188,8 @@ if ($action === 'test_connection') {
     'rest_token' => $token,
   ], FASTILIE_ROOT);
   if (!empty($job['design_tokens']) && is_array($job['design_tokens'])) { fi_wpm_save_design_tokens($job['design_tokens'], FASTILIE_ROOT); }
-  fi_json(['ok' => true, 'job_id' => $job['job_id'], 'manifest' => $manifest]);
+  fi_wpm_conn_write($siteUrl, $token, FASTILIE_ROOT);
+  fi_json(['ok' => true, 'job_id' => $job['job_id'], 'manifest' => $manifest, 'connection_saved' => true]);
 }
 
 if ($action === 'dry_run') {
@@ -150,6 +201,8 @@ if ($action === 'dry_run') {
   if (array_key_exists('convert_currency', $in)) { $extraOpts['convert_currency'] = (bool)$in['convert_currency']; }
   if (array_key_exists('published_products_only', $in)) { $extraOpts['published_products_only'] = (bool)$in['published_products_only']; }
   if (isset($in['product_category_ids']) && is_array($in['product_category_ids'])) { $extraOpts['product_category_ids'] = $in['product_category_ids']; }
+  if (isset($in['media_scope'])) { $extraOpts['media_scope'] = (string)$in['media_scope']; }
+  if (array_key_exists('include_svg', $in)) { $extraOpts['include_svg'] = (bool)$in['include_svg']; }
   $res = fi_wpm_dry_run($jobId, $entities, $policy, $elMode, FASTILIE_ROOT, $extraOpts);
   if (!$res['ok']) {
     fi_json($res, 422);
@@ -167,9 +220,18 @@ if ($action === 'run_batch') {
   fi_json($res);
 }
 
+if ($action === 'clear_connection') {
+  fi_wpm_conn_clear(FASTILIE_ROOT);
+  fi_json(['ok' => true]);
+}
+
 if ($action === 'delta_sync') {
   $siteUrl = trim((string)($in['site_url'] ?? ''));
   $token = trim((string)($in['token'] ?? ''));
+  if ($token === '') {
+    $savedConn = fi_wpm_conn_read(FASTILIE_ROOT);
+    $token = $savedConn['token'];
+  }
   $rawAfter = trim((string)($in['updated_after'] ?? ''));
   if ($siteUrl === '') {
     $latest = fi_wpm_sync_state_latest(FASTILIE_ROOT, 'rest');

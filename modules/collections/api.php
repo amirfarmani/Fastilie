@@ -17,7 +17,7 @@ fi_require_perm('content');
 fi_verify_csrf();
 
 // Schema management actions require 'site' permission (Owner / Admin)
-if (in_array($action, ['install_preset', 'save_schema', 'delete_schema', 'sync_theme_schema'], true)) {
+if (in_array($action, ['install_preset', 'save_schema', 'delete_schema', 'sync_theme_schema', 'import_seed'], true)) {
   fi_require_perm('site');
   if ($action === 'install_preset') {
     $presetKey = strtolower(trim((string)($in['preset'] ?? '')));
@@ -46,6 +46,12 @@ if (in_array($action, ['install_preset', 'save_schema', 'delete_schema', 'sync_t
   }
   if ($action === 'sync_theme_schema') {
     $res = fi_collections_sync_theme_schema(FASTILIE_ROOT);
+    fi_json($res, !empty($res['ok']) ? 200 : 422);
+  }
+  if ($action === 'import_seed') {
+    $onlyCol = trim((string)($in['collection'] ?? ''));
+    $overwrite = !empty($in['overwrite']);
+    $res = fi_collections_import_seed(FASTILIE_ROOT, $onlyCol !== '' ? $onlyCol : null, $overwrite);
     fi_json($res, !empty($res['ok']) ? 200 : 422);
   }
 }

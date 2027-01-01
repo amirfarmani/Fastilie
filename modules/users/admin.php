@@ -75,11 +75,6 @@ fi_admin_shell_start(
 );
 ?>
 <div class="u-wrap">
-  <?php if ($isRecoveryMode): ?>
-    <?php require_once dirname(__DIR__, 2) . '/admin/views/settings-tabs.php'; fi_render_settings_tabs('comms'); ?>
-  <?php else: ?>
-    <?php require_once dirname(__DIR__, 2) . '/admin/views/audience-tabs.php'; fi_render_audience_tabs('users'); ?>
-  <?php endif; ?>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
   <?php if ($viewUser !== null):

@@ -23,11 +23,30 @@ if (!function_exists('mb_strtolower')) {
 if (!function_exists('mb_strpos')) {
   function mb_strpos(string $h, string $n, int $o = 0, ?string $enc = null): int|false { return strpos($h, $n, $o); }
 }
+if (!function_exists('mb_check_encoding')) {
+  function mb_check_encoding(array|string|null $value = null, ?string $encoding = null): bool {
+    if ($value === null) return true;
+    if (is_array($value)) {
+      foreach ($value as $v) {
+        if (!mb_check_encoding($v, $encoding)) return false;
+      }
+      return true;
+    }
+    $enc = strtoupper(trim((string)($encoding ?? 'UTF-8')));
+    if ($enc === '' || $enc === 'UTF-8' || $enc === 'UTF8') {
+      return preg_match('//u', (string)$value) === 1;
+    }
+    if ($enc === 'ASCII') {
+      return preg_match('/^[\x00-\x7F]*$/', (string)$value) === 1;
+    }
+    return true;
+  }
+}
 
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.8.17';
+const FASTILIE_VERSION = '0.9.8.30';
 
 function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;
@@ -268,6 +287,7 @@ function fi_logged_in(): bool {
       return false;
     }
     $_SESSION['fi_admin_role'] = (string)($rec['role'] ?? 'editor');
+      if (isset($rec['perms']) && is_array($rec['perms'])) { $_SESSION['fi_admin_perms'] = $rec['perms']; } else { unset($_SESSION['fi_admin_perms']); }
   }
   return true;
 }

@@ -25,7 +25,7 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
   'extra_head' => $extraHead,
 ]);
 ?>
-<?php require_once dirname(__DIR__, 2) . '/admin/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
+<?php require_once dirname(__DIR__, 2) . '/admin/views/settings-nav.php'; fi_settings_hub_nav('wp-migrator', false); ?>
 <div class="wpm-wrap" id="wpmApp" data-csrf="<?= htmlspecialchars(fi_csrf(), ENT_QUOTES, 'UTF-8') ?>" data-api="/modules/wp-migrator/api.php">
   <ol class="wpm-stepper" aria-label="مراحل مهاجرت">
     <li class="wpm-step active" data-step="1"><span class="wpm-step-num">۱</span><span class="wpm-step-label">اتصال به سایت قدیمی</span></li>
@@ -75,19 +75,23 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
       <div class="wpm-inline-status" id="wpmZipStatus" hidden></div>
     </div>
 
+    <?php $wpmSavedConn = function_exists('fi_wpm_conn_read') ? fi_wpm_conn_read(FASTILIE_ROOT) : ['site_url' => '', 'token' => '']; ?>
     <div class="wpm-source-pane" data-source-pane="rest">
       <div class="wpm-form-grid">
         <div class="wpm-field">
           <label for="wpmRestUrl">آدرس سایت وردپرس</label>
-          <input type="url" id="wpmRestUrl" class="fi-input" placeholder="https://example.com" dir="ltr">
+          <input type="url" id="wpmRestUrl" class="fi-input" placeholder="https://example.com" dir="ltr" value="<?= htmlspecialchars((string)$wpmSavedConn['site_url'], ENT_QUOTES, 'UTF-8') ?>">
         </div>
         <div class="wpm-field">
-          <label for="wpmRestToken">توکن اتصال</label>
-          <input type="password" id="wpmRestToken" class="fi-input" placeholder="توکن تولیدشده در افزونه وردپرس" dir="ltr" autocomplete="off">
+          <label for="wpmRestToken">توکن اتصال<?= $wpmSavedConn['token'] !== '' ? ' (ذخیره‌شده)' : '' ?></label>
+          <input type="password" id="wpmRestToken" class="fi-input" placeholder="<?= $wpmSavedConn['token'] !== '' ? 'توکن ذخیره شده است (برای تغییر مقدار جدید بزنید)' : 'توکن تولیدشده در افزونه وردپرس' ?>" dir="ltr" autocomplete="off" value="<?= htmlspecialchars((string)$wpmSavedConn['token'], ENT_QUOTES, 'UTF-8') ?>">
         </div>
       </div>
       <div class="wpm-actions-row">
         <button type="button" class="fi-btn fi-btn--primary" id="wpmTestRestBtn">اتصال و خواندن اطلاعات سایت</button>
+        <?php if ($wpmSavedConn['token'] !== '' || $wpmSavedConn['site_url'] !== ''): ?>
+          <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="wpmClearConnBtn">پاک کردن اتصال ذخیره‌شده</button>
+        <?php endif; ?>
       </div>
     </div>
 
@@ -156,6 +160,27 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
         </div>
         <div class="wpm-cat-chips" id="wpmCatChecks"></div>
       </div>
+    </div>
+
+    <div class="wpm-filter-card" id="wpmMediaFilters" hidden>
+      <div class="wpm-filter-head">
+        <strong>فیلتر رسانه‌ها و تصاویر</strong>
+        <span class="wpm-muted-inline">برای جلوگیری از انتقال تصاویر اضافی کتابخانه رسانه</span>
+      </div>
+      <label class="fi-switch-row wpm-filter-check">
+        <span class="fi-switch-row-label"><strong>فقط تصاویر استفاده‌شده در بخش‌های انتخاب‌شده (پیشنهادی)</strong> — تنها تصاویر شاخص و عکس‌های داخل متن بخش‌های انتخابی منتقل می‌شوند.</span>
+        <span class="fi-pill-switch">
+          <input type="checkbox" id="wpmMediaUsedOnly" role="switch" checked>
+          <span class="fi-pill-track" aria-hidden="true"></span>
+        </span>
+      </label>
+      <label class="fi-switch-row wpm-filter-check">
+        <span class="fi-switch-row-label"><strong>شامل فایل‌های SVG (با پاکسازی امنیتی)</strong> — فایل‌های وکتور SVG پس از حذف اسکریپت‌های ناامن منتقل می‌شوند.</span>
+        <span class="fi-pill-switch">
+          <input type="checkbox" id="wpmIncludeSvg" role="switch" checked>
+          <span class="fi-pill-track" aria-hidden="true"></span>
+        </span>
+      </label>
     </div>
 
     <details class="wpm-adv-details">
@@ -252,6 +277,37 @@ fi_admin_shell_start('مهاجرت از وردپرس', 'system', [
 
   <section class="fi-card wpm-el-card" id="wpmSavedElCard" hidden>
     <div id="wpmSavedElBody"></div>
+  </section>
+  <section class="fi-card fi-wpm-history-card" id="wpmHistoryCard" hidden>
+    <div class="fi-wpm-history-hd">
+      <div>
+        <h3 class="wpm-v2-title fi-wpm-history-title">تاریخچه و گزارش‌های مهاجرت قبلی</h3>
+        <p class="wpm-muted fi-wpm-history-sub">لاگ‌ها و خطاهای هر مهاجرت ذخیره می‌شوند و در مراجعات بعدی قابل بررسی‌اند.</p>
+      </div>
+      <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="wpmRefreshHistoryBtn">بروزرسانی لیست</button>
+    </div>
+    <div class="wpm-table-wrap">
+      <table class="wpm-table">
+        <thead>
+          <tr>
+            <th>تاریخ</th>
+            <th>مبدا</th>
+            <th>وضعیت</th>
+            <th>آمار (ایجاد / بروز / رد / خطا)</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="wpmHistoryBody"></tbody>
+      </table>
+    </div>
+    <div id="wpmHistoryDetail" class="fi-wpm-history-detail" hidden>
+      <div class="fi-wpm-history-detail-hd">
+        <strong id="wpmHistoryDetailTitle">جزئیات گزارش</strong>
+        <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm" id="wpmHistoryDetailClose">بستن</button>
+      </div>
+      <div id="wpmHistoryErrors" class="fi-wpm-history-errors"></div>
+      <pre id="wpmHistoryLogs" class="fi-wpm-history-logs"></pre>
+    </div>
   </section>
 </div>
 <script src="/assets/wp-migrator-v2.js?v=<?= $ver ?>" defer></script>

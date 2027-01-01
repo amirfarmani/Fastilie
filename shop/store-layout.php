@@ -205,6 +205,9 @@ function fi_store_utility_bar(string $active = 'shop', string $siteName = '', st
       . '<nav class="st-nav" aria-label="بازگشت به سبد"><a class="st-back-cart" href="/cart">→ بازگشت به سبد خرید</a></nav></div></header>';
   }
 
+  $aShop = $active === 'shop' ? ' class="active"' : '';
+  $aTrack = $active === 'track' ? ' class="active"' : '';
+  $aAcc = $active === 'account' ? ' class="active"' : '';
   $siteNavHtml = '';
   if (!$hasHeaderPartial) {
     $links = '';
@@ -214,25 +217,26 @@ function fi_store_utility_bar(string $active = 'shop', string $siteName = '', st
       }
     } else {
       $links .= '<a href="/">صفحه اصلی</a>';
+      $links .= '<a href="' . $e($shopHref) . '"' . $aShop . '>فروشگاه</a>';
       if ($blogOn) {
         $links .= '<a href="' . $e($blogHref) . '">وبلاگ</a>';
       }
+      $links .= '<a href="/track"' . $aTrack . '>پیگیری سفارش</a>';
     }
     if ($links !== '') {
       $siteNavHtml = '<nav class="st-site-nav" aria-label="منوی اصلی سایت">' . $links . '</nav>';
     }
   }
 
-  $aShop = $active === 'shop' ? ' class="active"' : '';
-  $aTrack = $active === 'track' ? ' class="active"' : '';
-  $aAcc = $active === 'account' ? ' class="active"' : '';
   $barCls = $hasHeaderPartial ? 'st-bar st-bar--slim' : 'st-bar';
   $tag = $hasHeaderPartial ? 'div' : 'header';
+  $slimNavLinks = $hasHeaderPartial
+    ? ('<a href="' . $e($shopHref) . '"' . $aShop . '>فروشگاه</a><a href="/track"' . $aTrack . '>پیگیری سفارش</a>')
+    : '';
   return '<' . $tag . ' class="' . $barCls . '"><div class="st-bar-in">'
     . $brandHtml . $siteNavHtml
-    . '<nav class="st-nav" aria-label="منوی فروشگاه">'
-    . '<a href="' . $e($shopHref) . '"' . $aShop . '>فروشگاه</a>'
-    . '<a href="/track"' . $aTrack . '>پیگیری سفارش</a>'
+    . '<nav class="st-nav" aria-label="منوی کاربری فروشگاه">'
+    . $slimNavLinks
     . '<a href="/account"' . $aAcc . '>حساب کاربری</a>'
     . '<a href="/cart" class="st-cart-link" data-st-open-cart>'
     . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>'
@@ -243,6 +247,10 @@ function fi_store_utility_bar(string $active = 'shop', string $siteName = '', st
 
 /** Unified header slot: emits custom partial ONLY if defined, followed by smart store bar (zero double headers). */
 function fi_store_header_html(string $active = 'shop', string $siteName = '', string $root = FASTILIE_ROOT): string {
+  $mode = function_exists('fi_partials_slot_mode') ? fi_partials_slot_mode('header', $root) : 'auto';
+  if ($mode === 'none' || $mode === 'theme') {
+    return '';
+  }
   $partialSlot = fi_store_has_partial('header', $root) ? "<header data-fi-partial=\"header\"></header>\n  " : '';
   return $partialSlot . fi_store_utility_bar($active, $siteName, $root);
 }
@@ -334,6 +342,10 @@ function fi_store_synced_footer_html(string $root = FASTILIE_ROOT): string {
 
 /** Unified footer slot: emits custom partial ONLY if defined, otherwise clean standalone footer (zero double footers). */
 function fi_store_footer_html(string $root = FASTILIE_ROOT): string {
+  $mode = function_exists('fi_partials_slot_mode') ? fi_partials_slot_mode('footer', $root) : 'auto';
+  if ($mode === 'none' || $mode === 'theme') {
+    return '';
+  }
   if (fi_store_has_partial('footer', $root)) {
     return '<footer data-fi-partial="footer"></footer>';
   }

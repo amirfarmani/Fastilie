@@ -24,7 +24,7 @@ require_once __DIR__ . '/layout.php';
 fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' => 'بررسی خودکار مجوزها، افزونه‌های PHP، امنیت فایل‌ها و آمادگی سرور']);
 ?>
 <div class="h-wrap">
-  <?php require_once __DIR__ . '/views/settings-tabs.php'; fi_render_settings_tabs('system'); ?>
+    <?php require_once __DIR__ . '/views/settings-nav.php'; fi_settings_hub_nav('health', false); ?>
   <?php if ($showShopJsonAdvisory): ?>
     <div class="fi-alert fi-alert--warn" role="status">
       <div class="fi-grow">
@@ -35,7 +35,7 @@ fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' 
     </div>
   <?php endif; ?>
 
-  <section class="h-card">
+  <section class="fi-card h-card">
     <div class="fi-flex-between">
       <h1 class="fi-m-0">بررسی سلامت امنیتی و سازگاری هاست</h1>
       <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/health.php?_recheck=<?= time() ?>">بررسی مجدد بدون کش</a>
@@ -85,7 +85,7 @@ fi_admin_shell_start('سلامت و امنیت هاست', 'system', ['subtitle' 
     <?php endif; ?>
   </section>
 
-  <section class="h-card" id="error-logs">
+  <section class="fi-card h-card" id="error-logs">
     <h2 class="fi-section-h2">گزارش خطاهای اخیر سرور</h2>
     <?php if (!$recentLogs): ?>
       <p class="h-muted fi-m0">هیچ خطایی ثبت نشده است.</p>

@@ -32,7 +32,7 @@ if ($action === 'upload_font') {
 }
 
 if ($action === 'save_accent') {
-  $acc = (string)($in['admin_accent'] ?? 'coral');
+  $acc = (string)($in['admin_accent'] ?? 'charcoal');
   if ($acc === 'violet') $acc = 'coral';
   if (!in_array($acc, ['coral', 'charcoal'], true)) {
     fi_json(['ok' => false, 'error' => 'invalid_accent', 'message' => 'پالت رنگی نامعتبر است.'], 422);

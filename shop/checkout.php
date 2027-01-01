@@ -60,6 +60,17 @@ fi_store_stepper(2);
 
 <section id="coDone" class="st-card" style="display:none;max-width:640px;margin:0 auto"></section>
 
+<div id="coMobilePaybar" class="st-mobile-paybar" aria-label="پرداخت امن موبایل">
+  <div class="st-mobile-paybar-meta">
+    <span class="st-mobile-paybar-lbl">مبلغ قابل پرداخت</span>
+    <span class="st-mobile-paybar-amt" id="coMobileTotal">—</span>
+  </div>
+  <button type="button" id="coMobileSubmitBtn" class="st-mobile-paybar-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <span>پرداخت امن</span>
+  </button>
+</div>
+
 <script>
 window.__FI_INIT_CART__ = <?= json_encode($initCart, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
 document.addEventListener('DOMContentLoaded', () => {
@@ -76,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncCartBadge(cart);
     const items = cart?.items || [];
     if (!items.length) {
-      document.getElementById('coForm').style.display = 'none';
+      document.getElementById('coForm').style.display = 'none'; const _mb = document.getElementById('coMobilePaybar'); if (_mb) _mb.style.display = 'none';
       const done = document.getElementById('coDone');
       done.style.display = 'block';
       done.innerHTML = '<h2 style="margin-top:0">سبد خرید شما خالی است</h2><p style="color:var(--st-muted)">برای ثبت سفارش ابتدا محصولی به سبد خرید اضافه کنید.</p><a class="st-btn pri lg" href="/shop">بازگشت به فروشگاه</a>';
@@ -92,6 +103,10 @@ document.addEventListener('DOMContentLoaded', () => {
       + `<div class="co-row"><span>هزینه ارسال</span><b>${ship > 0 ? fmt(ship) : 'رایگان / پس‌کرایه'}</b></div>`
       + (tax > 0 ? `<div class="co-row"><span>مالیات</span><b>${fmt(tax)}</b></div>` : '')
       + `<div class="co-row tot"><span>مبلغ قابل پرداخت</span><span>${fmt(cart.total)}</span></div>`;
+    const mAmt = document.getElementById('coMobileTotal');
+    const mBar = document.getElementById('coMobilePaybar');
+    if (mAmt) mAmt.textContent = fmt(cart.total);
+    if (mBar) { mBar.style.display = ''; document.body.classList.add('st-has-mobile-paybar'); }
   };
 
   // Immediate first-paint hydration from PHP session (zero extra GET ?action=cart)
@@ -117,6 +132,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }).catch(() => showMsg('خطا در دریافت تنظیمات تسویه‌حساب', true));
 
+  document.getElementById('coMobileSubmitBtn')?.addEventListener('click', () => {
+    const f = document.getElementById('coForm');
+    if (f) f.requestSubmit ? f.requestSubmit() : document.getElementById('coSubmitBtn')?.click();
+  });
   document.getElementById('coForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('coSubmitBtn');
@@ -127,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const j = await api(payload);
       if (j.payment_url) { location.href = j.payment_url; return; }
-      document.getElementById('coForm').style.display = 'none';
+      document.getElementById('coForm').style.display = 'none'; const _mb = document.getElementById('coMobilePaybar'); if (_mb) _mb.style.display = 'none';
       const done = document.getElementById('coDone');
       done.style.display = 'block';
       done.innerHTML = `<h2 style="color:var(--st-ok);margin-top:0">سفارش شما با موفقیت ثبت شد ✓</h2>

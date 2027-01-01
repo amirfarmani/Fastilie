@@ -250,8 +250,15 @@
       });
     }
 
+    const lim = parseInt(grid.getAttribute('data-fi-limit') || '0', 10);
+    const list = (j.products || []).slice(0, lim > 0 ? lim : undefined);
+    grid.classList.remove('fi-st-loading');
+    if (!list.length) {
+      grid.innerHTML = '<div class="fi-st-empty"><strong>هنوز محصولی منتشر نشده است</strong><span>اولین محصول خود را از پنل مدیریت ثبت کنید تا در این بخش نمایش داده شود.</span></div>';
+      return;
+    }
     grid.innerHTML = '';
-    (j.products || []).forEach((prod) => {
+    list.forEach((prod) => {
       const card = grid._fiTemplate ? grid._fiTemplate.cloneNode(true) : document.createElement('article');
       if (!grid._fiTemplate) {
         card.innerHTML = '<a data-fi-slot="product-link"><img data-fi-slot="product-image"><h3 data-fi-slot="product-title"></h3></a><p data-fi-slot="product-price"></p><button type="button" data-fi-add-to-cart>افزودن به سبد</button>';

@@ -28,6 +28,7 @@ if ($method === 'GET') {
     $includeReviews = isset($_GET['include_reviews']) && (string)$_GET['include_reviews'] === '1';
     $includeCampaigns = isset($_GET['include_campaigns']) && (string)$_GET['include_campaigns'] === '1';
     $includeShop = isset($_GET['include_shop']) && (string)$_GET['include_shop'] === '1';
+    $includeCollections = isset($_GET['include_collections']) && (string)$_GET['include_collections'] === '1';
     $includeImages = isset($_GET['include_images']) && (string)$_GET['include_images'] === '1';
     $pagesRaw = trim((string)($_GET['pages'] ?? ''));
     $selectedPages = $pagesRaw !== '' ? array_values(array_filter(array_map('trim', explode(',', $pagesRaw)))) : [];
@@ -38,6 +39,7 @@ if ($method === 'GET') {
       'include_reviews' => $includeReviews,
       'include_campaigns' => $includeCampaigns,
       'include_shop' => $includeShop,
+      'include_collections' => $includeCollections,
       'include_images' => $includeImages,
       'pages' => $selectedPages,
     ];
@@ -87,32 +89,80 @@ if ($action === 'rollback') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'apply_chunk') {
+  $jobId = trim((string)($input['job_id'] ?? ''));
+  $idempKey = trim((string)($input['idempotency_key'] ?? ''));
+  $chunkSize = isset($input['chunk_size']) ? (int)$input['chunk_size'] : 15;
+  $res = fi_ai_sync_apply_job_chunk($jobId, ['idempotency_key' => $idempKey, 'chunk_size' => $chunkSize], FASTILIE_ROOT);
+  fi_json($res, !empty($res['ok']) ? 200 : 422);
+}
+
 if ($action === 'analyze' || $action === 'apply') {
   $allowDeletes = !empty($input['allow_deletes']) && (string)$input['allow_deletes'] !== '0' && (string)$input['allow_deletes'] !== 'false';
+
+  // Single-upload apply via staged job_id (eliminates double upload)
+  if ($action === 'apply' && !empty($input['job_id']) && is_string($input['job_id'])) {
+    $jobId = trim($input['job_id']);
+    $idempKey = trim((string)($input['idempotency_key'] ?? ''));
+    $res = ['ok' => false, 'error' => 'apply_failed'];
+    for ($step = 0; $step < 200; $step++) {
+      $res = fi_ai_sync_apply_job_chunk($jobId, ['idempotency_key' => $idempKey, 'chunk_size' => 25], FASTILIE_ROOT);
+      if (empty($res['ok']) || !empty($res['done'])) break;
+    }
+    fi_json($res, !empty($res['ok']) ? 200 : 422);
+  }
+
+  $stage = ($action === 'analyze') ? fi_ai_sync_create_stage_dir(FASTILIE_ROOT) : null;
+  $stageDir = (is_array($stage) && !empty($stage['ok'])) ? (string)$stage['job_dir'] : null;
   $parsed = null;
 
   if (isset($_FILES['pack_file']) && is_array($_FILES['pack_file']) && (int)($_FILES['pack_file']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
     $err = (int)($_FILES['pack_file']['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($stageDir !== null && $err !== UPLOAD_ERR_OK) fi_ai_sync_rmdir_recursive($stageDir);
     if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
       fi_json(['ok' => false, 'error' => 'upload_too_large', 'message' => 'حجم فایل از سقف آپلود PHP سرور بیشتر است (upload_max_filesize).'], 413);
     }
     if ($err !== UPLOAD_ERR_OK) fi_json(['ok' => false, 'error' => 'upload_error', 'message' => 'خطا در آپلود فایل (کد ' . $err . ').'], 400);
     $tmpPath = (string)($_FILES['pack_file']['tmp_name'] ?? '');
     $origName = (string)($_FILES['pack_file']['name'] ?? 'pack.json');
-    if (!is_uploaded_file($tmpPath)) fi_json(['ok' => false, 'error' => 'invalid_upload'], 400);
-    $parsed = fi_ai_sync_parse_upload($tmpPath, $origName, false);
+    if (!is_uploaded_file($tmpPath)) {
+      if ($stageDir !== null) fi_ai_sync_rmdir_recursive($stageDir);
+      fi_json(['ok' => false, 'error' => 'invalid_upload'], 400);
+    }
+    $parsed = fi_ai_sync_parse_upload($tmpPath, $origName, false, $stageDir);
   } elseif (isset($input['raw_json']) && is_string($input['raw_json']) && trim($input['raw_json']) !== '') {
-    $parsed = fi_ai_sync_parse_upload($input['raw_json'], 'pack.json', true);
+    $parsed = fi_ai_sync_parse_upload($input['raw_json'], 'pack.json', true, $stageDir);
   } else {
+    if ($stageDir !== null) fi_ai_sync_rmdir_recursive($stageDir);
     fi_json(['ok' => false, 'error' => 'missing_input', 'message' => 'لطفاً فایل pack.json / ZIP را انتخاب کنید یا متن JSON را جای‌گذاری نمایید.'], 422);
   }
 
-  if (empty($parsed['ok'])) fi_json($parsed, 422);
+  if (empty($parsed['ok'])) {
+    if ($stageDir !== null) fi_ai_sync_rmdir_recursive($stageDir);
+    fi_json($parsed, 422);
+  }
 
   if ($action === 'analyze') {
     $analysis = fi_ai_sync_analyze_pack($parsed['pack'], $parsed['images'], ['allow_deletes' => $allowDeletes], FASTILIE_ROOT);
     $warnings = array_values(array_unique(array_merge((array)($parsed['warnings'] ?? []), (array)($analysis['warnings'] ?? []))));
-    fi_json(['ok' => true, 'summary' => $analysis['summary'], 'diffs' => $analysis['diffs'], 'warnings' => $warnings]);
+    $analysis['warnings'] = $warnings;
+    $jobId = null;
+    $totalTasks = 0;
+    if (is_array($stage) && !empty($stage['ok'])) {
+      $staged = fi_ai_sync_stage_job((string)$stage['job_id'], (string)$stage['job_dir'], $parsed, $analysis, ['allow_deletes' => $allowDeletes], FASTILIE_ROOT);
+      if (!empty($staged['ok'])) {
+        $jobId = (string)$staged['job_id'];
+        $totalTasks = (int)($staged['total_tasks'] ?? 0);
+      }
+    }
+    fi_json([
+      'ok' => true,
+      'job_id' => $jobId,
+      'total_tasks' => $totalTasks,
+      'summary' => $analysis['summary'],
+      'diffs' => $analysis['diffs'],
+      'warnings' => $warnings,
+    ]);
   }
 
   $res = fi_ai_sync_apply_pack($parsed['pack'], $parsed['images'], ['allow_deletes' => $allowDeletes], FASTILIE_ROOT);

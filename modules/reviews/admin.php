@@ -54,7 +54,6 @@ require_once dirname(__DIR__, 2) . '/admin/layout.php';
 fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['subtitle' => 'تأیید، پاسخ مدیر و مدیریت نظرات مشتریان و خوانندگان']);
 ?>
 <div class="rv-wrap">
-  <?php require_once dirname(__DIR__, 2) . '/admin/views/audience-tabs.php'; fi_render_audience_tabs('reviews'); ?>
   <div id="rvNotice" class="fi-notice" role="status" aria-live="polite"></div>
   <section class="fi-card">
     <div class="fi-toolbar fi-mb-14">

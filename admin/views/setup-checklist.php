@@ -230,17 +230,6 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
     $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $nonce = function_exists('fi_csp_nonce') ? fi_csp_nonce() : '';
     $can = static fn(string $perm): bool => !function_exists('fi_admin_can') || fi_admin_can($perm);
-    $onboardDone = is_file(rtrim($root, '/') . '/storage/onboarding-done.flag');
-    if (!$onboardDone && $can('site')) {
-      echo '<section class="fi-card fi-cl-day1" id="fiDay1Banner">';
-      echo '<div class="fi-cl-day1-row">';
-      echo '<div><h2 class="fi-card-title fi-cl-day1-title">چطور می‌خواهید سایتتان را روی فستی‌لای راه‌اندازی کنید؟</h2>';
-      echo '<p class="fi-card-sub fi-cl-day1-sub">مسیر مناسب خود را انتخاب کنید؛ پس از انتشار سایت این کادر خودکار بسته می‌شود.</p></div>';
-      echo '<div class="fi-cl-day1-actions">';
-      echo '<a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/onboarding.php?path=ai&amp;step=1">ساخت سایت جدید با هوش مصنوعی</a>';
-      echo '<a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/onboarding.php?path=wp&amp;step=1">مهاجرت از سایت وردپرسی</a>';
-      echo '</div></div></section>';
-    }
     $data = fi_dashboard_setup_checklist($root);
     if ($data['total'] === 0 || $data['all_done']) {
       return;
@@ -308,6 +297,78 @@ if (!function_exists('fi_dashboard_render_setup_checklist')) {
   });
 })();
 </script>
+    <?php
+  }
+}
+
+
+if (!function_exists('fi_dashboard_render_launch_hub')) {
+  function fi_dashboard_render_launch_hub(string $root = FASTILIE_ROOT): void {
+    $e = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $hasStarter = is_file(rtrim($root, '/') . '/index.html');
+    $modOn = static fn(string $slug): bool => !function_exists('fi_module_enabled') || fi_module_enabled($slug, $root);
+    $shopOn = $modOn('shop');
+    $wpmOn = $modOn('wp-migrator');
+    ?>
+    <section class="fi-card fi-launch-hub" id="fiLaunchHub">
+      <div class="fi-launch-hub-hd">
+        <div>
+          <span class="fi-badge fi-badge--ok fi-launch-hub-badge">آماده شروع</span>
+          <h1 class="fi-launch-hub-title">مسیر راه‌اندازی سایت خود را انتخاب کنید</h1>
+          <p class="fi-muted-sm fi-launch-hub-sub">
+            <?php if ($hasStarter): ?>
+              قالب پیش‌فرض فستی‌لای هم‌اکنون فعال است؛ می‌توانید با همین قالب شروع کنید یا هر زمان خواستید قالب اختصاصی خودتان را جایگزین کنید.
+            <?php else: ?>
+              یکی از مسیرهای زیر را برای راه‌اندازی ظاهر و محتوای سایت انتخاب کنید.
+            <?php endif; ?>
+          </p>
+        </div>
+        <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/index.php?launch_mode=dismiss">رد کردن و ورود به داشبورد عملیاتی ←</a>
+      </div>
+
+      <div class="fi-guide-grid--3">
+        <div class="fi-launch-card">
+          <div>
+            <span class="fi-badge fi-badge--neutral">مسیر ۱ — سریع‌ترین شروع</span>
+            <h3 class="fi-launch-card-title">ادامه با قالب پیش‌فرض</h3>
+            <p class="fi-muted-sm fi-guide-step-text">سایت شما با قالب استاندارد فستی‌لای آماده است. نام برند، محصولات یا اولین مقالات خود را ثبت کنید و بلافاصله منتشر شوید.</p>
+          </div>
+          <div class="fi-guide-actions">
+            <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/settings.php">تنظیم نام برند</a>
+            <?php if ($shopOn): ?>
+              <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/shop/admin.php?tab=products">افزودن محصول</a>
+            <?php endif; ?>
+            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/modules/blog/admin.php?tab=editor">نوشتن مقاله</a>
+          </div>
+        </div>
+
+        <div class="fi-launch-card">
+          <div>
+            <span class="fi-badge fi-badge--neutral">مسیر ۲ — آزادی کامل طراح</span>
+            <h3 class="fi-launch-card-title">ساخت قالب اختصاصی (فیگما، AI یا کلونر)</h3>
+            <p class="fi-muted-sm fi-guide-step-text">ظاهر دلخواهتان را در فیگما بسازید یا از هر سایت آنلاین کلون بگیرید و با هوش مصنوعی ریفاین کنید؛ سپس تیکه‌تیکه به بک‌اند فستی‌لای متصل کنید (و هر ماژول اضافه‌ای خواستید خودتان بسازید).</p>
+          </div>
+          <div class="fi-guide-actions">
+            <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/site.php?tab=integration">مرکز ساخت و اتصال قالب</a>
+            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php?tab=upload">آپلود مستقیم ZIP</a>
+          </div>
+        </div>
+
+        <div class="fi-launch-card">
+          <div>
+            <span class="fi-badge fi-badge--neutral">مسیر ۳ — ویژه سایت‌های وردپرسی</span>
+            <h3 class="fi-launch-card-title">مهاجرت از وردپرس (دیتا + قالب)</h3>
+            <p class="fi-muted-sm fi-guide-step-text">مقالات، محصولات، رسانه‌ها و کاربران سایت وردپرسی خود را مستقیم منتقل کنید و برای ظاهر سایت، از راهنمای تبدیل قالب (کلون + ریفاین + اتصال به بک‌اند) استفاده کنید.</p>
+          </div>
+          <div class="fi-guide-actions">
+            <?php if ($wpmOn): ?>
+              <a class="fi-btn fi-btn--primary fi-btn--sm" href="/modules/wp-migrator/admin.php">شروع مهاجرت دیتا</a>
+            <?php endif; ?>
+            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php?tab=integration#wp-theme-guide">راهنمای تبدیل قالب</a>
+          </div>
+        </div>
+      </div>
+    </section>
     <?php
   }
 }

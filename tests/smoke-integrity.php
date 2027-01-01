@@ -64,7 +64,6 @@ $check(
 $requiredAdminPages = [
   '/admin/index.php',
   '/admin/ai-sync.php',
-  '/admin/audience.php',
   '/admin/content.php',
   '/admin/fonts.php',
   '/admin/health.php',
@@ -104,7 +103,6 @@ $extractClickableRoutes = static function (string $filePath) use ($root): array 
 // Seed reachable graph from persistent shell navigation + shared tab bars + dashboard
 $seedFiles = [
   $root . '/admin/layout.php',
-  $root . '/admin/views/settings-tabs.php',
   $root . '/admin/views/settings-nav.php',
   $root . '/admin/index.php',
 ];

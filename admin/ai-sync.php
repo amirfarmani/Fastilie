@@ -98,6 +98,11 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
             <span><strong>بنرها و کمپین‌های تبلیغاتی</strong> (<?= (int)$counts['campaigns'] ?> کمپین)</span>
           </label>
 
+          <label class="fi-toggle-row fi-m-0">
+            <input type="checkbox" id="expIncludeCollections"<?= !empty($counts['collections']) ? ' checked' : '' ?>>
+            <span><strong>مجموعه‌ها و پست‌تایپ‌های سفارشی (Collections)</strong> (<?= (int)($counts['collections'] ?? 0) ?> آیتم<?php if (!empty($counts['collections_schemas'])): ?> · <?= (int)$counts['collections_schemas'] ?> مجموعه<?php endif; ?>)</span>
+          </label>
+
           <?php if (!empty($pages)): ?>
           <div id="expPagesBox" class="fi-ai-pages-box">
             <div class="fi-flex-between fi-cell-muted">
@@ -165,6 +170,15 @@ fi_admin_shell_start('بهینه‌سازی محتوا با هوش مصنوعی'
         <button type="button" class="fi-btn fi-btn--primary" id="btnApplyPack" disabled><?= fi_icon('check-circle', 15) ?><span>تایید و اعمال نهایی روی سایت</span></button>
       </div>
       <div id="aiApplyHint" class="fi-cell-muted">ابتدا فایل خروجی هوش مصنوعی را بررسی کنید تا دکمه «تایید و اعمال نهایی» فعال شود.</div>
+      <div id="aiSyncProgressWrap" class="fi-progress-wrap" style="display:none">
+        <div class="fi-flex-between fi-cell-muted fi-progress-meta">
+          <span id="aiSyncProgressLabel">در حال آماده‌سازی...</span>
+          <strong id="aiSyncProgressPct" dir="ltr">0%</strong>
+        </div>
+        <div class="fi-progress-track">
+          <div id="aiSyncProgressBar" class="fi-progress-bar"></div>
+        </div>
+      </div>
 
       <div id="diffPreviewBox" class="fi-ai-diff-box" style="display:none">
         <div id="diffSummaryGrid" class="fi-ai-diff-grid"></div>

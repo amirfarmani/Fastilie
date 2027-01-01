@@ -413,11 +413,111 @@ function fi_shop_product_save(array $in, string $root = FASTILIE_ROOT): array {
         fi_shop_recompile_related_siblings($savedProd, $root);
       }
     }
+    if (function_exists('fi_shop_bake_site_latest_slots')) fi_shop_bake_site_latest_slots($root);
     fi_shop_facets_cache_clear($root);
     fi_audit_log('shop_product_saved', $slug, ['id' => $savedId, 'type' => $type], $root);
     return ['ok' => true, 'id' => $savedId, 'product' => $savedProd, 'message' => 'محصول با موفقیت ذخیره شد.'];
   } catch (Throwable $e) {
     return ['ok' => false, 'error' => 'duplicate_slug', 'message' => 'ذخیره محصول ناموفق بود (ممکن است Slug تکراری باشد).'];
+  }
+}
+
+/**
+ * Content-only safe product updater for AI Sync & editorial tools.
+ * Strictly updates text/media/attributes columns and NEVER touches price, sale_price, stock, SKU, or shop_variants.
+ */
+function fi_shop_product_update_content(int $id, array $in, string $root = FASTILIE_ROOT): array {
+  $pdo = fi_shop_pdo($root);
+  if ($pdo === null) return ['ok' => false, 'error' => 'sql_required'];
+  if ($id <= 0) return ['ok' => false, 'error' => 'invalid_id'];
+  $existing = fi_shop_product_find($id, false, $root);
+  if (!is_array($existing)) return ['ok' => false, 'error' => 'not_found'];
+
+  $sets = [];
+  $params = [':id' => $id];
+
+  if (array_key_exists('title', $in)) {
+    $title = mb_substr(trim((string)$in['title']), 0, 180);
+    if ($title !== '') {
+      $sets[] = 'title = :title';
+      $params[':title'] = $title;
+    }
+  }
+  if (array_key_exists('excerpt', $in) || array_key_exists('short_desc', $in)) {
+    $exRaw = array_key_exists('excerpt', $in) ? $in['excerpt'] : $in['short_desc'];
+    $sets[] = 'excerpt = :ex';
+    $params[':ex'] = mb_substr(trim((string)$exRaw), 0, 400);
+  }
+  if (array_key_exists('description', $in)) {
+    $sets[] = 'description = :desc';
+    $params[':desc'] = mb_substr(trim((string)$in['description']), 0, 20000);
+  }
+  if (array_key_exists('image', $in)) {
+    $sets[] = 'image = :img';
+    $params[':img'] = fi_shop_safe_image((string)$in['image']);
+  }
+  if (array_key_exists('gallery', $in) && is_array($in['gallery'])) {
+    $gallery = [];
+    foreach ($in['gallery'] as $g) {
+      $sg = fi_shop_safe_image((string)$g);
+      if ($sg !== '') $gallery[] = $sg;
+    }
+    $sets[] = 'gallery_json = :gal';
+    $params[':gal'] = json_encode($gallery, JSON_UNESCAPED_SLASHES);
+  }
+  if (array_key_exists('attributes', $in) && is_array($in['attributes'])) {
+    // Support both structured [{name, value, filterable}] and key => value map while preserving filterable flags
+    $existingFilterable = [];
+    foreach ((array)($existing['attributes'] ?? []) as $ea) {
+      if (is_array($ea) && !empty($ea['name'])) {
+        $existingFilterable[(string)$ea['name']] = array_key_exists('filterable', $ea) ? (bool)$ea['filterable'] : true;
+      }
+    }
+    $rawAttrs = [];
+    foreach ($in['attributes'] as $k => $v) {
+      if (is_array($v) && array_key_exists('name', $v)) {
+        $nm = trim((string)$v['name']);
+        $rawAttrs[] = [
+          'name' => $nm,
+          'value' => (string)($v['value'] ?? ''),
+          'filterable' => array_key_exists('filterable', $v) ? (bool)$v['filterable'] : ($existingFilterable[$nm] ?? true),
+        ];
+      } elseif (is_string($k) && is_scalar($v)) {
+        $nm = trim($k);
+        $rawAttrs[] = [
+          'name' => $nm,
+          'value' => (string)$v,
+          'filterable' => $existingFilterable[$nm] ?? true,
+        ];
+      }
+    }
+    $normAttrs = fi_shop_normalize_attributes($rawAttrs);
+    $sets[] = 'attributes_json = :attr';
+    $params[':attr'] = json_encode($normAttrs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  }
+
+  if (empty($sets)) {
+    return ['ok' => true, 'id' => $id, 'product' => $existing, 'changed' => false];
+  }
+
+  $sets[] = 'updated_at = :up';
+  $params[':up'] = gmdate('c');
+  $tProd = fi_db_table('shop_products', $root);
+
+  try {
+    fi_db_transaction(static function (PDO $db) use ($tProd, $sets, $params): void {
+      $st = $db->prepare("UPDATE {$tProd} SET " . implode(', ', $sets) . " WHERE id = :id");
+      $st->execute($params);
+    }, $root);
+
+    $savedProd = fi_shop_product_find($id, false, $root);
+    if (is_array($savedProd) && function_exists('fi_shop_compile_product_page')) {
+      fi_shop_compile_product_page($savedProd, $root);
+    }
+    fi_shop_facets_cache_clear($root);
+    return ['ok' => true, 'id' => $id, 'product' => $savedProd, 'changed' => true];
+  } catch (Throwable $e) {
+    return ['ok' => false, 'error' => 'update_failed', 'message' => $e->getMessage()];
   }
 }
 

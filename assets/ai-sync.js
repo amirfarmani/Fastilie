@@ -44,12 +44,14 @@
           setCb('expIncludeShop', true);
           setCb('expIncludeReviews', true);
           setCb('expIncludeCampaigns', true);
+          setCb('expIncludeCollections', true);
         } else if (mode === 'shop') {
           setCb('expIncludePages', false);
           setCb('expIncludeBlog', false);
           setCb('expIncludeShop', true);
           setCb('expIncludeReviews', false);
           setCb('expIncludeCampaigns', false);
+          setCb('expIncludeCollections', false);
           setCb('expIncludeImages', true);
         } else if (mode === 'content') {
           setCb('expIncludePages', true);
@@ -57,12 +59,49 @@
           setCb('expIncludeShop', false);
           setCb('expIncludeReviews', false);
           setCb('expIncludeCampaigns', false);
+          setCb('expIncludeCollections', false);
         }
       });
     });
   }
 
   let lastAnalyzedReady = false;
+  let lastAnalyzedJobId = null;
+  let applyInProgress = false;
+  const progressWrap = document.getElementById('aiSyncProgressWrap');
+  const progressBar = document.getElementById('aiSyncProgressBar');
+  const progressLabel = document.getElementById('aiSyncProgressLabel');
+  const progressPct = document.getElementById('aiSyncProgressPct');
+
+  function setProgress(visible, pct, label) {
+    if (!progressWrap) return;
+    progressWrap.style.display = visible ? '' : 'none';
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(pct || 0))));
+    if (progressBar) progressBar.style.width = clamped + '%';
+    if (progressPct) progressPct.textContent = clamped + '%';
+    if (progressLabel && label) progressLabel.textContent = label;
+  }
+
+  async function postChunkWithRetry(payload, maxRetries = 3) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await window.FastilieAPI.post('/api/ai-sync.php', payload);
+        if (res && typeof res === 'object') return res;
+        throw new Error('پاسخ نامعتبر از سرور دریافت شد.');
+      } catch (err) {
+        lastErr = err;
+        const msg = String(err?.message || '');
+        const status = Number(err?.status || 0);
+        const retryable = status === 0 || status === 429 || status === 502 || status === 503 || status === 504 || /network|timeout|fetch|502|503|504/i.test(msg);
+        if (!retryable || attempt >= maxRetries) throw err;
+        const waitMs = 1000 * Math.pow(2, attempt);
+        setProgress(true, progressBar ? parseInt(progressBar.style.width, 10) || 10 : 10, `اتصال موقتاً قطع شد؛ تلاش مجدد خودکار (${attempt + 1} از ${maxRetries})...`);
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
+    throw lastErr || new Error('خطا در ارتباط با سرور.');
+  }
 
   function showNotice(msg, type = 'info') {
     if (noticeEl) {
@@ -226,6 +265,7 @@
         include_reviews: document.getElementById('expIncludeReviews')?.checked ? '1' : '0',
         include_campaigns: document.getElementById('expIncludeCampaigns')?.checked ? '1' : '0',
         include_shop: document.getElementById('expIncludeShop')?.checked ? '1' : '0',
+        include_collections: document.getElementById('expIncludeCollections')?.checked ? '1' : '0',
         include_images: document.getElementById('expIncludeImages')?.checked ? '1' : '0',
       });
       const selPages = Array.from(document.querySelectorAll('.exp-page-cb:checked')).map((c) => c.value);
@@ -252,7 +292,11 @@
 
   [fileInput, rawInput].forEach((el) => {
     if (!el) return;
-    const onDirty = () => setApplyReady(false, 'فایل یا متن تغییر کرد؛ ابتدا «بررسی و پیش‌نمایش تغییرات» را بزنید.');
+    const onDirty = () => {
+      lastAnalyzedJobId = null;
+      setProgress(false, 0, '');
+      setApplyReady(false, 'فایل یا متن تغییر کرد؛ ابتدا «بررسی و پیش‌نمایش تغییرات» را بزنید.');
+    };
     el.addEventListener('change', onDirty);
     el.addEventListener('input', onDirty);
   });
@@ -267,11 +311,13 @@
           return;
         }
         renderPreview(res);
+        lastAnalyzedJobId = res.job_id || null;
+        setProgress(false, 0, '');
         const total = Number(res.summary?.total_changes || 0) + Number(res.summary?.media_files || 0);
         setApplyReady(
           total > 0,
           total > 0
-            ? `پیش‌نمایش آماده شد (${total} تغییر). با کلیک روی دکمه بالا، پشتیبان خودکار ذخیره و تغییرات اعمال می‌شود.`
+            ? `پیش‌نمایش آماده شد (${total} تغییر). فایل یک‌بار ذخیره شد و برای اعمال نهایی نیازی به آپلود دوباره نیست.`
             : 'تغییری برای اعمال وجود ندارد؛ فایل جدیدی انتخاب کنید.'
         );
         showNotice(total > 0
@@ -287,21 +333,57 @@
 
   if (btnApply) {
     btnApply.addEventListener('click', async () => {
-      if (!lastAnalyzedReady) return;
+      if (!lastAnalyzedReady || applyInProgress) return;
+      applyInProgress = true;
       btnApply.disabled = true;
+      if (btnAnalyze) btnAnalyze.disabled = true;
       try {
-        const res = await window.FastilieAPI.upload('/api/ai-sync.php', buildFormData('apply'));
-        if (!res || !res.ok) {
-          showNotice(res?.message || 'اعمال تغییرات ناموفق بود.', 'error');
-          btnApply.disabled = false;
-          return;
+        let finalRes = null;
+        if (lastAnalyzedJobId) {
+          const idempKey = 'idemp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+          setProgress(true, 5, 'در حال ساخت نسخه پشتیبان خودکار و شروع اعمال...');
+          for (let step = 0; step < 300; step++) {
+            const chunkRes = await postChunkWithRetry({
+              action: 'apply_chunk',
+              job_id: lastAnalyzedJobId,
+              idempotency_key: idempKey,
+              chunk_size: 15,
+            }, 3);
+            if (!chunkRes || !chunkRes.ok) {
+              showNotice(chunkRes?.message || 'اعمال تغییرات ناموفق بود.', 'error');
+              setProgress(false, 0, '');
+              btnApply.disabled = false;
+              return;
+            }
+            const pct = Number(chunkRes.percent ?? (chunkRes.done ? 100 : 10));
+            const lbl = chunkRes.done
+              ? 'تغییرات با موفقیت اعمال شد ✓'
+              : `${chunkRes.stage_label || 'در حال اعمال تغییرات'} (${chunkRes.cursor || 0} از ${chunkRes.total_tasks || 0})...`;
+            setProgress(true, pct, lbl);
+            finalRes = chunkRes;
+            if (chunkRes.done) break;
+          }
+        } else {
+          setProgress(true, 20, 'در حال اعمال تغییرات...');
+          finalRes = await window.FastilieAPI.upload('/api/ai-sync.php', buildFormData('apply'));
+          if (!finalRes || !finalRes.ok) {
+            showNotice(finalRes?.message || 'اعمال تغییرات ناموفق بود.', 'error');
+            setProgress(false, 0, '');
+            btnApply.disabled = false;
+            return;
+          }
+          setProgress(true, 100, 'تغییرات با موفقیت اعمال شد ✓');
         }
-        if (Array.isArray(res.snapshots)) renderSnapshots(res.snapshots);
+        if (finalRes && Array.isArray(finalRes.snapshots)) renderSnapshots(finalRes.snapshots);
+        lastAnalyzedJobId = null;
         setApplyReady(false, 'تغییرات با موفقیت اعمال شد و نسخه پشتیبان در جدول پایین ذخیره گردید.');
-        showNotice(res.message || 'تغییرات با موفقیت اعمال شد.', 'ok');
+        showNotice((finalRes && finalRes.message) || 'تغییرات با موفقیت اعمال شد.', 'ok');
       } catch (e) {
-        showNotice(e?.message || 'خطا در اعمال تغییرات.', 'error');
+        showNotice(e?.message || 'خطا در اعمال تغییرات. می‌توانید دوباره روی دکمه اعمال کلیک کنید تا از ادامه کار پیش برود.', 'error');
         btnApply.disabled = false;
+      } finally {
+        applyInProgress = false;
+        if (btnAnalyze) btnAnalyze.disabled = false;
       }
     });
   }

@@ -106,6 +106,16 @@ if ($method === 'GET') {
     ]);
   }
 
+  if ($action === 'products_export_csv') {
+    fi_require_perm('shop');
+    $csv = fi_shop_products_export_price_csv(FASTILIE_ROOT);
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="fastilie-products-price-stock-' . gmdate('Ymd') . '.csv"');
+    header('Cache-Control: private, no-store');
+    echo $csv;
+    exit;
+  }
+
   if ($action === 'orders_export_csv') {
     fi_require_perm('orders');
     $csv = fi_shop_orders_export_csv([
@@ -286,6 +296,25 @@ if ($action === 'products_bulk') {
   fi_require_perm('shop');
   fi_require_csrf();
   fi_json(fi_shop_products_bulk((array)($in['ids'] ?? []), (string)($in['op'] ?? ''), FASTILIE_ROOT, ['category_id' => $in['category_id'] ?? null]));
+}
+
+if ($action === 'products_csv_preview' || $action === 'products_csv_apply') {
+  fi_require_perm('shop');
+  fi_require_csrf();
+  $csvRaw = '';
+  if (isset($_FILES['csv_file']) && is_array($_FILES['csv_file']) && (int)($_FILES['csv_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+    $tmp = (string)($_FILES['csv_file']['tmp_name'] ?? '');
+    if (is_uploaded_file($tmp)) $csvRaw = (string)@file_get_contents($tmp);
+  } elseif (isset($in['csv_text']) && is_string($in['csv_text'])) {
+    $csvRaw = $in['csv_text'];
+  }
+  if (trim($csvRaw) === '') {
+    fi_json(['ok' => false, 'error' => 'missing_csv', 'message' => 'لطفاً فایل CSV قیمت و موجودی را انتخاب کنید.'], 422);
+  }
+  $res = ($action === 'products_csv_preview')
+    ? fi_shop_products_csv_preview($csvRaw, FASTILIE_ROOT)
+    : fi_shop_products_csv_apply($csvRaw, FASTILIE_ROOT);
+  fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
 if ($action === 'update_order' || $action === 'save_shop_settings') {

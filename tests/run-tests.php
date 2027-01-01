@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.17 sync: core.php, VERSION & release-manifest.json match 0.9.8.17',
-  FASTILIE_VERSION === '0.9.8.17'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.17'
-  && ($manJson['version'] ?? '') === '0.9.8.17'
+$assert('Version 0.9.8.30 sync: core.php, VERSION & release-manifest.json match 0.9.8.30',
+  FASTILIE_VERSION === '0.9.8.30'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.30'
+  && ($manJson['version'] ?? '') === '0.9.8.30'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -630,14 +630,14 @@ if (is_file($root . '/fonts-manager.php')) {
   $tmpAccDir = sys_get_temp_dir() . '/fi_acc_test_' . bin2hex(random_bytes(4));
   @mkdir($tmpAccDir . '/storage', 0755, true);
   $defAcc = fi_admin_accent_read($tmpAccDir);
-  fi_fonts_save(['admin_accent' => 'charcoal'], $tmpAccDir);
-  $savedCharcoal = fi_admin_accent_read($tmpAccDir);
+  fi_fonts_save(['admin_accent' => 'coral'], $tmpAccDir);
+  $savedCoral = fi_admin_accent_read($tmpAccDir);
   fi_fonts_save(['admin_accent' => 'violet'], $tmpAccDir);
   $mappedLegacyViolet = fi_admin_accent_read($tmpAccDir);
   fi_fonts_save(['admin_accent' => 'hacked_color'], $tmpAccDir);
-  $fallbackCoral = fi_admin_accent_read($tmpAccDir);
-  $assert('0.9.8.13 admin_accent persistence: defaults to coral, saves charcoal, maps legacy violet->coral, rejects invalid',
-    $defAcc === 'coral' && $savedCharcoal === 'charcoal' && $mappedLegacyViolet === 'coral' && $fallbackCoral === 'coral');
+  $fallbackCharcoal = fi_admin_accent_read($tmpAccDir);
+  $assert('0.9.8.30 admin_accent persistence: defaults to charcoal, saves coral, maps legacy violet->charcoal, rejects invalid',
+    $defAcc === 'charcoal' && $savedCoral === 'coral' && $mappedLegacyViolet === 'charcoal' && $fallbackCharcoal === 'charcoal');
   @unlink($tmpAccDir . '/storage/fonts.json');
   @rmdir($tmpAccDir . '/storage');
   @rmdir($tmpAccDir);
@@ -648,7 +648,6 @@ if (is_file($root . '/fonts-manager.php')) {
 $css11 = (string)file_get_contents($root . '/assets/fi-design.css');
 $lay11 = (string)file_get_contents($root . '/admin/layout.php');
 $set11 = (string)file_get_contents($root . '/admin/settings.php');
-$aud11 = (string)file_get_contents($root . '/admin/audience.php');
 $assert('0.9.8.11 Custom dropdown CSS reset: .fi-csel-opt resets button border/bg/width & stacks vertically',
   str_contains($css11, '.fi-csel-menu > div { display: flex; flex-direction: column;')
   && str_contains($css11, 'width: 100%; border: 0; background: transparent;')
@@ -660,8 +659,6 @@ $assert('0.9.8.11 IA & Links: no stale system.php?tab=database/admins/maintenanc
   && !str_contains($lay11, 'system.php?tab=maintenance')
   && !str_contains($set11, 'data-set-theme')
   && !str_contains($set11, 'id="shop-settings"')
-  && str_contains($aud11, "header('Location: /modules/forms/admin.php')")
-  && is_file($root . '/admin/views/audience-tabs.php')
 );
 
 
@@ -715,6 +712,468 @@ $tmOk = !empty($sync1['ok'])
   && (int)$sync2['removed'] === 1
   && count($idx2) === 0;
 $assert('0.9.8.13 Theme Media Auto-Indexing: indexes theme images, ignores core assets, blocks delete & prunes stale', $tmOk);
+
+
+// 0.9.8.20 Phase 1: Dead code removal, hooks.php CSS fix & 3-state Header/Footer SSOT
+$hooks20 = (string)file_get_contents($root . '/hooks.php');
+$assert('0.9.8.20 Dead code removed & hooks.php disabled-module CSS fixed',
+  !is_file($root . '/onboarding-helper.php')
+  && !is_file($root . '/admin/onboarding.php')
+  && !is_file($root . '/admin/audience.php')
+  && !is_file($root . '/admin/views/content-tabs.php')
+  && !is_file($root . '/admin/views/audience-tabs.php')
+  && !is_file($root . '/admin/views/settings-tabs.php')
+  && !str_contains($hooks20, 'fi-tokens.css')
+  && !str_contains($hooks20, 'fi-ui.css')
+  && str_contains($hooks20, '/assets/fi-design.css')
+);
+
+$pTmp = sys_get_temp_dir() . '/fi_p1_partials_' . bin2hex(random_bytes(4));
+@mkdir($pTmp . '/storage', 0755, true);
+require_once $root . '/shop/store-layout.php';
+$saveH = fi_partials_save('header', '<nav>Custom Header</nav>', 'هدر سفارشی', $pTmp);
+$hasAfterSave = fi_store_has_partial('header', $pTmp) && fi_partials_slot_mode('header', $pTmp) === 'partial';
+$delH = fi_partials_delete('header', $pTmp);
+$modeAfterDel = fi_partials_slot_mode('header', $pTmp);
+$hdrHtmlAfterDel = fi_store_header_html('shop', 'تست', $pTmp);
+$delF = fi_partials_delete('footer', $pTmp);
+$ftrHtmlAfterDel = fi_store_footer_html($pTmp);
+$assert('0.9.8.20 3-state Header/Footer: deleting header/footer sets mode=none and suppresses fallback',
+  !empty($saveH['ok']) && $hasAfterSave
+  && !empty($delH['ok']) && $modeAfterDel === 'none' && $hdrHtmlAfterDel === ''
+  && !empty($delF['ok']) && $ftrHtmlAfterDel === ''
+);
+
+$stgTmp = sys_get_temp_dir() . '/fi_p1_stg_' . bin2hex(random_bytes(4));
+@mkdir($stgTmp, 0755, true);
+file_put_contents($stgTmp . '/index.html', '<html><body><header>Static</header><header data-fi-partial="header"></header><main>Hi</main><footer>A</footer><footer>B</footer></body></html>');
+$rep20 = fi_site_validate_theme_contract($stgTmp, ['index.html'], ['index.html'], $pTmp);
+$hfCheck = null;
+foreach ($rep20['checks'] as $c20) {
+  if (($c20['id'] ?? '') === 'header_footer_conflict') $hfCheck = $c20;
+}
+$assert('0.9.8.20 Staging contract detects duplicate header/footer before publish',
+  is_array($hfCheck) && ($hfCheck['status'] ?? '') === 'warn' && count((array)($hfCheck['items'] ?? [])) === 2
+);
+@unlink($stgTmp . '/index.html'); @rmdir($stgTmp);
+@unlink($pTmp . '/storage/partials.json'); @rmdir($pTmp . '/storage'); @rmdir($pTmp);
+
+
+// 0.9.8.21 Phase 2: RBAC SEO preset + custom permission matrix, Dual-mode Dashboard & 4-step Theme Hub
+$rbacTmp = sys_get_temp_dir() . '/fi_p2_rbac_' . bin2hex(random_bytes(4));
+@mkdir($rbacTmp . '/storage', 0755, true);
+$seoCreate = fi_rbac_create_admin([
+  'username' => 'seo_ali',
+  'name' => 'علی سئو',
+  'role' => 'seo',
+  'password' => 'Strong@1234',
+  'perms' => ['seo', 'blog', 'shop', '*', 'settings', 'system'],
+], $rbacTmp);
+$seoPerms = fi_rbac_get_admin_perms('seo_ali', 'seo', $rbacTmp);
+$assert('0.9.8.21 RBAC SEO preset & granular matrix: saves custom perms and blocks privilege escalation (*, settings, system)',
+  !empty($seoCreate['ok'])
+  && fi_rbac_role_has_perm('seo', 'seo')
+  && in_array('seo', $seoPerms, true)
+  && in_array('shop', $seoPerms, true)
+  && !in_array('*', $seoPerms, true)
+  && !in_array('settings', $seoPerms, true)
+  && !in_array('system', $seoPerms, true)
+);
+@unlink($rbacTmp . '/storage/admins.json');
+@unlink($rbacTmp . '/storage/admin-perms.json');
+@unlink($rbacTmp . '/storage/audit-log.json');
+@rmdir($rbacTmp . '/storage');
+@rmdir($rbacTmp);
+
+$scSrc21 = (string)file_get_contents($root . '/admin/views/setup-checklist.php');
+$tiSrc21 = (string)file_get_contents($root . '/admin/views/theme-integration.php');
+$sysSrc21 = (string)file_get_contents($root . '/admin/system.php');
+$assert('0.9.8.21 Launch Hub, 4-step Theme Hub & RBAC Matrix UI wired cleanly',
+  str_contains($scSrc21, 'fi_dashboard_render_launch_hub')
+  && str_contains($scSrc21, 'launch_mode=dismiss')
+  && str_contains($tiSrc21, 'گام ۱ — آماده کردن ظاهر')
+  && str_contains($tiSrc21, 'گام ۲ — فیچر خارج از هسته؟')
+  && str_contains($tiSrc21, 'id="wp-theme-guide"')
+  && str_contains($sysSrc21, 'id="rbacPermMatrix"')
+  && str_contains($sysSrc21, 'value="seo"')
+);
+
+
+// 0.9.8.22 Phase 3: AI Sync auto-scans HTML keys & bakes static HTML + Starter Theme empty/loading states
+$aiTmp = sys_get_temp_dir() . '/fi_p3_aisync_' . bin2hex(random_bytes(4));
+@mkdir($aiTmp . '/storage', 0755, true);
+file_put_contents($aiTmp . '/promo.html', '<!doctype html><html lang="fa" dir="rtl"><head><title>قدیمی</title></head><body><main><h1 data-fi-key="promo-title">تیتر اولیه</h1></main></body></html>');
+$built22Wrap = fi_ai_sync_build_pack(['include_pages' => true, 'include_blog' => false], $aiTmp);
+$built22 = is_array($built22Wrap['pack'] ?? null) ? $built22Wrap['pack'] : [];
+$hasScannedKey = isset($built22['pages']['promo.html']['content']['promo-title'])
+  && $built22['pages']['promo.html']['content']['promo-title'] === 'تیتر اولیه';
+$built22['pages']['promo.html']['content']['promo-title'] = 'تیتر جدید از جیسون';
+$applied22 = fi_ai_sync_apply_pack($built22, [], [], $aiTmp);
+$bakedHtml22 = (string)@file_get_contents($aiTmp . '/promo.html');
+$assert('0.9.8.22 AI Sync auto-scans fresh HTML & bakes JSON updates directly into static HTML',
+  $hasScannedKey
+  && !empty($applied22['ok'])
+  && str_contains($bakedHtml22, 'تیتر جدید از جیسون')
+);
+
+require_once $root . '/starter-theme.php';
+$stCss22 = fi_starter_css();
+$sjSrc22 = (string)file_get_contents($root . '/assets/shop.js');
+$assert('0.9.8.22 Starter Theme has clean empty-state, loading-state & mobile overflow guard',
+  str_contains($stCss22, '.fi-st-empty')
+  && str_contains($stCss22, '.fi-st-loading')
+  && str_contains($stCss22, 'overflow-x:hidden')
+  && str_contains($sjSrc22, 'fi-st-empty')
+);
+
+
+// 0.9.8.24 Bugfixes: Topbar avatar $siteCfg + sprite, Updater is_ahead + single nav, Edit Admin matrix
+$lay23 = (string)file_get_contents($root . '/admin/layout.php');
+$upd23 = (string)file_get_contents($root . '/admin/updater.php');
+$sys23 = (string)file_get_contents($root . '/admin/system.php');
+$css23 = (string)file_get_contents($root . '/assets/fi-design.css');
+$assert('0.9.8.24 Topbar avatar reads $siteCfg, renders animated sprite & has idle+hover CSS',
+  str_contains($lay23, "\$siteCfg = function_exists('fi_config')")
+  && str_contains($lay23, 'fi-profile-avatar-sprite')
+  && str_contains($css23, 'fi-avatar-topbar-idle')
+);
+$assert('0.9.8.24 Updater has single nav bar, handles is_ahead cleanly & Edit Admin has RBAC matrix',
+  substr_count($upd23, "fi_settings_hub_nav('updater', false)") === 1
+  && str_contains($upd23, "j.is_ahead")
+  && str_contains($sys23, 'id="editRbacPermMatrix"')
+  && str_contains($sys23, 'id="editAdmRoleSelect"')
+);
+
+
+// 0.9.8.24 AI Sync Hardening (6 Bugfixes + Single-Upload Job Staging + Chunked Apply + Auto-Retry)
+$core24 = (string)file_get_contents($root . '/core.php');
+$assert('0.9.8.24 core.php defines mb_check_encoding polyfill & version 0.9.8.24',
+  str_contains($core24, "if (!function_exists('mb_check_encoding'))")
+  && FASTILIE_VERSION === '0.9.8.30'
+);
+
+$aiSrc24 = (string)file_get_contents($root . '/ai-sync-manager.php');
+$assert('0.9.8.24 AI Sync removes hardcoded 500-limit & streams ZIP with actual byte counting',
+  !str_contains($aiSrc24, "fi_shop_products_list(['limit' => 500]")
+  && str_contains($aiSrc24, 'function fi_ai_sync_load_all_shop_products(')
+  && str_contains($aiSrc24, 'function fi_ai_sync_stream_zip_entry(')
+  && str_contains($aiSrc24, 'fi_shop_product_update_content')
+);
+
+// End-to-end test: single-upload job staging + chunked apply + idempotency + campaign full fields
+$jobTmp = sys_get_temp_dir() . '/fi_aisync24_' . bin2hex(random_bytes(4));
+@mkdir($jobTmp . '/storage', 0755, true);
+file_put_contents($jobTmp . '/index.html', '<!doctype html><html lang="fa" dir="rtl"><head><title>قدیمی</title></head><body><h1 data-fi-key="hero-h1">سلام قدیم</h1></body></html>');
+fi_ai_sync_build_pack(['include_pages' => true, 'include_blog' => false], $jobTmp);
+$pack24 = [
+  'schema_version' => '1.2',
+  'pages' => [
+    'index.html' => [
+      'content' => ['hero-h1' => 'سلام جدید چانک‌شده'],
+      'seo' => ['title' => 'عنوان سئو جدید', 'description' => 'توضیح متای جدید'],
+    ],
+  ],
+  'campaigns' => [
+    [
+      'id' => 'cmp_test24',
+      'kind' => 'announcement',
+      'title' => 'تخفیف ویژه ۲۴',
+      'subtitle' => 'زیرعنوان',
+      'placement' => 'announcement-bar',
+      'bg_color' => '#112233',
+      'text_color' => '#ffffff',
+      'enabled' => true,
+    ],
+  ],
+];
+$stage24 = fi_ai_sync_create_stage_dir($jobTmp);
+$parsed24 = fi_ai_sync_parse_upload((string)json_encode($pack24, JSON_UNESCAPED_UNICODE), 'pack.json', true, $stage24['job_dir'] ?? null);
+$an24 = !empty($parsed24['ok']) ? fi_ai_sync_analyze_pack($parsed24['pack'], $parsed24['images'], [], $jobTmp) : ['ok' => false];
+$staged24 = (!empty($stage24['ok']) && !empty($an24['ok']))
+  ? fi_ai_sync_stage_job($stage24['job_id'], $stage24['job_dir'], $parsed24, $an24, [], $jobTmp)
+  : ['ok' => false];
+$chunk1 = !empty($staged24['ok']) ? fi_ai_sync_apply_job_chunk($staged24['job_id'], ['idempotency_key' => 'k24', 'chunk_size' => 5], $jobTmp) : ['ok' => false];
+$chunkRepeat = !empty($staged24['ok']) ? fi_ai_sync_apply_job_chunk($staged24['job_id'], ['idempotency_key' => 'k24', 'chunk_size' => 5], $jobTmp) : ['ok' => false];
+$baked24 = (string)@file_get_contents($jobTmp . '/index.html');
+$camps24 = fi_ai_sync_load_campaigns_lib($jobTmp) ? fi_campaigns_read_all($jobTmp) : [];
+$camp24Ok = false;
+foreach ($camps24 as $c24) {
+  if (($c24['title'] ?? '') === 'تخفیف ویژه ۲۴' && ($c24['kind'] ?? '') === 'announcement' && ($c24['bg_color'] ?? '') === '#112233') {
+    $camp24Ok = true;
+  }
+}
+$assert('0.9.8.24 Staged job chunked apply, idempotency & full campaign fields work end-to-end',
+  !empty($staged24['ok'])
+  && !empty($chunk1['ok']) && !empty($chunk1['done'])
+  && !empty($chunkRepeat['ok']) && !empty($chunkRepeat['done'])
+  && ($chunk1['snapshot_id'] ?? '') === ($chunkRepeat['snapshot_id'] ?? '')
+  && str_contains($baked24, 'سلام جدید چانک‌شده')
+  && $camp24Ok
+);
+
+// Test shop attributes normalizer preserves filterable flag & accepts both map and structured forms
+$normAttrs24 = fi_ai_sync_normalize_shop_attributes(
+  ['رنگ' => 'آبی', 'جنس' => 'کتان'],
+  [['name' => 'رنگ', 'value' => 'قرمز', 'filterable' => false]]
+);
+$assert('0.9.8.24 Shop attribute normalizer handles key=>val & preserves existing filterable flags',
+  count($normAttrs24) === 2
+  && $normAttrs24[0]['name'] === 'رنگ' && $normAttrs24[0]['value'] === 'آبی' && $normAttrs24[0]['filterable'] === false
+  && $normAttrs24[1]['name'] === 'جنس' && $normAttrs24[1]['filterable'] === true
+);
+
+// Test UI & JS wiring for single-upload apply_chunk + progress bar + auto-retry
+$js24 = (string)file_get_contents($root . '/assets/ai-sync.js');
+$adm24 = (string)file_get_contents($root . '/admin/ai-sync.php');
+$api24 = (string)file_get_contents($root . '/api/ai-sync.php');
+$assert('0.9.8.24 Frontend & API wire apply_chunk, job_id, Persian progress bar & auto-retry',
+  str_contains($api24, "\$action === 'apply_chunk'")
+  && str_contains($adm24, 'id="aiSyncProgressWrap"')
+  && str_contains($js24, 'postChunkWithRetry')
+  && str_contains($js24, "action: 'apply_chunk'")
+  && str_contains($js24, 'lastAnalyzedJobId')
+);
+
+
+// 0.9.8.25 Collections SEO tokens, stale static cleanup, seed import, blog Jalali/category, AI Sync collections, CHANGELOG
+require_once $root . '/modules/collections/collections-core.php';
+$colTmp = sys_get_temp_dir() . '/fi_col25_' . bin2hex(random_bytes(4));
+@mkdir($colTmp . '/storage', 0755, true);
+@mkdir($colTmp . '/data', 0755, true);
+@mkdir($colTmp . '/templates/collections', 0755, true);
+
+// 1 & 2. Schema + custom single template with {{item.seo_title}} / {{item.seo_desc}} + stale cleanup on draft
+fi_collections_schema_save([
+  'slug' => 'projects',
+  'name' => 'پروژه‌ها',
+  'singular' => 'پروژه',
+  'has_detail_page' => true,
+  'fields' => [
+    ['key' => 'summary', 'label' => 'خلاصه', 'type' => 'text'],
+  ],
+], $colTmp);
+file_put_contents($colTmp . '/templates/collections/projects-single.html', '<title>{{item.seo_title}}</title><meta name="description" content="{{item.seo_desc}}"><h1>{{item.title}}</h1>');
+$sv1 = fi_collections_item_save('projects', [
+  'title' => 'پروژه آلفا',
+  'slug' => 'alpha',
+  'status' => 'published',
+  'seo_title' => 'سئو اختصاصی آلفا',
+  'seo_desc' => 'توضیح سئو آلفا',
+  'fields' => ['summary' => 'خلاصه آلفا'],
+], $colTmp);
+fi_collections_rebuild_static('projects', $colTmp);
+$alphaHtml = (string)@file_get_contents($colTmp . '/projects/alpha/index.html');
+$seoTokensOk = str_contains($alphaHtml, '<title>سئو اختصاصی آلفا</title>')
+  && str_contains($alphaHtml, 'content="توضیح سئو آلفا"');
+
+// Turn alpha to draft & rebuild -> stale /projects/alpha/index.html must be cleaned
+$sv1Item = $sv1['item'] ?? [];
+$sv1Item['status'] = 'draft';
+fi_collections_item_save('projects', $sv1Item, $colTmp);
+$rbClean = fi_collections_rebuild_static('projects', $colTmp);
+$staleCleanedOk = !is_file($colTmp . '/projects/alpha/index.html') && !is_dir($colTmp . '/projects/alpha');
+$assert('0.9.8.25 Collections renders {{item.seo_title}}/{{item.seo_desc}} & cleans stale static HTML on draft/delete',
+  $seoTokensOk && $staleCleanedOk
+);
+
+// 3. Import data/*-seed.json
+file_put_contents($colTmp . '/data/projects-seed.json', json_encode([
+  'collection' => 'projects',
+  'items' => [
+    ['title' => 'پروژه بتا', 'slug' => 'beta', 'status' => 'published', 'fields' => ['summary' => 'از سید']],
+  ],
+], JSON_UNESCAPED_UNICODE));
+$seedRes = fi_collections_import_seed($colTmp);
+$seedResDup = fi_collections_import_seed($colTmp);
+$assert('0.9.8.25 Collections import_seed loads data/*-seed.json idempotently & builds static page',
+  !empty($seedRes['ok']) && (int)($seedRes['imported'] ?? 0) === 1
+  && !empty($seedResDup['ok']) && (int)($seedResDup['imported'] ?? 0) === 0 && (int)($seedResDup['skipped'] ?? 0) === 1
+  && is_file($colTmp . '/projects/beta/index.html')
+);
+
+// 4. Blog card post-category slot + Jalali date
+$blogLib25 = (string)file_get_contents($root . '/modules/blog/lib.php');
+$assert('0.9.8.25 Blog cards render post-category slot & Jalali date via fi_jalali_date()',
+  str_contains($blogLib25, "\$sn === 'post-category'")
+  && str_contains($blogLib25, 'fi_blog_format_jalali_date(')
+);
+
+// 5. AI Sync collections scope end-to-end (export -> modify -> staged chunked apply)
+$colPackWrap = fi_ai_sync_build_pack(['include_pages' => false, 'include_blog' => false, 'include_collections' => true], $colTmp);
+$colPack = is_array($colPackWrap['pack'] ?? null) ? $colPackWrap['pack'] : [];
+$exportedBeta = isset($colPack['collections']['projects']['items']) && count($colPack['collections']['projects']['items']) >= 1;
+foreach ($colPack['collections']['projects']['items'] as &$pi25) {
+  if (($pi25['slug'] ?? '') === 'beta') {
+    $pi25['title'] = 'پروژه بتا آپدیت‌شده با AI';
+    $pi25['seo_title'] = 'سئو بتا از AI';
+  }
+}
+unset($pi25);
+$colStage = fi_ai_sync_create_stage_dir($colTmp);
+$colParsed = fi_ai_sync_parse_upload((string)json_encode($colPack, JSON_UNESCAPED_UNICODE), 'pack.json', true, $colStage['job_dir'] ?? null);
+$colAn = !empty($colParsed['ok']) ? fi_ai_sync_analyze_pack($colParsed['pack'], [], [], $colTmp) : ['ok' => false];
+$colStaged = (!empty($colStage['ok']) && !empty($colAn['ok'])) ? fi_ai_sync_stage_job($colStage['job_id'], $colStage['job_dir'], $colParsed, $colAn, [], $colTmp) : ['ok' => false];
+$colChunk = !empty($colStaged['ok']) ? fi_ai_sync_apply_job_chunk($colStaged['job_id'], ['chunk_size' => 10], $colTmp) : ['ok' => false];
+$betaHtmlAfter = (string)@file_get_contents($colTmp . '/projects/beta/index.html');
+$assert('0.9.8.25 AI Sync exports, analyzes & chunk-applies collections items + rebuilds static HTML',
+  $exportedBeta
+  && !empty($colChunk['ok']) && !empty($colChunk['done'])
+  && str_contains($betaHtmlAfter, 'پروژه بتا آپدیت‌شده با AI')
+  && str_contains($betaHtmlAfter, 'سئو بتا از AI')
+);
+
+// 6. CHANGELOG.md synced with 0.9.8.24 and 0.9.8.25
+$cl25 = (string)file_get_contents($root . '/CHANGELOG.md');
+$assert('0.9.8.25 CHANGELOG.md synced with 0.9.8.24 & 0.9.8.25',
+  str_contains($cl25, '## [0.9.8.25]') && str_contains($cl25, '## [0.9.8.24]')
+);
+
+
+// 0.9.8.26 Unified Blog Jalali date & post-category (latest cards + single post.html)
+$blTmp = sys_get_temp_dir() . '/fi_bl26_' . bin2hex(random_bytes(4));
+@mkdir($blTmp . '/storage', 0755, true);
+file_put_contents($blTmp . '/post.html', '<!doctype html><html lang="fa" dir="rtl"><body><span data-fi-slot="post-category">دسته</span><time data-fi-slot="post-date">2020-01-01</time><h1 data-fi-slot="post-title">عنوان</h1><div data-fi-slot="post-body"></div></body></html>');
+file_put_contents($blTmp . '/index.html', '<!doctype html><html lang="fa" dir="rtl"><body><div data-fi-blog="latest" data-fi-limit="2"><article data-fi-template="post-card"><span data-fi-slot="post-category">نمونه</span><time data-fi-slot="post-date">2020-01-01</time><a data-fi-slot="post-link"><h3 data-fi-slot="post-title">تایتل</h3></a></article></div></body></html>');
+fi_blog_data_write([
+  'title' => 'وبلاگ تست',
+  'description' => 'توضیح',
+  'posts' => [
+    ['id' => 'p1', 'slug' => 'with-cat', 'title' => 'مقاله اول', 'category' => 'آموزش سئو', 'published_at' => '2026-03-21', 'status' => 'published', 'body' => '<p>متن اول</p>'],
+    ['id' => 'p2', 'slug' => 'no-cat', 'title' => 'مقاله دوم', 'category' => '', 'published_at' => '2026-03-22', 'status' => 'published', 'body' => '<p>متن دوم</p>'],
+  ],
+], $blTmp);
+fi_blog_rebuild_static($blTmp, true);
+$homeHtml26 = (string)@file_get_contents($blTmp . '/index.html');
+$singleWithCat26 = (string)@file_get_contents($blTmp . '/blog/with-cat/index.html');
+$singleNoCat26 = (string)@file_get_contents($blTmp . '/blog/no-cat/index.html');
+$jalaliCheck26 = fi_blog_format_jalali_date(['published_at' => '2026-03-21']) === '1405/01/01';
+$domCheck26 = !class_exists('DOMDocument') || (
+  str_contains($homeHtml26, 'آموزش سئو')
+  && str_contains($homeHtml26, '1405/01/')
+  && !str_contains($homeHtml26, '2026-03-21')
+  && str_contains($singleWithCat26, 'آموزش سئو')
+  && str_contains($singleWithCat26, '1405/01/')
+  && !str_contains($singleNoCat26, 'data-fi-slot="post-category"')
+);
+$assert('0.9.8.26 Blog latest cards & single post.html render post-category, hide empty badge & format Jalali date',
+  $jalaliCheck26
+  && $domCheck26
+  && str_contains($blogLib25, "'post-category' => \$postCat,")
+  && substr_count($blogLib25, "elseif (\$sn === 'post-category')") >= 2
+  && substr_count($blogLib25, "fi_blog_format_jalali_date(\$post)") >= 3
+);
+
+
+// 0.9.8.27 Shop Bulk CSV Price/Stock Update + data-fi-shop="latest" Custom Theme Slot
+require_once $root . '/modules/shop/orders-core.php';
+$assert('0.9.8.27 Shop CSV int parser normalizes Persian/Arabic digits & thousand separators',
+  fi_shop_csv_parse_int('۱,۲۵۰,۰۰۰ تومان') === 1250000
+  && fi_shop_csv_parse_int('٤٥٠،٠٠٠') === 450000
+  && fi_shop_csv_parse_int('') === null
+  && fi_shop_csv_parse_int('-') === null
+);
+$csvRows27 = fi_shop_csv_parse_rows("\xEF\xBB\xBFsku;price;stock\nSKU-1;150000;12\n");
+$assert('0.9.8.27 Shop CSV row parser handles UTF-8 BOM & semicolon-delimited Excel files',
+  count($csvRows27) === 2 && ($csvRows27[0][0] ?? '') === 'sku' && ($csvRows27[1][1] ?? '') === '150000'
+);
+
+$shopApi27 = (string)file_get_contents($root . '/modules/shop/api.php');
+$shopView27 = (string)file_get_contents($root . '/modules/shop/views/products.php');
+$shopSsr27 = (string)file_get_contents($root . '/modules/shop/ssr.php');
+$ti27 = (string)file_get_contents($root . '/admin/views/theme-integration.php');
+$assert('0.9.8.27 Shop API, Products CSV modal, SSR latest slot baker & Theme Hub docs wired cleanly',
+  str_contains($shopApi27, "\$action === 'products_export_csv'")
+  && str_contains($shopApi27, "\$action === 'products_csv_preview'")
+  && str_contains($shopView27, 'id="priceCsvModal"')
+  && str_contains($shopSsr27, 'function fi_shop_bake_latest_html(')
+  && str_contains($shopSsr27, 'function fi_shop_bake_site_latest_slots(')
+  && str_contains($ti27, 'data-fi-shop="latest"')
+);
+
+
+// 0.9.8.28 Designer Edition Unified Admin Panel Pass
+$css28 = (string)file_get_contents($root . '/assets/fi-design.css');
+$assert('0.9.8.28 fi-design.css defines unified legacy cards, hairline prompt-tabs & skeleton classes',
+  str_contains($css28, 'Designer Edition Unified Admin Panel Pass (v0.9.8.28)')
+  && str_contains($css28, '.fi-skeleton-shimmer') === false
+  && str_contains($css28, '@keyframes fi-skeleton-shimmer')
+  && str_contains($css28, '.fi-skeleton-row')
+  && str_contains($css28, '.fi-modal-backdrop--csv')
+  && str_contains($css28, '.fi-launch-card')
+);
+
+$legacyPages28 = [
+  'admin/health.php',
+  'admin/seo.php',
+  'admin/system.php',
+  'admin/updater.php',
+  'admin/site.php',
+  'modules/wp-migrator/admin.php',
+];
+$allFiCard28 = true;
+foreach ($legacyPages28 as $lp) {
+  if (!str_contains((string)file_get_contents($root . '/' . $lp), 'fi-card')) {
+    $allFiCard28 = false;
+  }
+}
+$assert('0.9.8.28 All 6 previously legacy admin pages use unified .fi-card containers', $allFiCard28);
+
+$setupChecklist28 = (string)file_get_contents($root . '/admin/views/setup-checklist.php');
+$themeInt28 = (string)file_get_contents($root . '/admin/views/theme-integration.php');
+$settings28 = (string)file_get_contents($root . '/admin/settings.php');
+$forms28 = (string)file_get_contents($root . '/modules/forms/admin.php');
+$wpm28 = (string)file_get_contents($root . '/modules/wp-migrator/admin.php');
+$assert('0.9.8.28 Launch hub removes nested fi-card, views drop inline styles & subtitles added',
+  substr_count($setupChecklist28, 'fi-launch-card') >= 3
+  && !str_contains($setupChecklist28, 'style="padding:18px')
+  && !str_contains($themeInt28, 'style="padding:14px')
+  && !str_contains($wpm28, 'style="margin-top:20px"')
+  && str_contains($settings28, "'subtitle' =>")
+  && str_contains($forms28, "'subtitle' =>")
+);
+
+
+// 0.9.8.29 Admin Toast, Password Recovery, Live Skeletons, 403/500 Error Pages & Figma Storefront Polish
+$aux29 = (string)file_get_contents($root . '/assets/admin-ux.js');
+$admIdx29 = (string)file_get_contents($root . '/admin/index.php');
+$medJs29 = (string)file_get_contents($root . '/assets/media-admin.js');
+$hta29 = (string)file_get_contents($root . '/.htaccess');
+$sfc29 = (string)file_get_contents($root . '/assets/storefront.css');
+$co29 = (string)file_get_contents($root . '/shop/checkout.php');
+$assert('0.9.8.29 Admin Toast, Password Recovery & Live Skeletons wired cleanly',
+  str_contains($aux29, 'window.fiToast')
+  && str_contains($admIdx29, 'value="forgot_request"')
+  && str_contains($admIdx29, 'value="forgot_reset"')
+  && str_contains($medJs29, 'fi-skeleton-card')
+);
+$assert('0.9.8.29 Error pages 403/500 exist, registered in .htaccess & Storefront Figma mobile paybar wired',
+  is_file($root . '/403.php')
+  && is_file($root . '/500.php')
+  && str_contains($hta29, 'ErrorDocument 403 /403.php')
+  && str_contains($hta29, 'ErrorDocument 500 /500.php')
+  && str_contains($sfc29, '.st-mobile-paybar')
+  && str_contains($co29, 'id="coMobilePaybar"')
+);
+
+
+// 0.9.8.30 Live QA Fixes: Media container skeleton, SEO dynamic host/buttons/labels, Charcoal default, Header nav & Avatar profile link
+$medJs30 = (string)file_get_contents($root . '/assets/media-admin.js');
+$seo30 = (string)file_get_contents($root . '/admin/seo.php');
+$lay30 = (string)file_get_contents($root . '/admin/layout.php');
+$sl30 = (string)file_get_contents($root . '/shop/store-layout.php');
+$set30 = (string)file_get_contents($root . '/admin/settings.php');
+$assert('0.9.8.30 Media skeleton uses container (no undefined grid), SEO has dynamic host, inline label span & fi-btn',
+  !str_contains($medJs30, 'if (grid &&')
+  && str_contains($medJs30, 'if (container &&')
+  && str_contains($seo30, '$liveOrigin')
+  && str_contains($seo30, '<label><span>پیشوند آدرس وبلاگ')
+  && !str_contains($seo30, 'class="s-btn"')
+);
+$assert('0.9.8.30 Topbar has direct Profile link, Settings uses زغالی/مرجانی & Storefront header unifies center nav',
+  str_contains($lay30, 'تنظیمات پروفایل و آواتار')
+  && !str_contains($set30, 'مرجانی برند (پیش‌فرض)')
+  && str_contains($sl30, 'منوی کاربری فروشگاه')
+);
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";
 exit($fail > 0 ? 1 : 0);

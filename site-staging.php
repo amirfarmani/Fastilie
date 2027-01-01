@@ -477,6 +477,7 @@ function fi_site_validate_theme_contract(
   $shopLeaks = [];
   $brokenLinks = [];
   $unmarkedForms = [];
+  $headerFooterConflicts = [];
 
   foreach ($htmlFiles as $rel) {
     $html = (string)@file_get_contents($stagingDir . '/' . $rel);
@@ -504,6 +505,16 @@ function fi_site_validate_theme_contract(
           break;
         }
       }
+    }
+    $hdrCount = preg_match_all('/<header\b/i', $html);
+    $ftrCount = preg_match_all('/<footer\b/i', $html);
+    $hasHdrPartial = (bool)preg_match('/data-fi-partial\s*=\s*["\']header["\']/i', $html);
+    $hasFtrPartial = (bool)preg_match('/data-fi-partial\s*=\s*["\']footer["\']/i', $html);
+    if ($hdrCount > 1 || ($hasHdrPartial && preg_match('/<header\b(?![^>]*data-fi-partial)[^>]*>\s*\S/i', $html))) {
+      $headerFooterConflicts[] = $rel . ' (هدر دوتایی)';
+    }
+    if ($ftrCount > 1 || ($hasFtrPartial && preg_match('/<footer\b(?![^>]*data-fi-partial)[^>]*>\s*\S/i', $html))) {
+      $headerFooterConflicts[] = $rel . ' (فوتر دوتایی)';
     }
   }
 
@@ -539,6 +550,14 @@ function fi_site_validate_theme_contract(
         ? 'فرم‌های HTML دارای صفت استاندارد data-fi-form هستند.'
         : 'برخی فرم‌ها بدون data-fi-form هستند (فستی‌لای خودکار متصل می‌کند): ' . implode('، ', array_slice($unmarkedForms, 0, 5)),
       'items' => $unmarkedForms,
+    ],
+    [
+      'id' => 'header_footer_conflict',
+      'status' => $headerFooterConflicts === [] ? 'ok' : 'warn',
+      'message' => $headerFooterConflicts === []
+        ? 'تداخل یا تکرار هدر و فوتر در برگه‌های قالب مشاهده نشد.'
+        : 'احتمال هدر یا فوتر دوتایی در این برگه‌ها: ' . implode('، ', array_slice($headerFooterConflicts, 0, 5)),
+      'items' => $headerFooterConflicts,
     ],
   ];
 

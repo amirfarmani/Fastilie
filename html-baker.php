@@ -302,10 +302,25 @@ function fi_bake_content_into_html(array $data, string $root = FASTILIE_ROOT): a
     $changed = false;
 
     foreach ($edits as $ed) {
-      $parts = fi_bake_parse_selector($ed['selector']);
-      if ($parts === null) continue;
       $nodes = fi_bake_scan_html($out);
-      $node = fi_bake_find_node($nodes, $parts);
+      $node = null;
+      if (preg_match('/^(?:([a-z0-9]+))?\[data-fi-key=["\']?([a-zA-Z0-9_.:-]+)["\']?\]$/i', $ed['selector'], $km)) {
+        $wantTag = strtolower((string)($km[1] ?? ''));
+        $wantKey = (string)$km[2];
+        foreach ($nodes as $cand) {
+          if ($wantTag !== '' && ($cand['tag'] ?? '') !== $wantTag) continue;
+          $openTag = substr($out, $cand['open_start'], $cand['open_end'] - $cand['open_start']);
+          if (preg_match('/\bdata-fi-key\s*=\s*["\']' . preg_quote($wantKey, '/') . '["\']/i', $openTag)) {
+            $node = $cand;
+            break;
+          }
+        }
+      } else {
+        $parts = fi_bake_parse_selector($ed['selector']);
+        if ($parts !== null) {
+          $node = fi_bake_find_node($nodes, $parts);
+        }
+      }
       if ($node === null) continue;
 
       if ($ed['kind'] === 'image') {

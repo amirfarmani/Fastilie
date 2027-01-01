@@ -386,11 +386,24 @@ function fi_collections_render_tokens(string $tpl, array $schema, ?array $item =
       return $out;
     }, $block);
 
+    $seoTitleVal = trim((string)($it['seo_title'] ?? ''));
+    if ($seoTitleVal === '') $seoTitleVal = (string)($it['title'] ?? '');
+    $seoDescVal = trim((string)($it['seo_desc'] ?? ''));
+    if ($seoDescVal === '') {
+      foreach (['excerpt', 'summary', 'subtitle', 'description'] as $fbKey) {
+        if (!empty($fields[$fbKey]) && is_scalar($fields[$fbKey])) {
+          $seoDescVal = trim(strip_tags((string)$fields[$fbKey]));
+          if ($seoDescVal !== '') break;
+        }
+      }
+    }
     $map = [
       '{{item.title}}' => $e($it['title'] ?? ''),
       '{{item.slug}}' => $e($it['slug'] ?? ''),
       '{{item.url}}' => $e($itemUrl),
       '{{item.date}}' => $e($it['date'] ?? ''),
+      '{{item.seo_title}}' => $e($seoTitleVal),
+      '{{item.seo_desc}}' => $e($seoDescVal),
     ];
     foreach ($schema['fields'] as $fd) {
       $k = $fd['key'];
@@ -532,6 +545,7 @@ function fi_collections_rebuild_static(?string $slug = null, string $root = FAST
   $cfg = is_file($siteJson) ? (json_decode((string)@file_get_contents($siteJson), true) ?: []) : (function_exists('fi_config') ? fi_config() : []);
   $brandName = trim((string)($cfg['brand']['name'] ?? 'Fastilie')) ?: 'Fastilie';
   $built = 0;
+  $cleaned = 0;
 
   foreach ($schemas as $sc) {
     $cSlug = $sc['slug'];
@@ -550,9 +564,11 @@ function fi_collections_rebuild_static(?string $slug = null, string $root = FAST
     if (!empty($sc['has_detail_page'])) {
       $customSingle = rtrim($root, '/') . '/templates/collections/' . $cSlug . '-single.html';
       $singleTpl = is_file($customSingle) ? (string)@file_get_contents($customSingle) : '';
+      $publishedSlugs = [];
       foreach ($pubItems as $it) {
         $iSlug = (string)($it['slug'] ?? '');
         if (!fi_collections_valid_item_slug($iSlug)) continue;
+        $publishedSlugs[$iSlug] = true;
         $itDir = $baseDir . '/' . $iSlug;
         if (!is_dir($itDir)) @mkdir($itDir, 0755, true);
         $html = $singleTpl !== ''
@@ -561,7 +577,106 @@ function fi_collections_rebuild_static(?string $slug = null, string $root = FAST
         @file_put_contents($itDir . '/index.html', $html, LOCK_EX);
         $built++;
       }
+      // Clean up stale detail directories for deleted or drafted items
+      $entries = @scandir($baseDir) ?: [];
+      foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..' || isset($publishedSlugs[$entry])) continue;
+        if (!fi_collections_valid_item_slug($entry)) continue;
+        $staleDir = $baseDir . '/' . $entry;
+        $staleIdx = $staleDir . '/index.html';
+        if (is_dir($staleDir) && is_file($staleIdx)) {
+          @unlink($staleIdx);
+          $rem = array_diff(@scandir($staleDir) ?: [], ['.', '..']);
+          if (empty($rem)) @rmdir($staleDir);
+          $cleaned++;
+        }
+      }
     }
   }
-  return ['ok' => true, 'built_pages' => $built];
+  return ['ok' => true, 'built_pages' => $built, 'cleaned_pages' => $cleaned];
+}
+
+/**
+ * Import theme/starter seed items from data/*-seed.json without coupling to any specific theme.
+ * Supports both {"collection":"slug","items":[...]} and plain [...] (slug inferred from filename).
+ */
+function fi_collections_import_seed(string $root = FASTILIE_ROOT, ?string $onlyCollection = null, bool $overwrite = false): array {
+  $dataDir = rtrim($root, '/') . '/data';
+  if (!is_dir($dataDir)) {
+    return ['ok' => false, 'error' => 'no_data_dir', 'message' => 'پوشه data/ در ریشه سایت پیدا نشد.'];
+  }
+  $files = glob($dataDir . '/*-seed.json') ?: [];
+  if (empty($files)) {
+    return ['ok' => false, 'error' => 'no_seed_files', 'message' => 'فایل نمونه‌ای با الگوی data/*-seed.json پیدا نشد.'];
+  }
+
+  // Ensure any theme-bundled collections.json schemas are registered first
+  if (is_file(rtrim($root, '/') . '/collections.json')) {
+    fi_collections_sync_theme_schema($root);
+  }
+  $schemas = fi_collections_schemas_read($root);
+  $onlyNorm = ($onlyCollection !== null && trim($onlyCollection) !== '') ? strtolower(trim($onlyCollection)) : null;
+
+  $imported = 0;
+  $skipped = 0;
+  $touchedCollections = [];
+
+  foreach ($files as $file) {
+    $base = basename($file);
+    if (!preg_match('/^([a-z0-9][a-z0-9_-]*)-seed\.json$/i', $base, $m)) continue;
+    $inferredSlug = strtolower(str_replace('_', '-', $m[1]));
+    $decoded = json_decode((string)@file_get_contents($file), true);
+    if (!is_array($decoded)) continue;
+
+    $cSlug = $inferredSlug;
+    $items = $decoded;
+    if (isset($decoded['items']) && is_array($decoded['items'])) {
+      if (!empty($decoded['collection']) && is_string($decoded['collection'])) {
+        $cSlug = strtolower(trim($decoded['collection']));
+      }
+      $items = $decoded['items'];
+    }
+    if ($onlyNorm !== null && $cSlug !== $onlyNorm) continue;
+    if (!isset($schemas[$cSlug])) continue;
+
+    $existingBySlug = [];
+    foreach (fi_collections_items_list($cSlug, [], $root) as $ex) {
+      if (!empty($ex['slug'])) $existingBySlug[(string)$ex['slug']] = $ex;
+    }
+
+    foreach ($items as $rawIt) {
+      if (!is_array($rawIt) || trim((string)($rawIt['title'] ?? '')) === '') continue;
+      $itSlug = fi_collections_normalize_item_slug((string)($rawIt['slug'] ?? ''), (string)$rawIt['title']);
+      if (isset($existingBySlug[$itSlug])) {
+        if (!$overwrite) {
+          $skipped++;
+          continue;
+        }
+        $rawIt['id'] = (string)$existingBySlug[$itSlug]['id'];
+      }
+      $saved = fi_collections_item_save($cSlug, $rawIt, $root);
+      if (!empty($saved['ok'])) {
+        $imported++;
+        $touchedCollections[$cSlug] = true;
+        $existingBySlug[$itSlug] = $saved['item'] ?? ['slug' => $itSlug];
+      }
+    }
+  }
+
+  foreach (array_keys($touchedCollections) as $cs) {
+    fi_collections_rebuild_static($cs, $root);
+  }
+  if ($imported > 0 && function_exists('fi_seo_build_sitemap')) {
+    fi_seo_build_sitemap($root);
+  }
+
+  return [
+    'ok' => true,
+    'imported' => $imported,
+    'skipped' => $skipped,
+    'collections' => array_keys($touchedCollections),
+    'message' => $imported > 0
+      ? "{$imported} آیتم نمونه با موفقیت درون‌ریزی شد" . ($skipped > 0 ? " ({$skipped} مورد تکراری رد شد)." : '.')
+      : ($skipped > 0 ? "همه {$skipped} آیتم نمونه از قبل وجود داشتند." : 'آیتم معتبری برای درون‌ریزی پیدا نشد.'),
+  ];
 }

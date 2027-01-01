@@ -68,6 +68,58 @@ body{margin:0;font-family:'FiStarter',Tahoma,sans-serif;background:var(--fi-bg);
 .fi-st-empty{grid-column:1/-1;background:var(--fi-card);border:1px dashed var(--fi-bd);border-radius:18px;padding:28px 20px;text-align:center;color:var(--fi-muted);font-size:13.5px;line-height:1.8}
 .fi-st-empty strong{display:block;color:var(--fi-text);font-size:15px;margin-bottom:4px}
 .fi-st-loading{opacity:.6;pointer-events:none;transition:opacity .2s ease}
+.fi-bc{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--fi-muted);margin:0 0 8px}
+.fi-bc a{color:var(--fi-muted);text-decoration:none}
+.fi-bc a:hover{color:var(--fi-text)}
+.fi-terms-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:28px 0 22px}
+.fi-terms-head h1{margin:6px 0 8px;font-size:28px;font-weight:800;letter-spacing:-.02em;color:#111827}
+.fi-terms-head p{margin:0;font-size:14px;color:#6b7280;line-height:1.8}
+.fi-terms-updated{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:999px;background:#ffffff;border:1px solid #eaecf0;font-size:12.5px;font-weight:600;color:#4b5563;box-shadow:0 1px 4px rgba(15,23,42,.03)}
+.fi-terms-updated svg{width:15px;height:15px;color:#6b7280}
+.fi-terms-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start;margin-bottom:44px}
+.fi-terms-toc{position:sticky;top:92px;background:#ffffff;border:1px solid #eaecf0;border-radius:22px;padding:22px;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+.fi-terms-toc h2{margin:0 0 14px;font-size:15.5px;font-weight:800;color:#111827}
+.fi-terms-nav{display:flex;flex-direction:column;gap:4px;margin:0 0 18px;padding:0;list-style:none}
+.fi-terms-nav a{display:block;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:600;color:#4b5563;text-decoration:none;transition:background .15s,color .15s}
+.fi-terms-nav a:hover,.fi-terms-nav a.is-active{background:#f3f4f6;color:#111827;font-weight:700}
+.fi-terms-toc-foot{border-top:1px solid #eef0f4;padding-top:16px}
+.fi-terms-toc-foot p{margin:0 0 12px;font-size:12.5px;line-height:1.8;color:#6b7280}
+.fi-terms-support-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;padding:0 16px;border-radius:999px;background:#f7f8fa;border:1px solid #e5e7eb;color:#111827;font-size:13px;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s}
+.fi-terms-support-btn:hover{background:#eef0f4;border-color:#d1d5db}
+.fi-terms-support-btn svg{width:15px;height:15px}
+.fi-terms-main{background:#ffffff;border:1px solid #eaecf0;border-radius:24px;padding:8px 30px;box-shadow:0 2px 12px rgba(15,23,42,.03)}
+.fi-terms-sec{padding:24px 0;scroll-margin-top:96px}
+.fi-terms-sec + .fi-terms-sec{border-top:1px solid #eef0f4}
+.fi-terms-sec h2{margin:0 0 10px;font-size:18px;font-weight:800;color:#111827}
+.fi-terms-sec p{margin:0;font-size:14px;line-height:2;color:#4b5563}
+@media(max-width:860px){.fi-terms-grid{grid-template-columns:1fr}.fi-terms-toc{position:static}.fi-terms-main{padding:6px 20px}}
+.fi-contact-head{margin-bottom:4px}
+.fi-contact-head h1{margin:0 0 8px;font-size:clamp(22px,3vw,30px);font-weight:800;letter-spacing:-.2px;color:var(--fi-text)}
+.fi-contact-head p{margin:0;font-size:14px;color:var(--fi-muted);line-height:1.85}
+.fi-contact-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+.fi-contact-card{background:var(--fi-card);border:1px solid var(--fi-bd);border-radius:24px;padding:28px 30px;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+.fi-contact-card h2{margin:0 0 6px;font-size:17.5px;font-weight:800;color:var(--fi-text)}
+.fi-contact-sub{margin:0 0 22px;font-size:13px;color:var(--fi-muted);line-height:1.8}
+.fi-contact-form{display:grid;gap:16px}
+.fi-contact-row-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fi-contact-form label{display:grid;gap:7px;font-size:12.5px;font-weight:700;color:var(--fi-text)}
+.fi-contact-form input,.fi-contact-form textarea{border:1px solid var(--fi-bd);border-radius:999px;padding:11px 16px;font:inherit;font-size:13.5px;background:#fff;color:var(--fi-text);transition:border-color .15s,box-shadow .15s}
+.fi-contact-form textarea{border-radius:18px;min-height:132px;resize:vertical;padding:13px 16px}
+.fi-contact-form input:focus,.fi-contact-form textarea:focus{outline:none;border-color:var(--fi-pri);box-shadow:0 0 0 3px rgba(24,24,27,.07)}
+.fi-contact-actions{display:flex;justify-content:flex-end;margin-top:4px}
+.fi-contact-side{display:flex;flex-direction:column;gap:18px}
+.fi-contact-tiles{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.fi-contact-tile{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:16px;background:#f7f8fa;border:1px solid #eceef2}
+.fi-contact-ico{width:38px;height:38px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;display:grid;place-items:center;flex-shrink:0;color:var(--fi-text)}
+.fi-contact-ico svg{width:17px;height:17px}
+.fi-contact-tile-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fi-contact-tile-lbl{font-size:12px;color:var(--fi-muted);font-weight:600}
+.fi-contact-tile-val{font-size:13.5px;font-weight:800;color:var(--fi-text);line-height:1.65;word-break:break-word}
+.fi-contact-quick{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.fi-contact-pill{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:#f7f8fa;border:1px solid #e5e7eb;color:var(--fi-text);text-decoration:none;font-size:12.5px;font-weight:700;transition:background .15s,border-color .15s}
+.fi-contact-pill:hover{background:#eef0f4;border-color:#d1d5db}
+.fi-contact-pill svg{width:15px;height:15px}
+@media(max-width:860px){.fi-contact-grid,.fi-contact-row-2{grid-template-columns:1fr}.fi-contact-card{padding:22px 20px}}
 @media(max-width:620px){html,body{overflow-x:hidden}.fi-home-prod-grid,.fi-home-blog-grid{grid-template-columns:1fr}.fi-home-wrap{padding:16px 14px 36px;gap:22px}.fi-home-hero,.fi-page-card,.fi-form,.fi-home-blog-box{padding:20px 16px;border-radius:18px}.fi-btns .fi-btn{width:100%}}
 CSS;
 }
@@ -196,19 +248,95 @@ function fi_install_starter_theme(string $root = FASTILIE_ROOT, string $siteName
       . "  <h1>درباره {$siteName}</h1>\n"
       . "  <p>اینجا داستان برند، خدمات اصلی و ارزش‌هایی که به مشتریان ارائه می‌دهید را معرفی کنید. تمام این متن‌ها از پنل مدیریت قابل ویرایش هستند.</p>\n"
       . "</section>", $withShop, $showPowered, 'about', $root),
-    'contact.html' => fi_starter_shell('تماس با ما', $siteName,
-      "<section class=\"fi-page-card\" id=\"contact-head\">\n"
-      . "  <span class=\"fi-eyebrow\">ارتباط مستقیم</span>\n"
-      . "  <h1>تماس با {$siteName}</h1>\n"
-      . "  <p>پیام خود را از طریق فرم زیر ارسال کنید؛ پیام شما مستقیماً در بخش «فرم‌ها» در پنل مدیریت ثبت می‌شود.</p>\n"
-      . "</section>\n"
-      . "<form class=\"fi-form\" data-fi-form=\"contact\" method=\"post\">\n"
-      . "  <label>نام و نام خانوادگی<input type=\"text\" name=\"name\" required placeholder=\"نام شما\"></label>\n"
-      . "  <label>شماره تماس یا ایمیل<input type=\"text\" name=\"contact\" required placeholder=\"0912... یا email@example.com\"></label>\n"
-      . "  <label>متن پیام<textarea name=\"message\" required placeholder=\"پیام خود را بنویسید…\"></textarea></label>\n"
-      . "  <button type=\"submit\" class=\"fi-btn primary\">ارسال پیام</button>\n"
-      . "  <div data-fi-form-status></div>\n"
-      . "</form>", $withShop, $showPowered, 'contact', $root),
+    'contact.html' => fi_starter_shell('تماس با ما و پشتیبانی', $siteName,
+      "<header class=\"fi-contact-head\" id=\"contact-head\">\n"
+      . "  <nav class=\"fi-bc\" aria-label=\"مسیر صفحه\"><a href=\"/\">خانه</a><span>/</span><span aria-current=\"page\">تماس با ما</span></nav>\n"
+      . "  <h1 data-fi-key=\"contact-title\">تماس با ما و پشتیبانی</h1>\n"
+      . "  <p data-fi-key=\"contact-sub\">سوال، پیشنهاد یا نیاز به پیگیری سفارش دارید؟ تیم پشتیبانی {$siteName} در کمترین زمان پاسخ‌گوی شماست.</p>\n"
+      . "</header>\n"
+      . "<div class=\"fi-contact-grid\">\n"
+      . "  <section class=\"fi-contact-card\" aria-label=\"ارسال پیام مستقیم\">\n"
+      . "    <h2>ارسال پیام مستقیم</h2>\n"
+      . "    <p class=\"fi-contact-sub\">پاسخ پیام‌ها به‌طور میانگین در کمتر از ۲ ساعت کاری از طریق پیامک یا ایمیل ارسال می‌شود.</p>\n"
+      . "    <form class=\"fi-contact-form\" data-fi-form=\"contact\" method=\"post\">\n"
+      . "      <div class=\"fi-contact-row-2\">\n"
+      . "        <label>نام و نام خانوادگی<input type=\"text\" name=\"name\" required placeholder=\"مثلاً: علی محمدی\"></label>\n"
+      . "        <label>شماره موبایل یا ایمیل<input type=\"text\" name=\"contact\" dir=\"ltr\" required placeholder=\"09123456789\"></label>\n"
+      . "      </div>\n"
+      . "      <label>موضوع پیام<input type=\"text\" name=\"subject\" placeholder=\"پیگیری سفارش و ارسال\"></label>\n"
+      . "      <label>متن پیام<textarea name=\"message\" required placeholder=\"توضیحات یا شماره سفارش خود را بنویسید...\"></textarea></label>\n"
+      . "      <div class=\"fi-contact-actions\"><button type=\"submit\" class=\"fi-btn primary\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" width=\"15\" height=\"15\" aria-hidden=\"true\"><path d=\"M22 2 11 13\"/><path d=\"m22 2-7 20-4-9-9-4 20-7z\"/></svg><span>ارسال پیام</span></button></div>\n"
+      . "      <div data-fi-form-status></div>\n"
+      . "    </form>\n"
+      . "  </section>\n"
+      . "  <aside class=\"fi-contact-side\">\n"
+      . "    <section class=\"fi-contact-card\" aria-label=\"راه‌های ارتباطی مستقیم\">\n"
+      . "      <h2>راه‌های ارتباطی مستقیم</h2>\n"
+      . "      <div class=\"fi-contact-tiles\">\n"
+      . "        <div class=\"fi-contact-tile\"><span class=\"fi-contact-ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z\"/></svg></span><div class=\"fi-contact-tile-meta\"><span class=\"fi-contact-tile-lbl\">تلفن پشتیبانی</span><span class=\"fi-contact-tile-val\" dir=\"ltr\" data-fi-key=\"contact-phone\">۰۲۱-۸۸۴۴۱۲۰۰</span></div></div>\n"
+      . "        <div class=\"fi-contact-tile\"><span class=\"fi-contact-ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg></span><div class=\"fi-contact-tile-meta\"><span class=\"fi-contact-tile-lbl\">ایمیل رسمی</span><span class=\"fi-contact-tile-val\" dir=\"ltr\" data-fi-key=\"contact-email\">support@fastilie.ir</span></div></div>\n"
+      . "        <div class=\"fi-contact-tile\"><span class=\"fi-contact-ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg></span><div class=\"fi-contact-tile-meta\"><span class=\"fi-contact-tile-lbl\">ساعات پاسخ‌گویی</span><span class=\"fi-contact-tile-val\" data-fi-key=\"contact-hours\">شنبه تا پنج‌شنبه، ۹:۰۰ تا ۱۸:۰۰</span></div></div>\n"
+      . "        <div class=\"fi-contact-tile\"><span class=\"fi-contact-ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg></span><div class=\"fi-contact-tile-meta\"><span class=\"fi-contact-tile-lbl\">نشانی دفتر مرکزی</span><span class=\"fi-contact-tile-val\" data-fi-key=\"contact-address\">تهران، خیابان ولیعصر، بالاتر از پارک ساعی، پلاک ۲۴۱۲، واحد ۴</span></div></div>\n"
+      . "      </div>\n"
+      . "    </section>\n"
+      . "    <section class=\"fi-contact-card\" aria-label=\"دسترسی سریع پیش از تماس\">\n"
+      . "      <h2>دسترسی سریع پیش از تماس</h2>\n"
+      . "      <p class=\"fi-contact-sub\" style=\"margin-bottom:0\">برای پیگیری وضعیت مرسوله یا بررسی شرایط بازگشت کالا می‌توانید از لینک‌های زیر استفاده کنید:</p>\n"
+      . "      <div class=\"fi-contact-quick\">\n"
+      . "        <a class=\"fi-contact-pill\" href=\"/track\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"1\" y=\"3\" width=\"15\" height=\"13\"/><polygon points=\"16 8 20 8 23 11 23 16 16 16 16 8\"/><circle cx=\"5.5\" cy=\"18.5\" r=\"2.5\"/><circle cx=\"18.5\" cy=\"18.5\" r=\"2.5\"/></svg><span>پیگیری سفارش</span></a>\n"
+      . "        <a class=\"fi-contact-pill\" href=\"/terms.html\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"16\" y1=\"13\" x2=\"8\" y2=\"13\"/><line x1=\"16\" y1=\"17\" x2=\"8\" y2=\"17\"/></svg><span>قوانین و حریم خصوصی</span></a>\n"
+      . "      </div>\n"
+      . "    </section>\n"
+      . "  </aside>\n"
+      . "</div>", $withShop, $showPowered, 'contact', $root),
+    'terms.html' => fi_starter_shell('قوانین استفاده و حریم خصوصی', $siteName,
+      "<header class=\"fi-terms-head\">\n"
+      . "  <div>\n"
+      . "    <nav class=\"fi-bc\" aria-label=\"مسیر صفحه\"><a href=\"/\">خانه</a><span>/</span><span aria-current=\"page\">قوانین و حریم خصوصی</span></nav>\n"
+      . "    <h1 data-fi-key=\"terms-title\">قوانین استفاده و حریم خصوصی</h1>\n"
+      . "    <p data-fi-key=\"terms-sub\">ضوابط خرید، شرایط ارسال و بازگشت کالا و نحوه حفاظت از اطلاعات کاربران در فروشگاه {$siteName}.</p>\n"
+      . "  </div>\n"
+      . "  <div class=\"fi-terms-updated\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg><span data-fi-key=\"terms-updated\">آخرین به‌روزرسانی: دی ۱۴۰۵</span></div>\n"
+      . "</header>\n"
+      . "<div class=\"fi-terms-grid\">\n"
+      . "  <aside class=\"fi-terms-toc\" aria-label=\"فهرست بخش‌ها\">\n"
+      . "    <h2>فهرست بخش‌ها</h2>\n"
+      . "    <ul class=\"fi-terms-nav\">\n"
+      . "      <li><a class=\"is-active\" href=\"#sec-1\">۱. شرایط عمومی استفاده</a></li>\n"
+      . "      <li><a href=\"#sec-2\">۲. ثبت سفارش و پرداخت امن</a></li>\n"
+      . "      <li><a href=\"#sec-3\">۳. ارسال و ضمانت بازگشت ۷ روزه</a></li>\n"
+      . "      <li><a href=\"#sec-4\">۴. حریم خصوصی و امنیت داده‌ها</a></li>\n"
+      . "      <li><a href=\"#sec-5\">۵. مالکیت فکری آثار دیجیتال</a></li>\n"
+      . "    </ul>\n"
+      . "    <div class=\"fi-terms-toc-foot\">\n"
+      . "      <p>در صورت هرگونه ابهام درباره بندهای قانونی می‌توانید با تیم پشتیبانی گفتگو کنید.</p>\n"
+      . "      <a class=\"fi-terms-support-btn\" href=\"/contact.html\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 18v-6a9 9 0 0 1 18 0v6\"/><path d=\"M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z\"/></svg><span>تماس با پشتیبانی</span></a>\n"
+      . "    </div>\n"
+      . "  </aside>\n"
+      . "  <article class=\"fi-terms-main\" id=\"terms-body\">\n"
+      . "    <section class=\"fi-terms-sec\" id=\"sec-1\">\n"
+      . "      <h2 data-fi-key=\"terms-s1-title\">۱. شرایط عمومی استفاده از {$siteName}</h2>\n"
+      . "      <p data-fi-key=\"terms-s1-body\">تمامی خدمات، فروش محصولات فیزیکی و عرضه محتوای دیجیتال در فروشگاه {$siteName} مطابق با قوانین تجارت الکترونیک جمهوری اسلامی ایران انجام می‌شود. ثبت سفارش در سایت به منزله مطالعه و پذیرش کامل این ضوابط از سوی خریدار است.</p>\n"
+      . "    </section>\n"
+      . "    <section class=\"fi-terms-sec\" id=\"sec-2\">\n"
+      . "      <h2 data-fi-key=\"terms-s2-title\">۲. ثبت سفارش، پرداخت و صدور فاکتور</h2>\n"
+      . "      <p data-fi-key=\"terms-s2-body\">پرداخت هزینه سفارش‌ها منحصراً از طریق درگاه‌های بانکی عضو شبکه شاپرک انجام می‌گیرد. بلافاصله پس از تایید تراکنش، شماره پیگیری سفارش از طریق پیامک ارسال شده و فاکتور رسمی در بخش حساب کاربری در دسترس خواهد بود.</p>\n"
+      . "    </section>\n"
+      . "    <section class=\"fi-terms-sec\" id=\"sec-3\">\n"
+      . "      <h2 data-fi-key=\"terms-s3-title\">۳. ارسال مرسوله و ضمانت بازگشت ۷ روزه</h2>\n"
+      . "      <p data-fi-key=\"terms-s3-body\">سفارش‌های فیزیکی تهران طی ۱ تا ۲ روز کاری و سفارش‌های سایر شهرها طی ۲ تا ۴ روز کاری ارسال می‌شوند. کالاهای فیزیکی در صورت داشتن ایراد فنی یا مغایرت با مشخصات درج‌شده تا ۷ روز پس از تحویل مشمول ضمانت بازگشت وجه هستند. محصولات دیجیتال بلافاصله پس از پرداخت از طریق حساب کاربری قابل دانلود خواهند بود.</p>\n"
+      . "    </section>\n"
+      . "    <section class=\"fi-terms-sec\" id=\"sec-4\">\n"
+      . "      <h2 data-fi-key=\"terms-s4-title\">۴. حریم خصوصی و حفاظت از اطلاعات کاربران</h2>\n"
+      . "      <p data-fi-key=\"terms-s4-body\">اطلاعات هویتی، شماره تماس و نشانی پستی مشتریان صرفاً برای پردازش سفارش، ارسال مرسوله و اطلاع‌رسانی وضعیت خرید استفاده می‌شود. {$siteName} متعهد است اطلاعات کاربران را در اختیار هیچ شخص یا نهاد ثالثی قرار ندهد و تمام ارتباطات را با رمزنگاری امن محافظت کند.</p>\n"
+      . "    </section>\n"
+      . "    <section class=\"fi-terms-sec\" id=\"sec-5\">\n"
+      . "      <h2 data-fi-key=\"terms-s5-title\">۵. مالکیت فکری و حقوق آثار دیجیتال</h2>\n"
+      . "      <p data-fi-key=\"terms-s5-body\">تمامی دوره‌های آموزشی، کتاب‌های الکترونیکی و قالب‌های طراحی ارائه‌شده در {$siteName} دارای مجوز استفاده شخصی یا تجاری مطابق صفحه هر محصول هستند. بازنشر، فروش مجدد یا اشتراک‌گذاری عمومی فایل‌های خریداری‌شده بدون مجوز کتبی ممنوع است.</p>\n"
+      . "    </section>\n"
+      . "  </article>\n"
+      . "</div>\n"
+      . "<script>(function(){var links=document.querySelectorAll('.fi-terms-nav a');links.forEach(function(a){a.addEventListener('click',function(){links.forEach(function(x){x.classList.remove('is-active');});a.classList.add('is-active');});});})();</script>", $withShop, $showPowered, 'terms', $root),
   ];
 
   foreach ($pages as $rel => $html) {

@@ -71,13 +71,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const sumEl = document.getElementById('ctSummary');
     const chkBtn = document.getElementById('ctCheckoutBtn');
 
+    const wrapEl = document.getElementById('ctWrap');
+    const asideEl = wrapEl ? wrapEl.querySelector('aside') : null;
     if (!items.length) {
       clearBtn.style.display = 'none';
       chkBtn.style.display = 'none';
-      list.innerHTML = '<div style="text-align:center;padding:38px 12px"><p style="color:var(--st-muted);margin:0 0 16px;font-size:14.5px">سبد خرید شما در حال حاضر خالی است.</p><a class="st-btn pri lg" href="/shop">مشاهده محصولات فروشگاه</a></div>';
+      if (asideEl) asideEl.style.display = 'none';
+      if (wrapEl) wrapEl.style.gridTemplateColumns = '1fr';
+      list.innerHTML = `<div class="sh-empty-card" style="border:0;box-shadow:none;padding:44px 16px">
+        <div class="sh-empty-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+        <h2>سبد خرید شما در حال حاضر خالی است</h2>
+        <p>می‌توانید از میان دوره‌ها، کتاب‌ها و محصولات دیجیتال فروشگاه، کالاهای مورد نظر خود را انتخاب کنید.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a class="st-btn pri" href="/shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg><span>مشاهده محصولات فروشگاه</span></a>
+          <a class="st-btn" href="/track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" aria-hidden="true"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg><span>پیگیری سفارش‌های قبلی</span></a>
+        </div>
+      </div>`;
       sumEl.innerHTML = '<div class="ct-row tot"><span>مبلغ قابل پرداخت</span><span>۰ تومان</span></div>';
       return;
     }
+    if (asideEl) asideEl.style.display = '';
+    if (wrapEl) wrapEl.style.gridTemplateColumns = '';
     clearBtn.style.display = '';
     chkBtn.style.display = '';
     list.innerHTML = items.map((it) => {

@@ -283,17 +283,119 @@
     } catch (_) {}
   }
 
+
+  function renderBlogUrlChoiceCard(ctx, rep) {
+    const info = rep && rep.blog_url_analysis;
+    if (!info || !info.imported_posts_count) return null;
+    const base = info.blog_base || 'blog';
+    const modeMeta = {
+      prefix: { label: `کوتاه با پیشوند وبلاگ — /${base}/نام-مقاله/ (پیشنهادی)`, short: `/${base}/نام-مقاله/` },
+      root: { label: `مستقیم روی دامنه اصلی (بدون /${base}/) — /نام-مقاله/`, short: '/نام-مقاله/' },
+      category: { label: `همراه با نام دسته‌بندی — /${base}/دسته‌بندی/نام-مقاله/`, short: `/${base}/دسته‌بندی/نام-مقاله/` },
+    };
+    const detected = modeMeta[info.detected_mode] ? info.detected_mode : 'prefix';
+    const current = modeMeta[info.current_mode] ? info.current_mode : 'prefix';
+
+    const card = el('div', 'wpm-v2-card');
+    card.appendChild(el('h3', 'wpm-v2-title', 'تنظیم ساختار لینک مقالات وبلاگ (اختیاری)'));
+    const intro = el(
+      'p',
+      'wpm-muted',
+      `${fmtFa(info.imported_posts_count)} مقاله منتقل شد. الگوی لینک شناسایی‌شده در وردپرس شما: ${modeMeta[detected].short}`
+      + (info.sample_old_url ? ` (نمونه: ${info.sample_old_url})` : '')
+      + ' — می‌توانید دقیقاً همین ساختار قبلی را بدون نیاز به ریدایرکت حفظ کنید یا ساختار جدیدی انتخاب کنید.'
+    );
+    card.appendChild(intro);
+
+    const quickRow = el('div', 'wpm-actions-row');
+    const keepBtn = el('button', 'fi-btn fi-btn--primary', `حفظ دقیق ساختار لینک قبلی (${modeMeta[detected].short}) — بدون ریدایرکت`);
+    keepBtn.type = 'button';
+    quickRow.appendChild(keepBtn);
+    card.appendChild(quickRow);
+
+    const formBox = el('div', 'wpm-url-choice-box');
+    formBox.style.cssText = 'margin-top:12px;padding:12px 14px;border:1px solid var(--fi-border,#e5e7eb);border-radius:10px;display:flex;flex-direction:column;gap:10px;';
+    formBox.appendChild(el('strong', '', 'یا انتخاب ساختار لینک جدید در فستی‌لای:'));
+
+    const select = document.createElement('select');
+    select.className = 'fi-select';
+    select.id = 'wpmBlogPermalinkMode';
+    ['prefix', 'root', 'category'].forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = modeMeta[m].label;
+      if (m === current) opt.selected = true;
+      select.appendChild(opt);
+    });
+    formBox.appendChild(select);
+
+    const redirWrap = el('label', 'wpm-golive-item');
+    const redirCb = document.createElement('input');
+    redirCb.type = 'checkbox';
+    redirCb.id = 'wpmBlogEnableRedirects';
+    redirCb.checked = (select.value !== detected);
+    const redirTxt = el('span', '', 'فعال‌سازی ریدایرکت ۳۰۱ فقط برای مقالات منتقل‌شده (برای جلوگیری از ۴۰۴ شدن لینک‌های قدیمی در گوگل)');
+    redirWrap.append(redirCb, redirTxt);
+    const syncRedirVis = () => {
+      const changed = select.value !== detected;
+      redirWrap.hidden = !changed;
+      if (!changed) redirCb.checked = false;
+    };
+    syncRedirVis();
+    select.addEventListener('change', syncRedirVis);
+    formBox.appendChild(redirWrap);
+
+    const applyRow = el('div', 'wpm-actions-row');
+    const applyBtn = el('button', 'fi-btn fi-btn--secondary', 'اعمال ساختار لینک انتخاب‌شده');
+    applyBtn.type = 'button';
+    applyRow.appendChild(applyBtn);
+    formBox.appendChild(applyRow);
+
+    const statusOut = el('div', 'wpm-verify-out');
+    card.append(formBox, statusOut);
+
+    const runApply = async (targetMode, withRedirects, btnEl) => {
+      keepBtn.disabled = true;
+      applyBtn.disabled = true;
+      const orig = btnEl.textContent;
+      btnEl.textContent = 'در حال اعمال و بازسازی وبلاگ...';
+      try {
+        const res = await ctx.postJson({
+          action: 'apply_blog_url_structure',
+          job_id: (rep && rep.job_id) || '',
+          mode: targetMode,
+          enable_redirects: !!withRedirects,
+        });
+        select.value = targetMode;
+        syncRedirVis();
+        statusOut.textContent = '';
+        statusOut.appendChild(el('p', 'wpm-alert ok', res.message || 'ساختار لینک وبلاگ اعمال شد.'));
+      } catch (err) {
+        statusOut.textContent = '';
+        statusOut.appendChild(el('p', 'wpm-alert error', err.message || 'خطا در اعمال ساختار لینک وبلاگ'));
+      } finally {
+        keepBtn.disabled = false;
+        applyBtn.disabled = false;
+        btnEl.textContent = orig;
+      }
+    };
+
+    keepBtn.addEventListener('click', () => runApply(detected, false, keepBtn));
+    applyBtn.addEventListener('click', () => runApply(select.value, redirCb.checked && select.value !== detected, applyBtn));
+    return card;
+  }
+
   window.FastilieWpmV2 = {
     renderCurrencyBanner,
     initDeltaSync,
     renderStep4Cards(container, rep, ctx) {
       if (!container) return;
       container.textContent = '';
-      container.append(
-        renderReconciliationCard(rep),
-        renderRedirectVerifyCard(ctx, rep),
-        renderGoLiveCard()
-      );
+      const cards = [renderReconciliationCard(rep)];
+      const blogUrlCard = renderBlogUrlChoiceCard(ctx, rep);
+      if (blogUrlCard) cards.push(blogUrlCard);
+      cards.push(renderRedirectVerifyCard(ctx, rep), renderGoLiveCard());
+      container.append(...cards);
       container.hidden = false;
     },
   };

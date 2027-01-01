@@ -8,6 +8,37 @@ $prodTypeLabels = [
 ];
 ?>
 <section class="sh-pane<?= $activeTab === 'products' ? ' active' : '' ?>" id="pane-products">
+  <div id="prodSkelOverlay" class="fi-prod-skel" hidden aria-hidden="true">
+    <div class="fi-kpi-strip">
+      <div class="fi-kpi-tile"><span class="fi-skeleton fi-skeleton--sm" style="width:42%"></span><div class="fi-kpi-row" style="margin-top:14px"><span class="fi-skeleton" style="width:48%;height:22px"></span><span class="fi-skeleton" style="width:26%;height:22px;border-radius:999px"></span></div></div>
+      <div class="fi-kpi-tile"><span class="fi-skeleton fi-skeleton--sm" style="width:42%"></span><div class="fi-kpi-row" style="margin-top:14px"><span class="fi-skeleton" style="width:36%;height:22px"></span><span class="fi-skeleton" style="width:32%;height:22px;border-radius:999px"></span></div></div>
+      <div class="fi-kpi-tile"><span class="fi-skeleton fi-skeleton--sm" style="width:38%"></span><div class="fi-kpi-row" style="margin-top:14px"><span class="fi-skeleton" style="width:52%;height:22px"></span><span class="fi-skeleton" style="width:22%;height:22px;border-radius:999px"></span></div></div>
+    </div>
+    <div class="fi-card fi-prod-skel-bar">
+      <span class="fi-skeleton" style="flex:1;max-width:340px;height:38px;border-radius:999px"></span>
+      <div style="display:flex;gap:10px">
+        <span class="fi-skeleton" style="width:92px;height:38px;border-radius:999px"></span>
+        <span class="fi-skeleton" style="width:92px;height:38px;border-radius:999px"></span>
+      </div>
+    </div>
+    <div class="fi-card fi-prod-skel-table">
+      <?php for ($si = 0; $si < 5; $si++): ?>
+      <div class="fi-prod-skel-row">
+        <div class="fi-prod-skel-cell-prod">
+          <span class="fi-skeleton fi-prod-skel-thumb"></span>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <span class="fi-skeleton" style="width:68%;height:13px"></span>
+            <span class="fi-skeleton" style="width:38%;height:10px"></span>
+          </div>
+        </div>
+        <span class="fi-skeleton" style="width:82px;height:18px;border-radius:999px"></span>
+        <span class="fi-skeleton" style="width:74px;height:18px;border-radius:999px"></span>
+        <span class="fi-skeleton" style="width:72px;height:22px;border-radius:999px"></span>
+        <span class="fi-skeleton" style="width:28px;height:28px;border-radius:999px"></span>
+      </div>
+      <?php endfor; ?>
+    </div>
+  </div>
   <div class="fi-kpi-strip">
     <div class="fi-kpi-tile">
       <span class="fi-kpi-label">کل محصولات فعال</span>
@@ -162,7 +193,7 @@ $prodTypeLabels = [
                     <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($pUrl) ?>" target="_blank" rel="noopener" title="مشاهده صفحه محصول">مشاهده</a>
                     <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm edit-prod-btn" data-json="<?= $e(json_encode($p, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">ویرایش</button>
                     <button type="button" class="fi-btn fi-btn--ghost fi-btn--sm prod-quick-toggle" data-id="<?= (int)$p['id'] ?>" data-next-op="<?= $p['status'] === 'published' ? 'draft' : 'publish' ?>"><?= $p['status'] === 'published' ? 'پیش‌نویس' : 'انتشار' ?></button>
-                    <button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-prod-btn" data-id="<?= (int)$p['id'] ?>">حذف</button>
+                    <button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-prod-btn" data-id="<?= (int)$p['id'] ?>" data-title="<?= $e($p['title']) ?>">حذف</button>
                   </div>
                 </td>
               </tr>
@@ -189,12 +220,17 @@ $prodTypeLabels = [
   <div class="fi-pm-head">
     <div class="fi-pm-head-title">
       <h2 id="prodFormTitle">افزودن محصول جدید</h2>
+      <span id="prodErrBadge" class="fi-pm-err-badge" hidden></span>
       <a id="prodDrawerViewLink" class="fi-btn fi-btn--secondary fi-btn--sm" href="#" target="_blank" rel="noopener" style="display:none">مشاهده محصول ↗</a>
     </div>
     <button type="button" class="fi-pm-close" data-close-drawer="productDrawer" aria-label="بستن">✕</button>
   </div>
+  <div id="prodErrBanner" class="fi-pm-err-banner" role="alert" hidden>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>لطفاً پیش از ذخیره، موارد مشخص‌شده در فرم را اصلاح کنید.</span>
+  </div>
   <div class="fi-pm-body">
-    <form id="productForm" class="fi-pm-form">
+    <form id="productForm" class="fi-pm-form" novalidate>
       <input type="hidden" name="id" id="prodId" value="0">
       <select name="type" id="prodType" data-fi-raw-select hidden>
         <option value="simple">فیزیکی ساده</option>
@@ -215,7 +251,8 @@ $prodTypeLabels = [
         <div class="fi-pm-main">
           <label class="fi-pm-field">
             <span class="fi-pm-lbl">عنوان محصول</span>
-            <input type="text" name="title" id="prodTitle" class="fi-input fi-pm-pill-inp" required placeholder="مثلاً دوره جامع طراحی رابط کاربری">
+            <input type="text" name="title" id="prodTitle" class="fi-input fi-pm-pill-inp" required placeholder="مثلاً: دوره جامع طراحی رابط کاربری">
+            <span class="fi-field-err" id="prodTitleErr" hidden></span>
           </label>
 
           <div class="fi-pm-field">
@@ -231,10 +268,12 @@ $prodTypeLabels = [
             <label class="fi-pm-field">
               <span class="fi-pm-lbl">قیمت (تومان)</span>
               <input type="number" name="price" id="prodPrice" class="fi-input fi-pm-pill-inp" min="0" value="0" dir="ltr" placeholder="0">
+              <span class="fi-field-err" id="prodPriceErr" hidden></span>
             </label>
             <label class="fi-pm-field">
               <span class="fi-pm-lbl">قیمت با تخفیف</span>
               <input type="number" name="sale_price" id="prodSalePrice" class="fi-input fi-pm-pill-inp" min="0" value="" dir="ltr" placeholder="اختیاری">
+              <span class="fi-field-err" id="prodSalePriceErr" hidden></span>
             </label>
           </div>
 

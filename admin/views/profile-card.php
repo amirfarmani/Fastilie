@@ -122,9 +122,9 @@ if (function_exists('fi_profile_read') && function_exists('fi_modules_catalog'))
         <div class="fi-mod-card-hd">
           <div>
             <h2 class="fi-m-0">نصب ماژول جدید (ZIP)</h2>
-            <p class="sys-muted fi-m-0">فقط بسته‌های رسمی پس از بررسی امنیتی و تایید هویت مالک کل نصب می‌شوند.</p>
+            <p class="sys-muted fi-m-0">فقط بسته‌های رسمی پس از بررسی امنیتی و تایید هویت مدیر اصلی نصب می‌شوند.</p>
           </div>
-          <span class="fi-mod-count-pill">ویژه مالک کل</span>
+          <span class="fi-mod-count-pill">ویژه مدیر اصلی</span>
         </div>
 
         <div class="fi-mod-warn-box">

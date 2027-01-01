@@ -111,6 +111,27 @@
           if (!prodType) return;
           prodType.value = b.dataset.prodType || 'simple';
           syncTypeUI();
+      // Products live skeleton transition on filter/search/pagination
+      (() => {
+        const pane = document.getElementById('pane-products');
+        const skel = document.getElementById('prodSkelOverlay');
+        if (!pane || !skel) return;
+        const showProdSkel = () => {
+          Array.from(pane.children).forEach((ch) => {
+            if (ch !== skel) ch.style.display = 'none';
+          });
+          skel.hidden = false;
+        };
+        pane.querySelectorAll('.fi-seg-pill, .fi-toolbar a.fi-btn').forEach((a) => {
+          a.addEventListener('click', (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            showProdSkel();
+          });
+        });
+        pane.querySelectorAll('form[method="get"]').forEach((f) => {
+          f.addEventListener('submit', showProdSkel);
+        });
+      })();
         });
       });
       prodTaxableToggle?.addEventListener('change', () => {
@@ -245,9 +266,78 @@
           document.getElementById('prodImage').value = url; syncImgPrev(url); showMsg('تصویر محصول آپلود و در رسانه ثبت شد.');
         } catch (err) { showMsg(err.message, true); } finally { inp.value = ''; }
       });
+      // Product form validation helpers (Designer Edition v3)
+      const toFaNum = (n) => String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+      const clearProdValidation = () => {
+        const bdg = document.getElementById('prodErrBadge');
+        const ban = document.getElementById('prodErrBanner');
+        if (bdg) { bdg.textContent = ''; bdg.hidden = true; }
+        if (ban) ban.hidden = true;
+        ['prodTitle', 'prodPrice', 'prodSalePrice'].forEach((id) => {
+          document.getElementById(id)?.classList.remove('is-invalid');
+          const errEl = document.getElementById(id + 'Err');
+          if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+        });
+      };
+      const validateProdForm = () => {
+        clearProdValidation();
+        const errs = [];
+        const titleEl = document.getElementById('prodTitle');
+        const priceEl = document.getElementById('prodPrice');
+        const saleEl = document.getElementById('prodSalePrice');
+        const pType = prodType?.value || 'simple';
+        const titleVal = (titleEl?.value || '').trim();
+        if (!titleVal) {
+          errs.push([titleEl, 'prodTitleErr', 'وارد کردن عنوان محصول الزامی است.']);
+        }
+        const priceVal = Number(priceEl?.value || 0);
+        if (pType !== 'variable' && (!Number.isFinite(priceVal) || priceVal < 1000)) {
+          errs.push([priceEl, 'prodPriceErr', 'مبلغ باید بیشتر از ۱,۰۰۰ تومان باشد.']);
+        }
+        if (saleEl && saleEl.value !== '') {
+          const saleVal = Number(saleEl.value);
+          if (!Number.isFinite(saleVal) || saleVal < 0 || (priceVal > 0 && saleVal >= priceVal)) {
+            errs.push([saleEl, 'prodSalePriceErr', 'قیمت با تخفیف باید کمتر از قیمت اصلی باشد.']);
+          }
+        }
+        if (errs.length > 0) {
+          errs.forEach(([inp, errId, msg]) => {
+            inp?.classList.add('is-invalid');
+            const el = document.getElementById(errId);
+            if (el) { el.textContent = msg; el.hidden = false; }
+          });
+          const bdg = document.getElementById('prodErrBadge');
+          const ban = document.getElementById('prodErrBanner');
+          if (bdg) { bdg.textContent = toFaNum(errs.length) + ' خطای اعتبارسنجی'; bdg.hidden = false; }
+          if (ban) ban.hidden = false;
+          errs[0][0]?.focus();
+          return false;
+        }
+        return true;
+      };
+      ['prodTitle', 'prodPrice', 'prodSalePrice'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', () => {
+          const inp = document.getElementById(id);
+          if (!inp?.classList.contains('is-invalid')) return;
+          inp.classList.remove('is-invalid');
+          const errEl = document.getElementById(id + 'Err');
+          if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+          const rem = document.querySelectorAll('#productForm .is-invalid').length;
+          const bdg = document.getElementById('prodErrBadge');
+          const ban = document.getElementById('prodErrBanner');
+          if (rem === 0) {
+            if (bdg) bdg.hidden = true;
+            if (ban) ban.hidden = true;
+          } else if (bdg) {
+            bdg.textContent = toFaNum(rem) + ' خطای اعتبارسنجی';
+          }
+        });
+      });
+
       // Product form submit
       document.getElementById('productForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!validateProdForm()) return;
         const fd = new FormData(e.currentTarget);
         const variants = [];
         if (prodType.value === 'variable' && variantsList) {
@@ -302,6 +392,7 @@
       });
 
       document.getElementById('resetProdBtn')?.addEventListener('click', () => {
+        clearProdValidation();
         const pf = document.getElementById('productForm');
         pf?.reset();
         document.getElementById('prodId').value = '0';
@@ -317,6 +408,7 @@
       });
       document.querySelectorAll('.edit-prod-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          clearProdValidation();
           const p = JSON.parse(btn.dataset.json || '{}');
           document.getElementById('prodId').value = p.id || 0;
           document.getElementById('prodTitle').value = p.title || '';
@@ -361,7 +453,14 @@
 
       document.querySelectorAll('.del-prod-btn').forEach((btn) => {
         btn.addEventListener('click', async () => {
-          if (!(await askConfirm('این محصول حذف شود؟', { confirmText: 'بله، حذف شود', danger: true }))) return;
+          const prodTitle = (btn.dataset.title || '').trim();
+          const qText = prodTitle ? `آیا از حذف «${prodTitle}» مطمئن هستید؟` : 'آیا از حذف این محصول مطمئن هستید؟';
+          if (!(await askConfirm(qText, {
+            title: 'تایید حذف مورد',
+            description: 'این عملیات قابل بازگشت نیست. اطلاعات محصول و لینک آن از ویترین فروشگاه حذف خواهد شد، اما سوابق سفارش‌های قبلی مشتریان حفظ می‌شود.',
+            confirmText: 'بله، حذف شود',
+            danger: true
+          }))) return;
           try {
             await apiPost({ action: 'delete_product', id: Number(btn.dataset.id) });
             location.reload();

@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.30 sync: core.php, VERSION & release-manifest.json match 0.9.8.30',
-  FASTILIE_VERSION === '0.9.8.30'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.30'
-  && ($manJson['version'] ?? '') === '0.9.8.30'
+$assert('Version 0.9.8.34 sync: core.php, VERSION & release-manifest.json match 0.9.8.34',
+  FASTILIE_VERSION === '0.9.8.34'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.34'
+  && ($manJson['version'] ?? '') === '0.9.8.34'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -849,7 +849,7 @@ $assert('0.9.8.24 Updater has single nav bar, handles is_ahead cleanly & Edit Ad
 $core24 = (string)file_get_contents($root . '/core.php');
 $assert('0.9.8.24 core.php defines mb_check_encoding polyfill & version 0.9.8.24',
   str_contains($core24, "if (!function_exists('mb_check_encoding'))")
-  && FASTILIE_VERSION === '0.9.8.30'
+  && FASTILIE_VERSION === '0.9.8.34'
 );
 
 $aiSrc24 = (string)file_get_contents($root . '/ai-sync-manager.php');
@@ -1173,6 +1173,56 @@ $assert('0.9.8.30 Topbar has direct Profile link, Settings uses زغالی/مر�
   str_contains($lay30, 'تنظیمات پروفایل و آواتار')
   && !str_contains($set30, 'مرجانی برند (پیش‌فرض)')
   && str_contains($sl30, 'منوی کاربری فروشگاه')
+);
+
+
+// 0.9.8.31 Figma Designer Edition Storefront, Status Pages & Admin v3 UX
+$sysSrc31 = (string)file_get_contents($root . '/admin/system.php');
+$maintSrc31 = (string)file_get_contents($root . '/maintenance.php');
+$cbSrc31 = (string)file_get_contents($root . '/modules/shop/callback.php');
+$prodView31 = (string)file_get_contents($root . '/modules/shop/views/products.php');
+$uxJs31 = (string)file_get_contents($root . '/assets/admin-ux.js');
+$starter31 = (string)file_get_contents($root . '/starter-theme.php');
+$assert('0.9.8.31 System tabs unified, Maintenance has logo/badge/eta & Callback uses store header/footer',
+  strpos($sysSrc31, 'data-fi-tabs="system"') === false
+  && strpos($sysSrc31, 'name="eta"') !== false
+  && strpos($maintSrc31, 'بروزرسانی و نگهداری') !== false
+  && strpos($maintSrc31, 'زمان تقریبی بازگشت') !== false
+  && strpos($cbSrc31, 'fi_store_head') !== false
+  && strpos($cbSrc31, 'fi_store_foot') !== false
+);
+$assert('0.9.8.31 Admin v3 validation/skeleton/confirm-modal/toasts & Starter contact/terms wired',
+  strpos($prodView31, 'prodErrBadge') !== false
+  && strpos($prodView31, 'prodSkelOverlay') !== false
+  && strpos($uxJs31, 'fi-confirm-v3') !== false
+  && strpos($uxJs31, 'TOAST_ICONS') !== false
+  && strpos($starter31, 'ارسال پیام مستقیم') !== false
+  && strpos($starter31, 'fi-terms-toc') !== false
+);
+
+
+// 0.9.8.32 Blog WYSIWYG+Markdown, Audit Fixes, 3-Mode Blog URL & WP Migrator Fix
+$blogLibSrc32 = (string)file_get_contents($root . '/modules/blog/lib.php');
+$blogAdmSrc32 = (string)file_get_contents($root . '/modules/blog/admin.php');
+$wpmImpSrc32 = (string)file_get_contents($root . '/modules/wp-migrator/importer-content.php');
+$wpmEngSrc32 = (string)file_get_contents($root . '/modules/wp-migrator/engine.php');
+$wpmApiSrc32 = (string)file_get_contents($root . '/modules/wp-migrator/api.php');
+$wpmV2Src32 = (string)file_get_contents($root . '/assets/wp-migrator-v2.js');
+$iconsSrc32 = (string)file_get_contents($root . '/icons.php');
+
+$assert('0.9.8.32 Icons has user icon, Blog has 3-mode permalink & WYSIWYG/Markdown editor',
+  str_contains($iconsSrc32, "'user' =>")
+  && str_contains($blogLibSrc32, 'function fi_blog_post_path(')
+  && str_contains($blogAdmSrc32, 'name="permalink_mode"')
+  && str_contains($blogAdmSrc32, 'data-fi-richtext')
+);
+
+$assert('0.9.8.32 WP Migrator uses fi_blog_data_write, fixes review id & exposes apply_blog_url_structure',
+  str_contains($wpmImpSrc32, 'fi_blog_data_write($data, $root)')
+  && str_contains($wpmImpSrc32, "\$res['id'] ?? (\$res['review']['id'] ?? 0)")
+  && str_contains($wpmEngSrc32, 'function fi_wpm_apply_blog_url_structure(')
+  && str_contains($wpmApiSrc32, "action === 'apply_blog_url_structure'")
+  && str_contains($wpmV2Src32, 'renderBlogUrlChoiceCard')
 );
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";

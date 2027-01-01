@@ -250,7 +250,7 @@ function fi_wpm_import_product(array $item, array &$job, string $root = FASTILIE
       'canonical' => (string)($seo['canonical'] ?? ''),
       'og_image' => (string)($seo['og_image'] ?? $mainImg),
       'noindex' => !empty($seo['noindex']),
-    ], $root);
+    ], $root, true);
     if (is_array($prod) && function_exists('fi_shop_compile_product_page')) {
       fi_shop_compile_product_page($prod, $root);
     }
@@ -498,7 +498,7 @@ function fi_wpm_import_review(array $item, array &$job, string $root = FASTILIE_
 
   if ($wpId === '') { return ['status' => 'failed', 'error' => 'شناسه دیدگاه محصول خالی است.']; }
   $existing = fi_wpm_map_get($siteHash, 'reviews', $wpId, $root);
-  if ($existing !== null && $policy === 'skip') { return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id']]; }
+  if ($existing !== null && $policy === 'skip' && trim((string)($existing['fastilie_id'] ?? '')) !== '' && (string)$existing['fastilie_id'] !== '0') { return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id']]; }
   $pm = fi_wpm_map_get($siteHash, 'products', (string)($item['product_id'] ?? ''), $root);
   if ($pm === null) { return ['status' => 'skipped', 'warning' => 'محصول مرتبط با دیدگاه یافت نشد.']; }
   $body = trim(strip_tags(fi_wpm_sanitize_html((string)($item['content'] ?? ''))));
@@ -511,11 +511,13 @@ function fi_wpm_import_review(array $item, array &$job, string $root = FASTILIE_
     'author_contact' => trim((string)($item['author_email'] ?? '')),
     'rating' => $rating,
     'body' => $body,
+    'created_at' => (string)($item['created_at'] ?? ''),
   ], $root, true);
 
   if (empty($res['ok'])) { return ['status' => 'failed', 'error' => (string)($res['error'] ?? 'خطا در ثبت دیدگاه محصول')]; }
-  $rid = (int)($res['review']['id'] ?? 0);
-  if (!empty($item['approved']) && $rid > 0 && function_exists('fi_reviews_moderate')) {
+  $rid = (int)($res['id'] ?? ($res['review']['id'] ?? 0));
+  if ($rid <= 0) { return ['status' => 'failed', 'error' => 'شناسه دیدگاه محصول معتبر نیست.']; }
+  if (!empty($item['approved']) && function_exists('fi_reviews_moderate')) {
     fi_reviews_moderate($rid, ['status' => 'approved'], $root);
   }
   fi_wpm_map_set($siteHash, 'reviews', $wpId, (string)$rid, [], $root);

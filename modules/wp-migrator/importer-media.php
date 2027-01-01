@@ -365,3 +365,200 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
     'url' => $newUrl,
   ];
 }
+
+/**
+ * Incrementally record media IDs & URLs referenced by an imported REST item
+ * so media_scope='used' works accurately in live REST migrations too.
+ */
+function fi_wpm_record_item_media_refs(string $entity, array $item, array $res, array &$job): void {
+  if (($job['options']['media_scope'] ?? 'all') !== 'used') return;
+  if (!isset($job['media_filter']) || !is_array($job['media_filter'])) {
+    $job['media_filter'] = ['ids' => [], 'paths' => [], 'basenames' => []];
+  }
+  $addId = static function ($v) use (&$job): void {
+    $s = trim((string)$v);
+    if ($s !== '' && $s !== '0') $job['media_filter']['ids'][$s] = true;
+  };
+  $addUrl = static function (string $u) use (&$job): void {
+    $n = fi_wpm_norm_media_path($u);
+    if ($n === '') return;
+    $job['media_filter']['paths'][$n] = true;
+    $bn = basename($n);
+    if ($bn !== '') $job['media_filter']['basenames'][$bn] = true;
+  };
+  $scanHtml = static function (string $html) use ($addId, $addUrl): void {
+    if ($html === '') return;
+    if (preg_match_all('/\bwp-image-(\d+)\b/i', $html, $m)) {
+      foreach ($m[1] as $id) $addId($id);
+    }
+    if (preg_match_all('/(?:src|data-src|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
+      foreach ($m[1] as $u) $addUrl($u);
+    }
+    if (preg_match_all('#https?://[^\s\"\'<>\\\\]+\.(?:jpe?g|png|webp|gif|svg)#i', $html, $m)) {
+      foreach ($m[0] as $u) $addUrl($u);
+    }
+  };
+
+  if ($entity === 'site_identity') {
+    foreach (['logo_id', 'favicon_id', 'site_icon_id'] as $k) { if (!empty($item[$k])) $addId($item[$k]); }
+    foreach (['logo_url', 'favicon_url', 'site_icon_url'] as $k) { if (!empty($item[$k])) $addUrl((string)$item[$k]); }
+    return;
+  }
+
+  foreach (['featured_media_id', 'image_id', 'thumbnail_id'] as $k) {
+    if (!empty($item[$k])) $addId($item[$k]);
+  }
+  if (!empty($item['gallery_media_ids']) && is_array($item['gallery_media_ids'])) {
+    foreach ($item['gallery_media_ids'] as $gid) $addId($gid);
+  }
+  if (!empty($item['variations']) && is_array($item['variations'])) {
+    foreach ($item['variations'] as $var) {
+      if (is_array($var) && !empty($var['image_id'])) $addId($var['image_id']);
+    }
+  }
+  foreach (['rendered_html', 'content', 'body', 'description', 'short_description', 'excerpt'] as $hk) {
+    if (!empty($item[$hk]) && is_string($item[$hk])) $scanHtml($item[$hk]);
+  }
+  foreach (['elementor_data', 'elementor_blocks', 'layout_tree'] as $ek) {
+    if (!empty($item[$ek])) {
+      $scanHtml(is_string($item[$ek]) ? $item[$ek] : (string)json_encode($item[$ek], JSON_UNESCAPED_SLASHES));
+    }
+  }
+
+  $fid = trim((string)($res['fastilie_id'] ?? ''));
+  if ($fid === '') return;
+  if (!isset($job['deferred_media_links']) || !is_array($job['deferred_media_links'])) {
+    $job['deferred_media_links'] = ['posts' => [], 'pages' => [], 'products' => []];
+  }
+  if ($entity === 'posts') {
+    $job['deferred_media_links']['posts'][$fid] = [
+      'featured_media_id' => trim((string)($item['featured_media_id'] ?? '')),
+    ];
+  } elseif ($entity === 'pages') {
+    $job['deferred_media_links']['pages'][$fid] = [
+      'draft' => !empty($res['draft']),
+    ];
+  } elseif ($entity === 'products') {
+    $job['deferred_media_links']['products'][$fid] = [
+      'featured_media_id' => trim((string)($item['featured_media_id'] ?? '')),
+      'gallery_media_ids' => is_array($item['gallery_media_ids'] ?? null) ? array_values($item['gallery_media_ids']) : [],
+    ];
+  }
+}
+
+/**
+ * After deferred REST 'media' finishes (media_scope='used'), attach covers & rewrite inline image URLs
+ * on already-imported posts, pages, and products, then rebuild static blog HTML.
+ */
+function fi_wpm_backfill_deferred_media(array &$job, string $root = FASTILIE_ROOT): array {
+  $links = is_array($job['deferred_media_links'] ?? null) ? $job['deferred_media_links'] : [];
+  $urlMap = is_array($job['url_map'] ?? null) ? $job['url_map'] : [];
+  $siteHash = (string)($job['site_hash'] ?? '');
+  $updatedPosts = 0;
+  $updatedPages = 0;
+  $updatedProducts = 0;
+
+  // 1. Blog posts (covers + inline images)
+  if (!empty($links['posts']) && is_array($links['posts'])) {
+    $blogLib = rtrim($root, '/') . '/modules/blog/lib.php';
+    if (!is_file($blogLib)) $blogLib = FASTILIE_ROOT . '/modules/blog/lib.php';
+    if (!function_exists('fi_blog_data_read') && is_file($blogLib)) {
+      require_once $blogLib;
+    }
+    if (function_exists('fi_blog_data_read') && function_exists('fi_blog_data_write')) {
+      $data = fi_blog_data_read($root);
+      $changed = false;
+      foreach ($data['posts'] as $idx => $post) {
+        if (!is_array($post)) continue;
+        $pid = (string)($post['id'] ?? '');
+        if ($pid === '' || !isset($links['posts'][$pid])) continue;
+        $postChanged = false;
+        $featId = (string)($links['posts'][$pid]['featured_media_id'] ?? '');
+        if ($featId !== '' && trim((string)($post['cover'] ?? '')) === '') {
+          $cov = fi_wpm_resolve_media_url($siteHash, $featId, $root);
+          if ($cov !== '') {
+            $data['posts'][$idx]['cover'] = $cov;
+            $postChanged = true;
+          }
+        }
+        if ($urlMap && !empty($post['content']) && is_string($post['content'])) {
+          $newContent = fi_wpm_rewrite_media_urls($post['content'], $urlMap);
+          if ($newContent !== $post['content']) {
+            $data['posts'][$idx]['content'] = $newContent;
+            $postChanged = true;
+          }
+        }
+        if ($postChanged) {
+          $changed = true;
+          $updatedPosts++;
+        }
+      }
+      if ($changed) {
+        fi_blog_data_write($data, $root);
+        if (function_exists('fi_wpm_render_blog_static')) {
+          fi_wpm_render_blog_static($root);
+        }
+      }
+    }
+  }
+
+  // 2. Pages (published HTML files + Elementor drafts)
+  if (!empty($links['pages']) && is_array($links['pages']) && $urlMap) {
+    $siteRoot = rtrim($root, '/');
+    foreach ($links['pages'] as $slug => $meta) {
+      $cleanSlug = ltrim(str_replace('draft:', '', (string)$slug), '/');
+      if ($cleanSlug === '' || str_contains($cleanSlug, '..')) continue;
+      $candFiles = [
+        $siteRoot . '/' . $cleanSlug . '/index.html',
+        $siteRoot . '/' . $cleanSlug . '.html',
+      ];
+      foreach ($candFiles as $cf) {
+        if (!is_file($cf)) continue;
+        $orig = (string)@file_get_contents($cf);
+        $rew = fi_wpm_rewrite_media_urls($orig, $urlMap);
+        if ($rew !== $orig) {
+          @file_put_contents($cf, $rew, LOCK_EX);
+          $updatedPages++;
+        }
+      }
+    }
+  }
+
+  // 3. Products (cover, gallery, description)
+  if (!empty($links['products']) && is_array($links['products']) && function_exists('fi_db_is_sql') && fi_db_is_sql($root)) {
+    try {
+      $pdo = fi_db($root);
+      if ($pdo !== null) {
+        $t = fi_db_table('shop_products', $root);
+        foreach ($links['products'] as $pid => $meta) {
+          $st = $pdo->prepare("SELECT id, image, gallery, description FROM {$t} WHERE id = :id LIMIT 1");
+          $st->execute([':id' => $pid]);
+          $row = $st->fetch(PDO::FETCH_ASSOC);
+          if (!is_array($row)) continue;
+          $newImg = (string)($row['image'] ?? '');
+          $featId = (string)($meta['featured_media_id'] ?? '');
+          if ($newImg === '' && $featId !== '') {
+            $newImg = fi_wpm_resolve_media_url($siteHash, $featId, $root);
+          }
+          $galArr = json_decode((string)($row['gallery'] ?? '[]'), true);
+          if (!is_array($galArr)) $galArr = [];
+          foreach ((array)($meta['gallery_media_ids'] ?? []) as $gid) {
+            $gu = fi_wpm_resolve_media_url($siteHash, $gid, $root);
+            if ($gu !== '' && !in_array($gu, $galArr, true)) $galArr[] = $gu;
+          }
+          $newDesc = $urlMap ? fi_wpm_rewrite_media_urls((string)($row['description'] ?? ''), $urlMap) : (string)($row['description'] ?? '');
+          $upd = $pdo->prepare("UPDATE {$t} SET image = :img, gallery = :gal, description = :dsc WHERE id = :id");
+          $upd->execute([
+            ':img' => $newImg,
+            ':gal' => json_encode($galArr, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ':dsc' => $newDesc,
+            ':id' => $pid,
+          ]);
+          $updatedProducts++;
+        }
+      }
+    } catch (Throwable $e) {}
+  }
+
+  return ['posts' => $updatedPosts, 'pages' => $updatedPages, 'products' => $updatedProducts];
+}

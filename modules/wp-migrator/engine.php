@@ -296,8 +296,20 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
   $includeSvg = array_key_exists('include_svg', $extraOpts) ? (bool)$extraOpts['include_svg'] : true;
   $ordered = array_values(array_intersect(fi_wpm_entity_order(), $selectedEntities));
   $mediaFilter = null;
+  $restUsedMediaMode = ($mediaScope === 'used' && ($job['source_type'] ?? '') === 'rest' && in_array('media', $ordered, true));
   if ($mediaScope === 'used' && $job['source_type'] === 'zip' && in_array('media', $ordered, true) && function_exists('fi_wpm_collect_referenced_media')) {
     $mediaFilter = fi_wpm_collect_referenced_media($job, $ordered, $prodFilterOpts);
+  } elseif ($restUsedMediaMode) {
+    // In REST mode with media_scope='used', run content entities first to collect exact referenced media IDs/URLs,
+    // then run 'media' strictly filtered to those referenced images (zero unused gallery downloads).
+    $ordered = array_values(array_filter($ordered, static fn(string $e): bool => $e !== 'media'));
+    $redirIdx = array_search('redirects', $ordered, true);
+    if ($redirIdx !== false) {
+      array_splice($ordered, (int)$redirIdx, 0, ['media']);
+    } else {
+      $ordered[] = 'media';
+    }
+    $mediaFilter = ['ids' => [], 'paths' => [], 'basenames' => []];
   }
   $dryJobView = $job;
   $dryJobView['options']['media_scope'] = $mediaScope;
@@ -533,7 +545,7 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
   }
 
   $entity = $queue[$eIdx];
-  $batchLimit = ($entity === 'media') ? 5 : 25;
+  $batchLimit = ($entity === 'media') ? ((($job['options']['media_scope'] ?? 'all') === 'used' && ($job['source_type'] ?? '') === 'rest') ? 50 : 5) : 25;
   $offset = (int)($job['progress']['offset'] ?? 0);
   $page = max(1, (int)($job['progress']['page'] ?? 1));
   $slice = [];
@@ -580,7 +592,12 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
   } else {
     foreach ($slice as $item) {
       $res = fi_wpm_dispatch_item($entity, $item, $job, $root);
-      if (is_array($item)) fi_wpm_collect_item_legacy_urls($entity, $item, $res, $job);
+      if (is_array($item)) {
+        fi_wpm_collect_item_legacy_urls($entity, $item, $res, $job);
+        if (($job['source_type'] ?? '') === 'rest' && ($job['options']['media_scope'] ?? 'all') === 'used' && in_array($entity, ['posts', 'pages', 'products', 'product_categories', 'product_brands', 'site_identity'], true) && function_exists('fi_wpm_record_item_media_refs')) {
+          fi_wpm_record_item_media_refs($entity, $item, $res, $job);
+        }
+      }
       $st = (string)($res['status'] ?? 'failed');
       $job['stats'][$entity][$st] = (int)($job['stats'][$entity][$st] ?? 0) + 1;
       if ($st === 'failed') {
@@ -600,6 +617,13 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
     if ($entity === 'posts' && function_exists('fi_wpm_render_blog_static')) {
       fi_wpm_render_blog_static($root);
     }
+    if ($entity === 'media' && ($job['source_type'] ?? '') === 'rest' && ($job['options']['media_scope'] ?? 'all') === 'used' && function_exists('fi_wpm_backfill_deferred_media')) {
+      $bf = fi_wpm_backfill_deferred_media($job, $root);
+      $bfTotal = (int)($bf['posts'] ?? 0) + (int)($bf['pages'] ?? 0) + (int)($bf['products'] ?? 0);
+      if ($bfTotal > 0) {
+        $batchLogs[] = 'اتصال تصاویر شاخص و بازنویسی لینک عکس‌های داخل متن انجام شد (' . (int)$bf['posts'] . ' مقاله، ' . (int)$bf['pages'] . ' برگه، ' . (int)$bf['products'] . ' محصول).';
+      }
+    }
     $job['progress']['entity_index'] = $eIdx + 1;
     $job['progress']['offset'] = 0;
     $job['progress']['page'] = 1;
@@ -615,7 +639,7 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
       fi_wpm_sync_state_save((string)$job['site_url'], gmdate('Y-m-d\TH:i:s\Z'), (string)($job['source_type'] ?? 'zip'), ['job_id' => $jobId], $root);
     }
     if (function_exists('fi_wpm_cleanup_job_artifacts')) { fi_wpm_cleanup_job_artifacts($job, $root); }
-    if (function_exists('fi_seo_sync_all_links')) { $sr = fi_seo_sync_all_links($root); $batchLogs[] = (string)($sr['message'] ?? 'همگام‌سازی سئو انجام شد.'); }
+    if (in_array('redirects', $queue, true) && function_exists('fi_seo_sync_all_links')) { $sr = fi_seo_sync_all_links($root); $batchLogs[] = (string)($sr['message'] ?? 'همگام‌سازی سئو انجام شد.'); }
     if (function_exists('fi_wpm_build_migration_report')) {
       $autoRep = fi_wpm_build_migration_report($job, $root, true);
       $rc = $autoRep['reconciliation'];
@@ -636,5 +660,77 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
     'stats' => $job['stats'],
     'failed_count' => count($job['failed']),
     'logs' => $batchLogs,
+  ];
+}
+
+function fi_wpm_apply_blog_url_structure(string $jobId, string $mode, bool $enableRedirects, string $root = FASTILIE_ROOT): array {
+  $blogLib = rtrim($root, '/') . '/modules/blog/lib.php';
+  if (!is_file($blogLib)) $blogLib = FASTILIE_ROOT . '/modules/blog/lib.php';
+  if (!function_exists('fi_blog_data_read') && is_file($blogLib)) {
+    require_once $blogLib;
+  }
+  if (!function_exists('fi_blog_data_read') || !function_exists('fi_blog_data_write') || !function_exists('fi_blog_rebuild_static')) {
+    return ['ok' => false, 'error' => 'blog_module_missing', 'message' => 'ماژول وبلاگ در دسترس نیست.'];
+  }
+  $cleanMode = fi_blog_valid_permalink_mode($mode);
+  $data = fi_blog_data_read($root);
+  $data['permalink_mode'] = $cleanMode;
+  if (!fi_blog_data_write($data, $root)) {
+    return ['ok' => false, 'error' => 'blog_write_failed', 'message' => 'ذخیره الگوی آدرس وبلاگ ناموفق بود.'];
+  }
+  $rebuild = fi_blog_rebuild_static($root, true);
+  if (empty($rebuild['ok'])) {
+    return ['ok' => false, 'error' => (string)($rebuild['error'] ?? 'rebuild_failed'), 'message' => 'بازسازی صفحات وبلاگ ناموفق بود.'];
+  }
+
+  $redirectsCreated = 0;
+  $redirectsSkipped = 0;
+  if ($enableRedirects) {
+    $job = $jobId !== '' ? fi_wpm_job_read($jobId, $root) : null;
+    if (!is_array($job)) {
+      $job = ['site_hash' => 'blog_url_switch', 'options' => ['conflict_policy' => 'update']];
+    } else {
+      $job['options']['conflict_policy'] = 'update';
+    }
+    $redirItems = [];
+    $freshData = fi_blog_data_read($root);
+    foreach (is_array($freshData['posts'] ?? null) ? $freshData['posts'] : [] as $post) {
+      if (!is_array($post) || ($post['status'] ?? '') !== 'published') continue;
+      $rawSrc = trim((string)($post['source_path'] ?? ''));
+      if ($rawSrc === '') continue;
+      $oldPath = function_exists('fi_wpm_audit_norm_legacy_path') ? fi_wpm_audit_norm_legacy_path($rawSrc) : '/' . trim($rawSrc, '/');
+      $oldPath = explode('?', $oldPath, 2)[0];
+      if ($oldPath === '' || $oldPath === '/') continue;
+      $newPath = fi_blog_post_path($post, $cleanMode, $root, false);
+      if ($newPath === '' || rtrim($oldPath, '/') === rtrim($newPath, '/')) continue;
+      $redirItems[] = ['old_path' => $oldPath, 'new_path' => $newPath, 'type' => 301];
+    }
+    if ($redirItems) {
+      $rRes = fi_wpm_import_redirects_batch($redirItems, $job, $root);
+      $redirectsCreated = (int)($rRes['created'] ?? 0) + (int)($rRes['updated'] ?? 0);
+      $redirectsSkipped = (int)($rRes['skipped'] ?? 0);
+    }
+  }
+  if (function_exists('fi_seo_build_sitemap')) {
+    fi_seo_build_sitemap($root);
+  }
+  $modeLabels = [
+    'prefix' => '/' . (function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog') . '/نام-مقاله/',
+    'root' => '/نام-مقاله/ (مستقیم روی دامنه)',
+    'category' => '/' . (function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog') . '/دسته‌بندی/نام-مقاله/',
+  ];
+  $msg = 'ساختار آدرس مقالات روی «' . ($modeLabels[$cleanMode] ?? $cleanMode) . '» تنظیم و ' . (int)($rebuild['published_posts'] ?? 0) . ' مقاله منتشر بازسازی شد.';
+  if ($enableRedirects) {
+    $msg .= ' (' . $redirectsCreated . ' ریدایرکت ۳۰۱ برای مقالات منتقل‌شده فعال شد.)';
+  } else {
+    $msg .= ' (بدون ایجاد ریدایرکت ۳۰۱.)';
+  }
+  return [
+    'ok' => true,
+    'mode' => $cleanMode,
+    'published_posts' => (int)($rebuild['published_posts'] ?? 0),
+    'redirects_created' => $redirectsCreated,
+    'redirects_skipped' => $redirectsSkipped,
+    'message' => $msg,
   ];
 }

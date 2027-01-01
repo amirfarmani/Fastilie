@@ -293,4 +293,12 @@ if ($action === 'verify_redirects') {
   fi_json(fi_wpm_verify_sample_redirects($limit, FASTILIE_ROOT));
 }
 
+if ($action === 'apply_blog_url_structure') {
+  $jobId = trim((string)($in['job_id'] ?? ''));
+  $mode = trim((string)($in['mode'] ?? 'prefix'));
+  $enableRedirects = !empty($in['enable_redirects']);
+  $res = fi_wpm_apply_blog_url_structure($jobId, $mode, $enableRedirects, FASTILIE_ROOT);
+  fi_json($res, !empty($res['ok']) ? 200 : 422);
+}
+
 fi_json(['ok' => false, 'error' => 'unknown_action', 'message' => 'عملیات درخواستی معتبر نیست.'], 400);

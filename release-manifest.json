@@ -1,5 +1,5 @@
 {
-  "version": "0.9.8.30",
+  "version": "0.9.8.34",
   "min_php": "8.2.0",
   "required_extensions": [
     "dom",

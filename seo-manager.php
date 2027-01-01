@@ -355,7 +355,7 @@ function fi_seo_save_general(string $baseUrl, string $robotsTxt, string $root = 
   return fi_seo_build_sitemap($root);
 }
 
-function fi_seo_save_page(string $pageUrl, array $input, string $root = FASTILIE_ROOT): array {
+function fi_seo_save_page(string $pageUrl, array $input, string $root = FASTILIE_ROOT, bool $skipRebuild = false): array {
   $url = trim($pageUrl);
   if (str_contains($url, '%')) {
     $dec = rawurldecode($url);
@@ -402,8 +402,10 @@ function fi_seo_save_page(string $pageUrl, array $input, string $root = FASTILIE
   if (!$ok) {
     return ['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره سئوی صفحه ناموفق بود.'];
   }
-  fi_seo_bake_canonical_html($root);
-  fi_seo_build_sitemap($root);
+  if (!$skipRebuild) {
+    fi_seo_bake_canonical_html($root);
+    fi_seo_build_sitemap($root);
+  }
   return ['ok' => true, 'page_seo' => $meta, 'message' => 'تنظیمات سئوی صفحه ذخیره شد.'];
 }
 

@@ -88,7 +88,69 @@ function fi_blog_data_read(string $root = FASTILIE_ROOT): array {
   if (!isset($meta['title']) || !is_string($meta['title'])) $meta['title'] = 'وبلاگ';
   if (!isset($meta['description']) || !is_string($meta['description'])) $meta['description'] = 'آخرین نوشته‌ها و مطالب';
   if (!isset($meta['generated_files']) || !is_array($meta['generated_files'])) $meta['generated_files'] = [];
+  if (!isset($meta['generated_root_files']) || !is_array($meta['generated_root_files'])) $meta['generated_root_files'] = [];
+  $meta['permalink_mode'] = fi_blog_valid_permalink_mode((string)($meta['permalink_mode'] ?? 'prefix'));
   return $meta;
+}
+
+function fi_blog_valid_permalink_mode(string $mode): string {
+  $m = strtolower(trim($mode));
+  return in_array($m, ['prefix', 'root', 'category'], true) ? $m : 'prefix';
+}
+
+function fi_blog_category_slug(array $post): string {
+  $raw = trim((string)($post['category_slug'] ?? ''));
+  if ($raw !== '') {
+    $norm = fi_blog_normalize_slug($raw);
+    if (fi_blog_valid_slug($norm)) return $norm;
+  }
+  $cat = trim((string)($post['category'] ?? ''));
+  if ($cat !== '') {
+    $norm = fi_blog_normalize_slug($cat);
+    if (fi_blog_valid_slug($norm)) return $norm;
+  }
+  return '';
+}
+
+function fi_blog_is_reserved_root_slug(string $slug, string $root = FASTILIE_ROOT): bool {
+  $low = strtolower(trim($slug, '/'));
+  if ($low === '') return true;
+  $reserved = function_exists('fi_routes_reserved_slugs')
+    ? fi_routes_reserved_slugs()
+    : ['admin', 'api', 'assets', 'modules', 'storage', 'config', 'backups', 'uploads', 'cart', 'checkout', 'account', 'track', 'login', 'logout', 'register', 'profile', 'setup', 'maintenance', '404', 'index', 'sitemap', 'robots', 'blog', 'shop', 'product'];
+  $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog';
+  $shopBase = function_exists('fi_route_base') ? fi_route_base('shop', $root) : 'shop';
+  $prodBase = function_exists('fi_route_base') ? fi_route_base('product', $root) : 'product';
+  $reserved[] = strtolower($blogBase);
+  $reserved[] = strtolower($shopBase);
+  $reserved[] = strtolower($prodBase);
+  return in_array($low, $reserved, true);
+}
+
+/**
+ * Canonical URL path for a blog post based on permalink_mode:
+ *  - 'prefix'   => /{blogBase}/{slug}/
+ *  - 'root'     => /{slug}/  (falls back to prefix if slug is a reserved system route)
+ *  - 'category' => /{blogBase}/{category_slug}/{slug}/ (falls back to prefix if no category)
+ */
+function fi_blog_post_path(array $post, string $mode = 'prefix', string $root = FASTILIE_ROOT, bool $encoded = true): string {
+  $slug = fi_blog_normalize_slug((string)($post['slug'] ?? ''));
+  if (!fi_blog_valid_slug($slug)) return '';
+  $mode = fi_blog_valid_permalink_mode($mode);
+  $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog';
+  $segSlug = $encoded ? rawurlencode($slug) : $slug;
+
+  if ($mode === 'root' && !fi_blog_is_reserved_root_slug($slug, $root)) {
+    return '/' . $segSlug . '/';
+  }
+  if ($mode === 'category') {
+    $catSlug = fi_blog_category_slug($post);
+    if ($catSlug !== '') {
+      $segCat = $encoded ? rawurlencode($catSlug) : $catSlug;
+      return '/' . $blogBase . '/' . $segCat . '/' . $segSlug . '/';
+    }
+  }
+  return '/' . $blogBase . '/' . $segSlug . '/';
 }
 
 /**
@@ -323,7 +385,10 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
     if (is_file($old)) {
       @unlink($old);
       $parent = dirname($old);
-      if ($parent !== $stage && is_dir($parent)) @rmdir($parent);
+      while ($parent !== $stage && str_starts_with($parent, $stage . '/') && is_dir($parent)) {
+        if (!@rmdir($parent)) break;
+        $parent = dirname($parent);
+      }
     }
   }
 
@@ -357,6 +422,8 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
   $description = $e($rawDesc);
   $cards = '';
   $generated = ['index.html'];
+  $generatedRoot = [];
+  $pendingRootWrites = [];
   $skipped = [];
   $publishedCount = 0;
 
@@ -390,8 +457,12 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
       $skipped[] = $rawSlug !== '' ? $rawSlug : (string)($post['id'] ?? 'unknown');
       continue;
     }
-    $encodedUrl = '/' . $blogBase . '/' . rawurlencode($slug) . '/';
-    $rawPostUrl = '/' . $blogBase . '/' . $slug . '/';
+    $permalinkMode = fi_blog_valid_permalink_mode((string)($candidate['permalink_mode'] ?? 'prefix'));
+    $encodedUrl = fi_blog_post_path($post, $permalinkMode, $siteRoot, true);
+    $rawPostUrl = fi_blog_post_path($post, $permalinkMode, $siteRoot, false);
+    $isRootPost = ($permalinkMode === 'root' && !fi_blog_is_reserved_root_slug($slug, $siteRoot));
+    $catSlugForDir = ($permalinkMode === 'category') ? fi_blog_category_slug($post) : '';
+    $relSubDir = $isRootPost ? $slug : ($catSlugForDir !== '' ? ($catSlugForDir . '/' . $slug) : $slug);
     $seoPages = is_array($seoState['pages'] ?? null) ? $seoState['pages'] : [];
     $postSeo = $seoPages[$encodedUrl] ?? $seoPages[$rawPostUrl] ?? $seoPages[rtrim($rawPostUrl, '/')] ?? [];
     $postSeo = is_array($postSeo) ? $postSeo : [];
@@ -450,7 +521,7 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
         . '<div class="post-foot"><span class="post-more">مطالعه ‹</span></div>'
         . '</div></a>';
     }
-    $generated[] = $slug . '/index.html';
+    if ($isRootPost) { $generatedRoot[] = $slug . '/index.html'; } else { $generated[] = $relSubDir . '/index.html'; }
 
     $rawBody = (string)($post['body'] ?? '');
     $rawContent = (string)($post['content'] ?? '');
@@ -527,14 +598,18 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
       $html = (string)preg_replace('/<\/head>/i', $extraHead . '</head>', $html, 1);
     }
 
-    $folder = $stage . '/' . $slug;
-    if (!is_dir($folder) && !@mkdir($folder, 0755, true)) {
-      fi_blog_remove_tree($stage);
-      return ['ok' => false, 'error' => 'page_folder_failed'];
-    }
-    if (@file_put_contents($folder . '/index.html', $html, LOCK_EX) === false) {
-      fi_blog_remove_tree($stage);
-      return ['ok' => false, 'error' => 'page_write_failed'];
+    if ($isRootPost) {
+      $pendingRootWrites[$slug] = $html;
+    } else {
+      $folder = $stage . '/' . $relSubDir;
+      if (!is_dir($folder) && !@mkdir($folder, 0755, true)) {
+        fi_blog_remove_tree($stage);
+        return ['ok' => false, 'error' => 'page_folder_failed'];
+      }
+      if (@file_put_contents($folder . '/index.html', $html, LOCK_EX) === false) {
+        fi_blog_remove_tree($stage);
+        return ['ok' => false, 'error' => 'page_write_failed'];
+      }
     }
     $publishedCount++;
   }
@@ -587,7 +662,38 @@ function fi_blog_render_candidate(array $candidate, string $root = FASTILIE_ROOT
   }
   if ($hadOld) fi_blog_remove_tree($backup);
 
+  // Sync root-level generated blog post folders (strictly guarded by .fastilie-generated marker)
+  $prevRootFiles = array_values(array_filter(
+    (array)($candidate['generated_root_files'] ?? []),
+    static fn($v): bool => is_string($v) && !str_contains($v, '..') && !str_starts_with($v, '/')
+  ));
+  $newRootSet = array_flip($generatedRoot);
+  foreach ($prevRootFiles as $relRoot) {
+    if (isset($newRootSet[$relRoot])) continue;
+    $oldRootFile = $siteRoot . '/' . $relRoot;
+    $oldRootDir = dirname($oldRootFile);
+    if ($oldRootDir !== $siteRoot && is_file($oldRootDir . '/.fastilie-generated')) {
+      if (is_file($oldRootFile)) @unlink($oldRootFile);
+      @unlink($oldRootDir . '/.fastilie-generated');
+      @rmdir($oldRootDir);
+    }
+  }
+  foreach ($pendingRootWrites as $rSlug => $rHtml) {
+    $rDir = $siteRoot . '/' . $rSlug;
+    if (file_exists($rDir) && (!is_dir($rDir) || !is_file($rDir . '/.fastilie-generated'))) {
+      // Do not overwrite an existing non-blog folder at site root
+      $skipped[] = $rSlug;
+      $generatedRoot = array_values(array_filter($generatedRoot, static fn($x): bool => $x !== ($rSlug . '/index.html')));
+      continue;
+    }
+    if (!is_dir($rDir) && !@mkdir($rDir, 0755, true)) continue;
+    @file_put_contents($rDir . '/index.html', $rHtml, LOCK_EX);
+    @file_put_contents($rDir . '/.fastilie-generated', "Fastilie Blog Post
+", LOCK_EX);
+  }
+
   $candidate['generated_files'] = $generated;
+  $candidate['generated_root_files'] = $generatedRoot;
   return [
     'ok' => true,
     'data' => $candidate,
@@ -652,8 +758,8 @@ function fi_blog_format_jalali_date(array $post): string {
 function fi_blog_populate_card(DOMDocument $dom, DOMXPath $xp, DOMElement $cardTpl, array $post, string $root = FASTILIE_ROOT): ?DOMElement {
   $slug = fi_blog_normalize_slug((string)($post['slug'] ?? ''));
   if (!fi_blog_valid_slug($slug)) return null;
-  $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog';
-  $url = '/' . $blogBase . '/' . rawurlencode($slug) . '/';
+  $bMode = function_exists('fi_blog_data_read') ? fi_blog_valid_permalink_mode((string)(fi_blog_data_read($root)['permalink_mode'] ?? 'prefix')) : 'prefix';
+  $url = fi_blog_post_path($post, $bMode, $root, true);
   $card = $cardTpl->cloneNode(true);
   if (!$card instanceof DOMElement) return null;
   $card->removeAttribute('data-fi-template');

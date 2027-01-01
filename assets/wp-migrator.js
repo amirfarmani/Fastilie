@@ -17,7 +17,7 @@
     { key: 'shipping', label: 'انتقال روش‌های ارسال فروشگاه', entities: ['shipping'] },
     { key: 'pages', label: 'برگه‌ها (شامل المنتور)', entities: ['pages'] },
     { key: 'forms', label: 'انتقال فرم‌های تماس (Contact Form 7 / WPForms)', entities: ['forms'] },
-    { key: 'redirects', label: 'سئو و ریدایرکت‌های ۳۰۱', entities: ['redirects'] },
+    { key: 'redirects', label: 'ریدایرکت‌های ۳۰۱ قدیمی وردپرس (اختیاری — بهتر است بعد از انتقال تنظیم شود)', entities: ['redirects'] },
   ];
   const state = {
     step: 1,
@@ -29,8 +29,8 @@
   };
   const PRESET_MAP = {
     all: null,
-    shop: ['media', 'tax', 'products', 'coupons', 'customers', 'orders', 'reviews', 'shipping', 'site_identity', 'redirects'],
-    blog: ['media', 'blog', 'pages', 'forms', 'site_identity', 'redirects'],
+    shop: ['media', 'tax', 'products', 'coupons', 'customers', 'orders', 'reviews', 'shipping', 'site_identity'],
+    blog: ['media', 'blog', 'pages', 'forms', 'site_identity'],
   };
   const alertBox = document.getElementById('wpmGlobalAlert');
   const dropzone = document.getElementById('wpmDropzone');
@@ -219,7 +219,7 @@
       const grp = ENTITY_GROUPS.find((g) => g.key === cb.value);
       const cnt = grp ? grp.entities.reduce((sum, e) => sum + Number(counts[e] || 0), 0) : 0;
       if (allowList === null) {
-        cb.checked = cnt > 0;
+        cb.checked = cnt > 0 && cb.value !== 'redirects';
       } else {
         cb.checked = allowList.includes(cb.value) && cnt > 0;
       }

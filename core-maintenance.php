@@ -62,22 +62,25 @@ function fi_maintenance_read(string $root = FASTILIE_ROOT): array {
   $dec = is_string($raw) ? json_decode($raw, true) : null;
   return [
     'enabled' => !empty($dec['enabled']),
-    'message' => trim((string)($dec['message'] ?? '')) ?: 'سایت موقتاً در حال به‌روزرسانی و تعمیر است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
+    'message' => trim((string)($dec['message'] ?? '')) ?: 'در حال انجام بهبودهای فنی و ارتقای خدمات هستیم. لطفاً چند دقیقه دیگر دوباره سر بزنید.',
+    'eta' => trim((string)($dec['eta'] ?? '')) ?: 'حدود ۳۰ دقیقه دیگر',
     'updated_at' => (string)($dec['updated_at'] ?? ''),
   ];
 }
 
 /** Enable or disable Maintenance Mode atomically with secret bypass token rotation. */
-function fi_maintenance_set(bool $enabled, string $message = '', string $root = FASTILIE_ROOT): array {
+function fi_maintenance_set(bool $enabled, string $message = '', string $root = FASTILIE_ROOT, string $eta = ''): array {
   $dir = rtrim($root, '/') . '/storage';
   if (!is_dir($dir)) {
     @mkdir($dir, 0750, true);
   }
-  $msg = trim($message) ?: 'سایت موقتاً در حال به‌روزرسانی و تعمیر است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.';
+  $msg = trim($message) ?: 'در حال انجام بهبودهای فنی و ارتقای خدمات هستیم. لطفاً چند دقیقه دیگر دوباره سر بزنید.';
+  $etaVal = trim($eta) ?: 'حدود ۳۰ دقیقه دیگر';
   $tok = $enabled ? bin2hex(random_bytes(16)) : fi_maintenance_bypass_token($root);
   $payload = [
     'enabled' => $enabled,
     'message' => mb_substr($msg, 0, 300),
+    'eta' => mb_substr($etaVal, 0, 120),
     'bypass_token' => $tok,
     'updated_at' => gmdate('c'),
   ];
@@ -108,6 +111,7 @@ function fi_maintenance_set(bool $enabled, string $message = '', string $root = 
     'maintenance' => [
       'enabled' => $enabled,
       'message' => $payload['message'],
+      'eta' => $payload['eta'],
       'updated_at' => $payload['updated_at'],
     ],
     'message' => $enabled ? 'حالت تعمیر و نگهداری فعال شد.' : 'حالت تعمیر و نگهداری غیرفعال شد.',

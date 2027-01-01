@@ -62,7 +62,8 @@ fi_store_head($activeCatName !== '' ? ('فروشگاه — ' . $activeCatName) :
 $shopUrl = function_exists('fi_route_path') ? fi_route_path('shop') : '/shop';
 $prodBase = function_exists('fi_route_base') ? fi_route_base('product') : 'product';
 $crumbs = [['label' => 'خانه', 'url' => '/'], ['label' => 'فروشگاه', 'url' => $shopUrl]];
-if ($activeCatName !== '') $crumbs[] = ['label' => $activeCatName, 'url' => ''];
+if ($activeCatName !== '') $crumbs[] = ['label' => $activeCatName, 'url' => $q !== '' ? ($shopUrl . '?category=' . rawurlencode($cat)) : ''];
+if ($q !== '') $crumbs[] = ['label' => 'نتایج جستجو', 'url' => ''];
 fi_store_breadcrumb($crumbs);
 ?>
 <div data-fi-banner="shop_top" style="margin-bottom:18px"></div>
@@ -117,24 +118,39 @@ fi_store_breadcrumb($crumbs);
     <div class="sh-topbar">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <button type="button" id="shFilterToggle" class="st-btn sm sh-filter-toggle">فیلتر و دسته‌بندی ☰</button>
-        <h1 style="margin:0;font-size:19px;font-weight:800"><?= $activeCatName !== '' ? $e($activeCatName) : 'همه محصولات' ?></h1>
+        <h1 style="margin:0;font-size:21px;font-weight:800"><?= $q !== '' ? 'نتایج جستجو' : ($activeCatName !== '' ? $e($activeCatName) : 'همه محصولات') ?></h1>
+        <span class="st-badge"><?= fi_store_fa_num($total) ?> محصول</span>
       </div>
-      <span class="st-badge"><?= fi_store_fa_num($total) ?> محصول</span>
     </div>
-    <?php if ($q !== '' || $activeCatName !== '' || $inStockOnly): ?>
-      <div class="sh-chips">
-        <?php if ($activeCatName !== ''): ?><span class="sh-chip">دسته: <?= $e($activeCatName) ?></span><?php endif; ?>
-        <?php if ($q !== ''): ?><span class="sh-chip">جستجو: «<?= $e($q) ?>»</span><?php endif; ?>
-        <?php if ($inStockOnly): ?><span class="sh-chip">فقط موجودها</span><?php endif; ?>
-        <a class="sh-chip sh-chip--clear" href="<?= $e($shopUrl) ?>">پاک کردن فیلترها ×</a>
+    <?php if ($q !== '' || $activeCatName !== '' || $inStockOnly):
+      $mkUrl = static function (array $drop) use ($shopUrl, $q, $cat, $sort, $inStockOnly): string {
+        $p = [];
+        if (!in_array('category', $drop, true) && $cat !== '') $p['category'] = $cat;
+        if (!in_array('q', $drop, true) && $q !== '') $p['q'] = $q;
+        if (!in_array('sort', $drop, true) && $sort !== 'newest') $p['sort'] = $sort;
+        if (!in_array('in_stock', $drop, true) && $inStockOnly) $p['in_stock'] = '1';
+        return $shopUrl . ($p ? ('?' . http_build_query($p)) : '');
+      };
+    ?>
+      <div class="sh-active-bar" role="region" aria-label="فیلترهای فعال">
+        <div class="sh-active-chips">
+          <span class="sh-active-lbl">فیلتر فعال:</span>
+          <?php if ($q !== ''): ?><a class="sh-active-chip" href="<?= $e($mkUrl(['q'])) ?>" title="حذف عبارت جستجو"><span>عبارت: «<?= $e($q) ?>»</span><span aria-hidden="true">×</span></a><?php endif; ?>
+          <?php if ($activeCatName !== ''): ?><a class="sh-active-chip" href="<?= $e($mkUrl(['category'])) ?>" title="حذف فیلتر دسته‌بندی"><span>دسته: <?= $e($activeCatName) ?></span><span aria-hidden="true">×</span></a><?php endif; ?>
+          <?php if ($inStockOnly): ?><a class="sh-active-chip" href="<?= $e($mkUrl(['in_stock'])) ?>" title="حذف فیلتر موجودی"><span>فقط کالاهای موجود</span><span aria-hidden="true">×</span></a><?php endif; ?>
+        </div>
+        <a class="sh-active-reset" href="<?= $e($shopUrl) ?>">نمایش همه محصولات</a>
       </div>
     <?php endif; ?>
 
     <?php if (!$products): ?>
-      <section class="st-card" style="text-align:center;padding:52px 24px">
-        <h2 style="margin:0 0 8px;font-size:18px">محصولی با این مشخصات پیدا نشد</h2>
-        <p style="margin:0 0 18px;color:var(--st-muted);font-size:13.5px">فیلترها را تغییر دهید یا همه محصولات فروشگاه را مشاهده کنید.</p>
-        <a href="<?= $e($shopUrl) ?>" class="st-btn pri">مشاهده همه محصولات</a>
+      <section class="sh-empty-card" aria-label="نتیجه‌ای یافت نشد">
+        <div class="sh-empty-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/></svg>
+        </div>
+        <h2>محصولی با این مشخصات پیدا نشد</h2>
+        <p>عبارت دیگری را جستجو کنید یا فیلترهای فعال را پاک کنید تا همه محصولات نمایش داده شوند.</p>
+        <a href="<?= $e($shopUrl) ?>" class="st-btn pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>پاک کردن فیلترها و نمایش همه</span></a>
       </section>
     <?php else: ?>
       <section class="sh-grid">

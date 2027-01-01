@@ -362,7 +362,7 @@ if ($action === 'owner_username_save') {
 }
 
 if ($action === 'maintenance_set') {
-  fi_json(fi_maintenance_set(!empty($in['enabled']), (string)($in['message'] ?? ''), FASTILIE_ROOT));
+  fi_json(fi_maintenance_set(!empty($in['enabled']), (string)($in['message'] ?? ''), FASTILIE_ROOT, (string)($in['eta'] ?? '')));
 }
 
 if ($action === 'restore_backup') {

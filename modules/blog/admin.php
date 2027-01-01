@@ -181,22 +181,14 @@ fi_admin_shell_start($pageHeading, 'blog', [
             <span class="fi-help">این متن در کارت‌های پیش‌نمایش مجله زیر عنوان مقاله دیده می‌شود.</span>
           </label>
 
-          <label class="fi-field fi-m-0">
-            <div class="fi-flex-between">
-              <span><?= $isHtmlPost ? 'متن کامل مقاله (HTML)' : 'متن مقاله' ?></span>
-              <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="blogPreviewToggleBtn"><?= fi_icon('eye', 14) ?><span>پیش‌نمایش زنده</span></button>
-            </div>
-            <textarea id="blogBodyInput" name="<?= $isHtmlPost ? 'content' : 'body' ?>" class="fi-textarea"<?= $isHtmlPost ? '' : ' data-fi-richtext' ?> rows="14" maxlength="200000" placeholder="متن مقاله را بنویسید…"><?= $e($isHtmlPost ? ($editing['content'] ?? '') : ($editing['body'] ?? '')) ?></textarea>
-          </label>
+          <div class="fi-field fi-m-0">
+            <span>متن اصلی مقاله</span>
+            <textarea id="blogBodyInput" name="content" class="fi-textarea" data-fi-richtext rows="14" maxlength="200000" placeholder="متن مقاله را بنویسید یا از Word، Google Docs و مارک‌داون مستقیم اینجا پیست کنید…"><?= $e($isHtmlPost ? ($editing['content'] ?? '') : ($editing['body'] ?? '')) ?></textarea>
+          </div>
 
           <div class="fi-editor-foot">
             <span id="postWordStats">۰ کلمه · زمان مطالعه: ۱ دقیقه</span>
             <span>آخرین تغییر: <?= $e($fmtDate($editing['updated_at'] ?? $editing['created_at'] ?? null)) ?></span>
-          </div>
-
-          <div id="blogLivePreviewBox" hidden class="fi-preview-box fi-mt-sm">
-            <div class="fi-preview-box-hd">پیش‌نمایش زنده امن مقاله</div>
-            <iframe id="blogPreviewFrame" sandbox="allow-same-origin" title="پیش‌نمایش زنده مقاله" class="fi-preview-frame"></iframe>
           </div>
         </div>
 
@@ -205,10 +197,10 @@ fi_admin_shell_start($pageHeading, 'blog', [
             <h2 class="fi-card-title">تنظیمات انتشار</h2>
           </div>
 
-          <label class="fi-field fi-m-0">
+          <div class="fi-field fi-m-0">
             <span>تصویر شاخص مقاله</span>
-            <input name="cover" id="postCoverInput" type="text" class="fi-input fi-dir-ltr" dir="ltr" data-fi-media-picker value="<?= $e($editing['cover'] ?? '') ?>" placeholder="/uploads/media/...">
-          </label>
+            <input name="cover" id="postCoverInput" type="hidden" value="<?= $e($editing['cover'] ?? '') ?>">
+          </div>
           <div id="postCoverPreview" class="fi-cover-preview<?= empty($editing['cover']) ? ' fi-tab-hidden' : '' ?>">
             <img src="<?= $e($editing['cover'] ?? '') ?>" alt="" data-fi-media-picker="#postCoverInput" title="کلیک برای تغییر تصویر">
             <div class="fi-cover-preview-actions">
@@ -384,10 +376,19 @@ fi_admin_shell_start($pageHeading, 'blog', [
         </summary>
         <div class="fi-card fi-stack-md">
           <form id="settingsForm">
+            <?php $curPMode = function_exists('fi_blog_valid_permalink_mode') ? fi_blog_valid_permalink_mode((string)($data['permalink_mode'] ?? 'prefix')) : 'prefix'; $bBase = function_exists('fi_route_base') ? fi_route_base('blog', FASTILIE_ROOT) : 'blog'; ?>
             <div class="fi-grid-2">
               <label class="fi-field"><span>عنوان وبلاگ</span><input name="title" class="fi-input" maxlength="160" value="<?= $e($data['title'] ?? 'وبلاگ') ?>"></label>
               <label class="fi-field"><span>توضیحات وبلاگ</span><input name="description" class="fi-input" maxlength="500" value="<?= $e($data['description'] ?? 'آخرین نوشته‌ها و مطالب') ?>"></label>
             </div>
+            <label class="fi-field fi-mt-sm">
+              <span>ساختار آدرس مقالات (لینک یکتا)</span>
+              <select name="permalink_mode" class="fi-select">
+                <option value="prefix"<?= $curPMode === 'prefix' ? ' selected' : '' ?>>کوتاه با پیشوند وبلاگ — /<?= $e($bBase) ?>/نام-مقاله/ (پیشنهادی)</option>
+                <option value="root"<?= $curPMode === 'root' ? ' selected' : '' ?>>مستقیم روی دامنه اصلی (بدون /<?= $e($bBase) ?>/) — /نام-مقاله/</option>
+                <option value="category"<?= $curPMode === 'category' ? ' selected' : '' ?>>همراه با نام دسته‌بندی — /<?= $e($bBase) ?>/دسته‌بندی/نام-مقاله/</option>
+              </select>
+            </label>
             <div class="fi-form-actions">
               <button class="fi-btn fi-btn--primary" type="submit">ذخیره تنظیمات وبلاگ</button>
             </div>
@@ -558,23 +559,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
   tagInputEl?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPostTag(); } });
   renderPostTags();
 
-  // Live sandboxed post preview
-  const pvBtn = document.getElementById('blogPreviewToggleBtn');
-  const pvBox = document.getElementById('blogLivePreviewBox');
-  const pvFrame = document.getElementById('blogPreviewFrame');
-  const renderPostPreview = () => {
-    if (!pvFrame || !pvBox || pvBox.hidden) return;
-    const raw = (bodyEl?.value || '').trim();
-    const isHtml = /<(?:p|div|h[1-6]|ul|ol|section|article|table|img)\b/i.test(raw);
-    const bodyHtml = isHtml ? raw : raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-    pvFrame.srcdoc = '<!doctype html><html lang="fa" dir="rtl"><body style="font-family:Vazirmatn,Tahoma,sans-serif;padding:18px;line-height:1.9;color:#1e293b;margin:0">' + (bodyHtml || '<p style="color:#94a3b8">هنوز متنی وارد نشده است.</p>') + '</body></html>';
-  };
-  pvBtn?.addEventListener('click', () => {
-    if (!pvBox) return;
-    pvBox.hidden = !pvBox.hidden;
-    renderPostPreview();
-  });
-  bodyEl?.addEventListener('input', () => { if (pvBox && !pvBox.hidden) renderPostPreview(); });
+  // Live visual WYSIWYG editor handles formatting & Markdown directly inline
 
   // Cover preview & clear
   const syncBlogCover = () => {
@@ -708,6 +693,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
   const submitPost = async (targetStatus) => {
     const form = document.getElementById('postForm');
     if (!form) return;
+    if (bodyEl && typeof bodyEl._fiRtSync === 'function') bodyEl._fiRtSync(true);
     if (!form.reportValidity()) return;
     const statusInp = document.getElementById('postStatusHidden');
     if (statusInp) statusInp.value = targetStatus;

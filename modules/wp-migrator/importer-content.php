@@ -43,9 +43,28 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
   if ($wpId === '' || $title === '') {
     return ['status' => 'failed', 'error' => 'شناسه یا عنوان نوشته وبلاگ خالی است.'];
   }
+  $blogLib = rtrim($root, '/') . '/modules/blog/lib.php';
+  if (!is_file($blogLib)) { $blogLib = FASTILIE_ROOT . '/modules/blog/lib.php'; }
+  if (!function_exists('fi_blog_data_read') && is_file($blogLib)) {
+    require_once $blogLib;
+  }
+
   $existing = fi_wpm_map_get($siteHash, 'posts', $wpId, $root);
   if ($existing !== null && $policy === 'skip') {
-    return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id']];
+    $mappedFid = (string)($existing['fastilie_id'] ?? '');
+    $existsLive = false;
+    if ($mappedFid !== '' && function_exists('fi_blog_data_read')) {
+      $curBlog = fi_blog_data_read($root);
+      foreach (is_array($curBlog['posts'] ?? null) ? $curBlog['posts'] : [] as $cp) {
+        if (is_array($cp) && (string)($cp['id'] ?? '') === $mappedFid) {
+          $existsLive = true;
+          break;
+        }
+      }
+    }
+    if ($existsLive) {
+      return ['status' => 'skipped', 'fastilie_id' => $mappedFid];
+    }
   }
 
   $urlMap = is_array($job['url_map'] ?? null) ? $job['url_map'] : [];
@@ -60,11 +79,17 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
   $cover = fi_wpm_resolve_media_url($siteHash, $item['featured_media_id'] ?? '', $root);
 
   $catName = '';
+  $catSlug = '';
   if (!empty($item['category_ids']) && is_array($item['category_ids'])) {
     foreach ($item['category_ids'] as $cid) {
       $cm = fi_wpm_map_get($siteHash, 'categories', (string)$cid, $root);
       if ($cm !== null && !empty($cm['extra']['name'])) {
         $catName = (string)$cm['extra']['name'];
+        $catSlug = trim((string)($cm['extra']['slug'] ?? ''));
+        if ($catSlug !== '' && str_contains($catSlug, '%')) {
+          $decCs = rawurldecode($catSlug);
+          if (mb_check_encoding($decCs, 'UTF-8')) $catSlug = trim($decCs);
+        }
         break;
       }
     }
@@ -100,6 +125,7 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
   }
   $blogFile = $blogDir . '/data.json';
 
+  $createdAt = (string)($item['created_at'] ?? gmdate('c'));
   $record = [
     'id' => $postId,
     'title' => $title,
@@ -108,15 +134,21 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
     'content' => $cleanContent,
     'cover' => $cover,
     'category' => $catName,
+    'category_slug' => $catSlug,
+    'source_path' => trim((string)($item['permalink_path'] ?? ($item['permalink'] ?? ($item['url'] ?? '')))),
     'tags' => $tagNames,
     'author' => trim((string)($item['author_name'] ?? 'مدیر سایت')),
     'status' => $status,
-    'created_at' => (string)($item['created_at'] ?? gmdate('c')),
-    'updated_at' => (string)($item['updated_at'] ?? gmdate('c')),
+    'published_at' => $status === 'published' ? (string)($item['published_at'] ?? $createdAt) : '',
+    'created_at' => $createdAt,
+    'updated_at' => (string)($item['updated_at'] ?? $createdAt),
   ];
 
-  $writeFn = static function () use ($blogFile, $record, $postId): void {
-    $data = is_file($blogFile) ? json_decode((string)@file_get_contents($blogFile), true) : [];
+  $writeOk = false;
+  $writeFn = static function () use ($blogFile, $record, $postId, $root, &$writeOk): void {
+    $data = function_exists('fi_blog_data_read')
+      ? fi_blog_data_read($root)
+      : (is_file($blogFile) ? json_decode((string)@file_get_contents($blogFile), true) : []);
     if (!is_array($data)) {
       $data = [];
     }
@@ -135,13 +167,18 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
       array_unshift($posts, $record);
     }
     $data['posts'] = $posts;
-    fi_wpm_write_json($blogFile, $data);
+    $writeOk = function_exists('fi_blog_data_write')
+      ? fi_blog_data_write($data, $root)
+      : fi_wpm_write_json($blogFile, $data);
   };
 
   if (function_exists('fi_with_lock')) {
     fi_with_lock('blog_data', $writeFn, $root);
   } else {
     $writeFn();
+  }
+  if (!$writeOk) {
+    return ['status' => 'failed', 'error' => 'خطا در ذخیره نوشته در پایگاه‌داده وبلاگ.'];
   }
 
   if (!empty($item['seo']) && is_array($item['seo']) && function_exists('fi_seo_save_page')) {
@@ -152,7 +189,7 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
       'canonical' => (string)($seo['canonical'] ?? ''),
       'og_image' => (string)($seo['og_image'] ?? $cover),
       'noindex' => !empty($seo['noindex']),
-    ], $root);
+    ], $root, true);
   }
 
   if (strtolower(trim((string)($item['builder'] ?? ''))) === 'elementor' && (!empty($item['layout_tree']) || !empty($item['elementor_blocks']))) {
@@ -182,7 +219,7 @@ function fi_wpm_import_comment(array $item, array &$job, string $root = FASTILIE
     return ['status' => 'failed', 'error' => 'شناسه دیدگاه نوشته خالی است.'];
   }
   $existing = fi_wpm_map_get($siteHash, 'comments', $wpId, $root);
-  if ($existing !== null && $policy === 'skip') {
+  if ($existing !== null && $policy === 'skip' && trim((string)($existing['fastilie_id'] ?? '')) !== '' && (string)$existing['fastilie_id'] !== '0') {
     return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id']];
   }
   $pm = fi_wpm_map_get($siteHash, 'posts', (string)($item['post_id'] ?? ''), $root);
@@ -206,14 +243,18 @@ function fi_wpm_import_comment(array $item, array &$job, string $root = FASTILIE
     'author_contact' => trim((string)($item['author_email'] ?? '')),
     'rating' => 0,
     'body' => $body,
+    'created_at' => (string)($item['created_at'] ?? ''),
   ], $root, true);
 
   if (empty($res['ok'])) {
     return ['status' => 'failed', 'error' => (string)($res['error'] ?? 'خطا در ثبت دیدگاه نوشته')];
   }
-  $rid = (int)($res['review']['id'] ?? 0);
+  $rid = (int)($res['id'] ?? ($res['review']['id'] ?? 0));
+  if ($rid <= 0) {
+    return ['status' => 'failed', 'error' => 'شناسه دیدگاه ثبت‌شده معتبر نیست.'];
+  }
   $st = strtolower(trim((string)($item['status'] ?? '')));
-  if (($st === 'approved' || $st === '1' || $st === 'approve') && $rid > 0 && function_exists('fi_reviews_moderate')) {
+  if (($st === 'approved' || $st === '1' || $st === 'approve') && function_exists('fi_reviews_moderate')) {
     fi_reviews_moderate($rid, ['status' => 'approved'], $root);
   }
   fi_wpm_map_set($siteHash, 'comments', $wpId, (string)$rid, [], $root);
@@ -370,7 +411,7 @@ function fi_wpm_import_page(array $item, array &$job, string $root = FASTILIE_RO
       'canonical' => (string)($pageSeoIn['canonical'] ?? ''),
       'og_image' => (string)($pageSeoIn['og_image'] ?? ''),
       'noindex' => !empty($pageSeoIn['noindex']),
-    ], $root);
+    ], $root, true);
   }
 
   fi_wpm_map_set($siteHash, 'pages', $wpId, $normSlug, ['slug' => $normSlug, 'url' => $pageUrl, 'builder' => $builder], $root);
@@ -385,11 +426,14 @@ function fi_wpm_import_redirects_batch(array $items, array &$job, string $root =
   }
   $seoState = fi_seo_read($root);
   $existingRedirects = is_array($seoState['redirects'] ?? null) ? $seoState['redirects'] : [];
+  $canonKey = static function (string $u): string {
+    return function_exists('fi_seo_redirect_canonical_key') ? fi_seo_redirect_canonical_key($u) : strtolower(rtrim($u, '/'));
+  };
   $byFrom = [];
   foreach ($existingRedirects as $r) {
     $from = (string)($r['from'] ?? '');
     if ($from !== '') {
-      $byFrom[$from] = $r;
+      $byFrom[$canonKey($from)] = $r;
     }
   }
 
@@ -397,6 +441,7 @@ function fi_wpm_import_redirects_batch(array $items, array &$job, string $root =
   $updated = 0;
   $skipped = 0;
   $failed = 0;
+  $pendingMaps = [];
 
   foreach ($items as $item) {
     if (!is_array($item)) {
@@ -411,23 +456,37 @@ function fi_wpm_import_redirects_batch(array $items, array &$job, string $root =
     }
     $normFrom = function_exists('fi_seo_normalize_redirect_from') ? fi_seo_normalize_redirect_from($oldPath) : $oldPath;
     $normTo = function_exists('fi_seo_normalize_redirect_to') ? fi_seo_normalize_redirect_to($newPath) : $newPath;
-    if ($normFrom === null || $normTo === null || $normFrom === $normTo) {
+    if ($normFrom === null || $normTo === null || $normFrom === $normTo || $canonKey($normFrom) === $canonKey($normTo)) {
       $skipped++;
       continue;
     }
+    $fromKey = $canonKey($normFrom);
     $mapKey = 'redir_' . substr(hash('sha256', $normFrom), 0, 16);
-    $mapped = fi_wpm_map_get($siteHash, 'redirects', $mapKey, $root);
-    if (($mapped !== null || isset($byFrom[$normFrom])) && $policy === 'skip') {
+    $wasExisting = isset($byFrom[$fromKey]);
+    if ($wasExisting && $policy === 'skip') {
       $skipped++;
       continue;
     }
-    $wasExisting = isset($byFrom[$normFrom]);
-    $byFrom[$normFrom] = [
+    $candidate = [
       'from' => $normFrom,
       'to' => $normTo,
       'code' => ((int)($item['type'] ?? 301) === 302) ? 302 : 301,
     ];
-    fi_wpm_map_set($siteHash, 'redirects', $mapKey, $normFrom, ['to' => $normTo], $root);
+    $prevVal = $byFrom[$fromKey] ?? null;
+    $byFrom[$fromKey] = $candidate;
+    if (function_exists('fi_seo_detect_redirect_loop')) {
+      $loopCheck = fi_seo_detect_redirect_loop(array_values($byFrom));
+      if (!empty($loopCheck['has_loop'])) {
+        if ($prevVal !== null) {
+          $byFrom[$fromKey] = $prevVal;
+        } else {
+          unset($byFrom[$fromKey]);
+        }
+        $skipped++;
+        continue;
+      }
+    }
+    $pendingMaps[] = [$mapKey, $normFrom, $normTo];
     if ($wasExisting) {
       $updated++;
     } else {
@@ -436,7 +495,17 @@ function fi_wpm_import_redirects_batch(array $items, array &$job, string $root =
   }
 
   if ($created > 0 || $updated > 0) {
-    fi_seo_save_redirects(array_values($byFrom), $root);
+    $saveRes = fi_seo_save_redirects(array_values($byFrom), $root);
+    if (empty($saveRes['ok'])) {
+      $failed += $created + $updated;
+      $created = 0;
+      $updated = 0;
+      $pendingMaps = [];
+    } else {
+      foreach ($pendingMaps as [$mKey, $mFrom, $mTo]) {
+        fi_wpm_map_set($siteHash, 'redirects', $mKey, $mFrom, ['to' => $mTo], $root);
+      }
+    }
   }
   return ['created' => $created, 'updated' => $updated, 'skipped' => $skipped, 'failed' => $failed];
 }

@@ -182,49 +182,421 @@
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
+  /* ===== 2. Visual WYSIWYG + Markdown-Compatible Editor ===== */
+  const escapeHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const hasBlockHtml = (str) => /<(?:p|div|h[1-6]|ul|ol|li|blockquote|table|pre|section|article|figure|hr)\b/i.test(String(str || ''));
+  const looksLikeMarkdown = (str) => {
+    const s = String(str || '').trim();
+    if (!s || hasBlockHtml(s)) return false;
+    return /(^|\n)\s{0,3}(?:#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|\|.+\|)/.test(s)
+      || /\*\*[^*\n]+\*\*/.test(s)
+      || /!\[[^\]]*\]\([^)]+\)/.test(s)
+      || /\[[^\]]+\]\((?:https?:\/\/|\/)[^)]+\)/.test(s);
+  };
+  const inlineMd = (line) => {
+    let s = escapeHtml(line);
+    s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => {
+      const safe = /^(https?:\/\/|\/)/i.test(url) ? url : '';
+      return safe ? `<img src="${safe}" alt="${alt}">` : '';
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, txt, url) => {
+      const safe = /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(url) ? url : '#';
+      return `<a href="${safe}">${txt}</a>`;
+    });
+    s = s.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+    s = s.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, '$1<em>$2</em>');
+    return s;
+  };
+  const mdToHtml = (raw) => {
+    const srcText = String(raw || '').replace(/\r\n?/g, '\n').trim();
+    if (!srcText) return '';
+    if (hasBlockHtml(srcText)) return srcText;
+    const lines = srcText.split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (!ln.trim()) { i++; continue; }
+      // Fenced code block
+      if (/^```/.test(ln.trim())) {
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i].trim())) {
+          codeLines.push(escapeHtml(lines[i]));
+          i++;
+        }
+        i++;
+        out.push('<pre><code>' + codeLines.join('\n') + '</code></pre>');
+        continue;
+      }
+      // Headings
+      const hm = ln.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
+      if (hm) {
+        const lvl = Math.min(4, Math.max(2, hm[1].length));
+        out.push(`<h${lvl}>${inlineMd(hm[2].trim())}</h${lvl}>`);
+        i++;
+        continue;
+      }
+      // Horizontal rule
+      if (/^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/.test(ln)) {
+        out.push('<hr>');
+        i++;
+        continue;
+      }
+      // Table
+      if (/^\s*\|.+\|\s*$/.test(ln) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+        const splitCells = (row) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => inlineMd(c.trim()));
+        const headCells = splitCells(ln);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && /^\s*\|.+\|\s*$/.test(lines[i])) {
+          bodyRows.push(splitCells(lines[i]));
+          i++;
+        }
+        let tbl = '<table><thead><tr>' + headCells.map((c) => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+        bodyRows.forEach((r) => { tbl += '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>'; });
+        tbl += '</tbody></table>';
+        out.push(tbl);
+        continue;
+      }
+      // Blockquote
+      if (/^\s*>\s?/.test(ln)) {
+        const qLines = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          qLines.push(inlineMd(lines[i].replace(/^\s*>\s?/, '')));
+          i++;
+        }
+        out.push('<blockquote><p>' + qLines.join('<br>') + '</p></blockquote>');
+        continue;
+      }
+      // Unordered list
+      if (/^\s*[-*+]\s+/.test(ln)) {
+        const items = [];
+        while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+          items.push('<li>' + inlineMd(lines[i].replace(/^\s*[-*+]\s+/, '').trim()) + '</li>');
+          i++;
+        }
+        out.push('<ul>' + items.join('') + '</ul>');
+        continue;
+      }
+      // Ordered list
+      if (/^\s*\d+\.\s+/.test(ln)) {
+        const items = [];
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          items.push('<li>' + inlineMd(lines[i].replace(/^\s*\d+\.\s+/, '').trim()) + '</li>');
+          i++;
+        }
+        out.push('<ol>' + items.join('') + '</ol>');
+        continue;
+      }
+      // Paragraph
+      const pLines = [];
+      while (i < lines.length && lines[i].trim() && !/^\s{0,3}(?:#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|\|.+\|)/.test(lines[i])) {
+        pLines.push(inlineMd(lines[i].trim()));
+        i++;
+      }
+      out.push('<p>' + pLines.join('<br>') + '</p>');
+    }
+    return out.join('\n');
+  };
+  const sanitizeEditorHtml = (html) => {
+    const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html');
+    const root = doc.body.firstElementChild;
+    if (!root) return '';
+    const ALLOWED = new Set(['P','BR','H2','H3','H4','STRONG','B','EM','I','U','S','UL','OL','LI','BLOCKQUOTE','A','IMG','TABLE','THEAD','TBODY','TR','TH','TD','PRE','CODE','HR','DIV','SPAN']);
+    const walk = (node) => {
+      Array.from(node.childNodes).forEach((ch) => {
+        if (ch.nodeType === 8) { ch.remove(); return; }
+        if (ch.nodeType !== 1) return;
+        const tag = ch.tagName.toUpperCase();
+        if (['SCRIPT','STYLE','IFRAME','OBJECT','EMBED','META','LINK'].includes(tag)) { ch.remove(); return; }
+        if (tag === 'H1') {
+          const h2 = doc.createElement('h2');
+          while (ch.firstChild) h2.appendChild(ch.firstChild);
+          ch.replaceWith(h2);
+          walk(h2);
+          return;
+        }
+        if (!ALLOWED.has(tag)) {
+          const frag = doc.createDocumentFragment();
+          while (ch.firstChild) frag.appendChild(ch.firstChild);
+          ch.replaceWith(frag);
+          return;
+        }
+        Array.from(ch.attributes).forEach((attr) => {
+          const n = attr.name.toLowerCase();
+          const v = attr.value.trim();
+          if (tag === 'A' && n === 'href' && /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(v)) return;
+          if (tag === 'IMG' && (n === 'src' && /^(https?:\/\/|\/)/i.test(v) || n === 'alt')) return;
+          if (tag === 'BLOCKQUOTE' && n === 'class' && v === 'fi-callout') return;
+          ch.removeAttribute(attr.name);
+        });
+        walk(ch);
+      });
+    };
+    walk(root);
+    return root.innerHTML.trim();
+  };
+
   const attachToolbar = (ta) => {
     if (!ta || ta.dataset.fiRtBound) return;
     ta.dataset.fiRtBound = '1';
     injectStyles();
+
+    const shell = document.createElement('div');
+    shell.className = 'fi-rt-shell';
+
     const bar = document.createElement('div');
     bar.className = 'fi-rt-bar';
+    const toolsWrap = document.createElement('div');
+    toolsWrap.className = 'fi-rt-tools';
+
+    const modeWrap = document.createElement('div');
+    modeWrap.className = 'fi-rt-mode';
+    modeWrap.setAttribute('role', 'tablist');
+    const btnVis = document.createElement('button');
+    btnVis.type = 'button';
+    btnVis.className = 'fi-rt-mode-btn is-active';
+    btnVis.textContent = 'بصری';
+    const btnSrc = document.createElement('button');
+    btnSrc.type = 'button';
+    btnSrc.className = 'fi-rt-mode-btn';
+    btnSrc.textContent = 'کد / مارک‌داون';
+    modeWrap.append(btnVis, btnSrc);
+
+    const visual = document.createElement('div');
+    visual.className = 'fi-rt-visual';
+    visual.contentEditable = 'true';
+    visual.setAttribute('dir', 'rtl');
+    visual.setAttribute('role', 'textbox');
+    visual.setAttribute('aria-multiline', 'true');
+    visual.dataset.placeholder = ta.getAttribute('placeholder') || 'متن مقاله را بنویسید…';
+
+    let mode = 'visual';
+    const syncFromVisual = () => {
+      ta.value = sanitizeEditorHtml(visual.innerHTML);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const syncToVisual = () => {
+      const raw = (ta.value || '').trim();
+      if (!raw) { visual.innerHTML = ''; return; }
+      visual.innerHTML = sanitizeEditorHtml(hasBlockHtml(raw) ? raw : mdToHtml(raw));
+    };
+
+    ta._fiRtSync = (convertMd = false) => {
+      if (mode === 'visual') {
+        ta.value = sanitizeEditorHtml(visual.innerHTML);
+      } else if (convertMd) {
+        const raw = (ta.value || '').trim();
+        if (raw && !hasBlockHtml(raw)) {
+          ta.value = sanitizeEditorHtml(mdToHtml(raw));
+        }
+      }
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    const setMode = (next) => {
+      if (next === mode) return;
+      if (next === 'source') {
+        ta.value = sanitizeEditorHtml(visual.innerHTML);
+        visual.hidden = true;
+        ta.hidden = false;
+        ta.classList.add('fi-rt-source-open');
+      } else {
+        syncToVisual();
+        ta.hidden = true;
+        ta.classList.remove('fi-rt-source-open');
+        visual.hidden = false;
+        visual.focus();
+      }
+      mode = next;
+      btnVis.classList.toggle('is-active', mode === 'visual');
+      btnSrc.classList.toggle('is-active', mode === 'source');
+      toolsWrap.classList.toggle('is-muted', mode === 'source');
+    };
+
+    btnVis.addEventListener('click', () => setMode('visual'));
+    btnSrc.addEventListener('click', () => setMode('source'));
+
+    const execVis = (cmd, val = null) => {
+      if (mode !== 'visual') return;
+      visual.focus();
+      try { document.execCommand(cmd, false, val); } catch (_) {}
+      syncFromVisual();
+    };
+    const insertVisHtml = (html) => {
+      if (mode !== 'visual') return;
+      visual.focus();
+      try { document.execCommand('insertHTML', false, html); } catch (_) { visual.innerHTML += html; }
+      syncFromVisual();
+    };
+
     const tools = [
-      { lbl: 'تیتر ۲', fn: () => insertAround(ta, '\n## ', '\n', 'عنوان بخش') },
-      { lbl: 'تیتر ۳', fn: () => insertAround(ta, '\n### ', '\n', 'زیرعنوان') },
-      { lbl: 'بولد', fn: () => insertAround(ta, '**', '**', 'متن مهم') },
-      { lbl: 'ایتالیک', fn: () => insertAround(ta, '_', '_', 'متن') },
-      { lbl: 'لیست', fn: () => insertAround(ta, '\n- ', '\n', 'مورد اول') },
-      { lbl: 'نقل‌قول', fn: () => insertAround(ta, '\n> ', '\n', 'نقل‌قول') },
+      {
+        lbl: 'تیتر ۲',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"/></svg>',
+        vis: () => execVis('formatBlock', 'H2'),
+        src: () => insertAround(ta, '\n## ', '\n', 'عنوان بخش')
+      },
+      {
+        lbl: 'تیتر ۳',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2"/><path d="M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2"/></svg>',
+        vis: () => execVis('formatBlock', 'H3'),
+        src: () => insertAround(ta, '\n### ', '\n', 'زیرعنوان')
+      },
+      {
+        lbl: 'بولد',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>',
+        vis: () => execVis('bold'),
+        src: () => insertAround(ta, '**', '**', 'متن مهم')
+      },
+      {
+        lbl: 'ایتالیک',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>',
+        vis: () => execVis('italic'),
+        src: () => insertAround(ta, '_', '_', 'متن')
+      },
+      {
+        lbl: 'زیرخط',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v7a6 6 0 0 0 6 6 6 6 0 0 0 6-6V3"/><line x1="4" y1="21" x2="20" y2="21"/></svg>',
+        vis: () => execVis('underline'),
+        src: () => insertAround(ta, '<u>', '</u>', 'متن')
+      },
+      { sep: true },
+      {
+        lbl: 'لیست بولت',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+        vis: () => execVis('insertUnorderedList'),
+        src: () => insertAround(ta, '\n- ', '\n', 'مورد اول')
+      },
+      {
+        lbl: 'لیست شماره‌دار',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
+        vis: () => execVis('insertOrderedList'),
+        src: () => insertAround(ta, '\n1. ', '\n', 'مورد اول')
+      },
+      {
+        lbl: 'نقل‌قول',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>',
+        vis: () => execVis('formatBlock', 'BLOCKQUOTE'),
+        src: () => insertAround(ta, '\n> ', '\n', 'نقل‌قول')
+      },
+      {
+        lbl: 'کادر نکته',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+        vis: () => insertVisHtml('<blockquote class="fi-callout"><p><strong>نکته کلیدی:</strong> متن نکته را اینجا بنویسید.</p></blockquote><p><br></p>'),
+        src: () => insertAround(ta, '\n> **نکته کلیدی:** ', '\n', 'متن نکته')
+      },
+      {
+        lbl: 'درج جدول',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>',
+        vis: () => insertVisHtml('<table><thead><tr><th>ستون اول</th><th>ستون دوم</th></tr></thead><tbody><tr><td>مقدار ۱</td><td>مقدار ۲</td></tr><tr><td>مقدار ۳</td><td>مقدار ۴</td></tr></tbody></table><p><br></p>'),
+        src: () => insertAround(ta, '\n| ستون اول | ستون دوم |\n| --- | --- |\n| مقدار ۱ | مقدار ۲ |\n', '')
+      },
+      { sep: true },
       {
         lbl: 'لینک',
-        fn: async () => {
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+        vis: async () => {
+          const sel = window.getSelection();
+          const savedRange = (sel && sel.rangeCount > 0) ? sel.getRangeAt(0).cloneRange() : null;
           const url = await promptDialog('آدرس لینک (مثلاً https://example.ir یا /shop/):', {
-            title: 'درج لینک',
-            defaultValue: 'https://',
-            confirmText: 'درج لینک',
-            dir: 'ltr'
+            title: 'درج لینک', defaultValue: 'https://', confirmText: 'درج لینک', dir: 'ltr'
           });
-          if (url && /^(https?:\/\/|\/)/i.test(url.trim())) {
-            insertAround(ta, '[', `](${url.trim()})`, 'متن لینک');
+          if (url && /^(https?:\/\/|\/|#|mailto:|tel:)/i.test(url.trim())) {
+            visual.focus();
+            if (savedRange && sel) { sel.removeAllRanges(); sel.addRange(savedRange); }
+            if (sel && sel.toString().trim()) {
+              execVis('createLink', url.trim());
+            } else {
+              insertVisHtml(`<a href="${escapeHtml(url.trim())}">متن لینک</a>`);
+            }
           }
+        },
+        src: async () => {
+          const url = await promptDialog('آدرس لینک (مثلاً https://example.ir یا /shop/):', {
+            title: 'درج لینک', defaultValue: 'https://', confirmText: 'درج لینک', dir: 'ltr'
+          });
+          if (url && /^(https?:\/\/|\/)/i.test(url.trim())) insertAround(ta, '[', `](${url.trim()})`, 'متن لینک');
         }
       },
       {
         lbl: 'درج تصویر',
-        fn: () => openMediaPicker((url, item) => {
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+        vis: () => openMediaPicker((url, item) => {
+          const alt = escapeHtml((item && item.alt) ? item.alt : 'تصویر');
+          insertVisHtml(`<p><img src="${escapeHtml(url)}" alt="${alt}"></p><p><br></p>`);
+        }),
+        src: () => openMediaPicker((url, item) => {
           const alt = (item && item.alt) ? item.alt : 'تصویر';
           insertAround(ta, `\n![${alt}](${url})\n`, '');
         })
+      },
+      { sep: true },
+      {
+        lbl: 'بازگشت (Undo)',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
+        vis: () => execVis('undo'),
+        src: () => {}
+      },
+      {
+        lbl: 'تکرار (Redo)',
+        ico: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>',
+        vis: () => execVis('redo'),
+        src: () => {}
       }
     ];
+
     tools.forEach((t) => {
+      if (t.sep) {
+        const sp = document.createElement('span');
+        sp.className = 'fi-rt-sep';
+        sp.setAttribute('aria-hidden', 'true');
+        toolsWrap.appendChild(sp);
+        return;
+      }
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = t.lbl;
-      b.addEventListener('click', t.fn);
-      bar.appendChild(b);
+      b.className = 'fi-rt-ico-btn';
+      b.title = t.lbl;
+      b.setAttribute('aria-label', t.lbl);
+      b.innerHTML = t.ico;
+      b.addEventListener('click', () => (mode === 'visual' ? t.vis() : t.src()));
+      toolsWrap.appendChild(b);
     });
-    ta.parentNode?.insertBefore(bar, ta);
+
+    // Smart Paste: handles Markdown (ChatGPT/Notion/Obsidian) AND Word/Google Docs HTML cleanly
+    visual.addEventListener('paste', (e) => {
+      const cd = e.clipboardData;
+      if (!cd) return;
+      const htmlData = cd.getData('text/html') || '';
+      const textData = cd.getData('text/plain') || '';
+      if (textData && looksLikeMarkdown(textData) && !/<(?:table|img|h[1-6]|ul|ol)\b/i.test(htmlData)) {
+        e.preventDefault();
+        insertVisHtml(sanitizeEditorHtml(mdToHtml(textData)));
+        return;
+      }
+      if (htmlData) {
+        e.preventDefault();
+        insertVisHtml(sanitizeEditorHtml(htmlData));
+        return;
+      }
+      if (textData && looksLikeMarkdown(textData)) {
+        e.preventDefault();
+        insertVisHtml(sanitizeEditorHtml(mdToHtml(textData)));
+      }
+    });
+
+    visual.addEventListener('input', syncFromVisual);
+
+    bar.append(toolsWrap, modeWrap);
+    ta.parentNode?.insertBefore(shell, ta);
+    shell.append(bar, visual, ta);
+    ta.classList.add('fi-rt-attached');
+    ta.hidden = true;
+    syncToVisual();
   };
 
   // Bind Media Library pickers for both inputs and explicit trigger buttons | اتصال انتخابگر کتابخانه رسانه به ورودی‌ها و دکمه‌ها
@@ -269,8 +641,12 @@
   };
 
 
-  /* ===== 3. Non-Blocking RTL Toast ===== */
-  const toast = (message, type = 'success', duration = 3200) => {
+  /* ===== 3. Non-Blocking RTL Toast (delegates to unified Designer Edition v3 fiToast) ===== */
+  const toast = (message, type = 'success', duration = 4200, subtitle = '') => {
+    if (window.fiToast) {
+      window.fiToast(message, type, duration, subtitle);
+      return;
+    }
     if (!message || !document.body) return;
     let stack = document.getElementById('fiToastStack');
     if (!stack) {
@@ -281,15 +657,10 @@
       document.body.appendChild(stack);
     }
     const item = document.createElement('div');
-    item.className = 'fi-toast' + ((type === 'error' || type === 'err') ? ' error' : ((type === 'warn' || type === 'warning') ? ' warn' : (type === 'info' ? ' info' : ' ok')));
+    item.className = 'fi-toast fi-toast--ok';
     item.textContent = String(message);
     stack.appendChild(item);
-    setTimeout(() => {
-      item.style.opacity = '0';
-      item.style.transform = 'translateY(8px)';
-      item.style.transition = 'opacity .2s, transform .2s';
-      setTimeout(() => item.remove(), 220);
-    }, duration);
+    setTimeout(() => item.remove(), duration);
   };
 
 
@@ -309,28 +680,50 @@
     return () => container.removeEventListener('keydown', onKey);
   };
 
-  /* ===== 4. Custom RTL Confirm Modal (replaces native window.confirm) ===== */
+  /* ===== 4. Custom RTL Confirm Modal (Designer Edition v3) ===== */
   const confirmDialog = (message, opts = {}) => new Promise((resolve) => {
-    const title = opts.title || 'تأیید عملیات';
-    const confirmText = opts.confirmText || 'تأیید';
-    const cancelText = opts.cancelText || 'انصراف';
     const danger = opts.danger !== false;
+    const title = opts.title || (danger ? 'تایید حذف مورد' : 'تایید عملیات');
+    const confirmText = opts.confirmText || (danger ? 'بله، حذف شود' : 'تایید');
+    const cancelText = opts.cancelText || 'انصراف';
+    const description = opts.description !== undefined ? String(opts.description || '') : (danger ? 'این عملیات قابل بازگشت نیست.' : '');
+
+    const iconSvg = danger
+      ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
+    const okBtnIcon = danger
+      ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+      : '';
 
     const overlay = document.createElement('div');
     overlay.className = 'fi-confirm-overlay';
     overlay.innerHTML = `
-      <div class="fi-confirm-card" role="dialog" aria-modal="true">
-        <h3></h3>
-        <p></p>
+      <div class="fi-confirm-card fi-confirm-v3" role="dialog" aria-modal="true">
+        <div class="fi-confirm-hd">
+          <h3></h3>
+          <button type="button" class="fi-confirm-x" data-fi-close aria-label="بستن">×</button>
+        </div>
+        <div class="fi-confirm-body">
+          <div class="fi-confirm-ico ${danger ? 'is-danger' : 'is-info'}">${iconSvg}</div>
+          <div class="fi-confirm-copy">
+            <p class="fi-confirm-q"></p>
+            <p class="fi-confirm-desc" hidden></p>
+          </div>
+        </div>
         <div class="fi-confirm-actions">
           <button type="button" class="fi-btn fi-btn--secondary" data-fi-cancel></button>
-          <button type="button" class="fi-btn ${danger ? 'fi-btn--danger' : 'fi-btn--primary'}" data-fi-ok></button>
+          <button type="button" class="fi-btn ${danger ? 'fi-confirm-danger-btn' : 'fi-btn--primary'}" data-fi-ok>${okBtnIcon}<span></span></button>
         </div>
       </div>`;
     overlay.querySelector('h3').textContent = title;
-    overlay.querySelector('p').textContent = String(message || 'آیا مطمئن هستید؟');
+    overlay.querySelector('.fi-confirm-q').textContent = String(message || 'آیا مطمئن هستید؟');
+    const descEl = overlay.querySelector('.fi-confirm-desc');
+    if (description) {
+      descEl.textContent = description;
+      descEl.hidden = false;
+    }
     overlay.querySelector('[data-fi-cancel]').textContent = cancelText;
-    overlay.querySelector('[data-fi-ok]').textContent = confirmText;
+    overlay.querySelector('[data-fi-ok] span').textContent = confirmText;
 
     const finish = (val) => {
       document.removeEventListener('keydown', onKey);
@@ -339,6 +732,7 @@
     };
     const onKey = (e) => { if (e.key === 'Escape') finish(false); };
     overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(false); });
+    overlay.querySelector('[data-fi-close]').addEventListener('click', () => finish(false));
     overlay.querySelector('[data-fi-cancel]').addEventListener('click', () => finish(false));
     overlay.querySelector('[data-fi-ok]').addEventListener('click', () => finish(true));
     document.addEventListener('keydown', onKey);
@@ -585,19 +979,40 @@
     document.body.appendChild(stack);
     return stack;
   };
-  const fiToast = (message, kind = 'info', duration = 4200) => {
-    const text = String(message || '').trim();
+  const TOAST_ICONS = {
+    ok: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    info: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    err: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+  };
+  const fiToast = (message, kind = 'info', duration = 4200, subtitle = '') => {
+    const isObj = message && typeof message === 'object';
+    const text = String(isObj ? (message.title || message.message || '') : (message || '')).trim();
+    const subText = String(isObj ? (message.subtitle || message.description || '') : (subtitle || '')).trim();
+    const rawKind = isObj ? (message.kind || message.type || kind) : kind;
+    const dur = isObj && message.duration !== undefined ? Number(message.duration) : duration;
     if (!text || !document.body) return;
-    const normKind = ['ok', 'err', 'warn', 'info'].includes(kind) ? kind : (kind === 'success' ? 'ok' : (kind === 'error' ? 'err' : 'info'));
+    const normKind = ['ok', 'err', 'warn', 'info'].includes(rawKind)
+      ? rawKind
+      : (rawKind === 'success' ? 'ok' : (rawKind === 'error' ? 'err' : (rawKind === 'warning' ? 'warn' : 'info')));
     const st = getStack();
     const el = document.createElement('div');
     el.className = `fi-toast fi-toast--${normKind}`;
-    const dot = document.createElement('span');
-    dot.className = 'fi-toast-dot';
-    dot.setAttribute('aria-hidden', 'true');
-    const msg = document.createElement('span');
-    msg.className = 'fi-toast-msg';
-    msg.textContent = text;
+    const ico = document.createElement('span');
+    ico.className = 'fi-toast-ico';
+    ico.innerHTML = TOAST_ICONS[normKind] || TOAST_ICONS.info;
+    const copy = document.createElement('div');
+    copy.className = 'fi-toast-copy';
+    const titleEl = document.createElement('strong');
+    titleEl.className = 'fi-toast-title';
+    titleEl.textContent = text;
+    copy.appendChild(titleEl);
+    if (subText) {
+      const subEl = document.createElement('span');
+      subEl.className = 'fi-toast-sub';
+      subEl.textContent = subText;
+      copy.appendChild(subEl);
+    }
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'fi-toast-close';
@@ -609,10 +1024,10 @@
       setTimeout(() => el.remove(), 200);
     };
     close.addEventListener('click', dismiss);
-    el.append(dot, msg, close);
+    el.append(ico, copy, close);
     st.appendChild(el);
     while (st.children.length > 4) st.firstElementChild.remove();
-    if (duration > 0) setTimeout(dismiss, duration);
+    if (dur > 0) setTimeout(dismiss, dur);
   };
   window.fiToast = fiToast;
 

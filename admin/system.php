@@ -49,7 +49,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     <div id="sysNotice" class="sys-notice" role="status" aria-live="polite"></div>
 
     <?php if ($isOwner): ?>
-    <?php if ($activeSysTab !== 'rbac'): ?><div data-fi-tabs="system"><?php fi_settings_hub_nav($activeSysTab, true); ?></div><?php endif; ?>
+    <?php fi_settings_hub_nav($activeSysTab, true); ?>
     <?php
       $maintOn = !empty($maint['enabled']);
       $isTopGridVis = ($activeSysTab === 'db' || $activeSysTab === 'ops');
@@ -78,10 +78,14 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
           <div class="sys-v2-divider"></div>
           <label class="sys-v2-msg-field">
             <span>پیام نمایش به کاربران</span>
-            <input type="text" dir="rtl" name="message" class="sys-v2-pill-input" value="<?= $e($maint['message'] ?? '') ?>" placeholder="سایت موقتاً در حال به‌روزرسانی و تعمیر است. لطفاً چند دقیقه دیگر مراجعه کنید.">
+            <input type="text" dir="rtl" name="message" class="sys-v2-pill-input" value="<?= $e($maint['message'] ?? '') ?>" placeholder="در حال انجام بهبودهای فنی و ارتقای خدمات هستیم. لطفاً چند دقیقه دیگر دوباره سر بزنید.">
+          </label>
+          <label class="sys-v2-msg-field">
+            <span>زمان تقریبی بازگشت</span>
+            <input type="text" dir="rtl" name="eta" class="sys-v2-pill-input" value="<?= $e($maint['eta'] ?? 'حدود ۳۰ دقیقه دیگر') ?>" placeholder="مثلاً: حدود ۳۰ دقیقه دیگر">
           </label>
           <div class="sys-v2-maint-actions">
-            <button type="submit" class="sys-v2-sec-pill">ذخیره متن پیام</button>
+            <button type="submit" class="sys-v2-sec-pill">ذخیره تنظیمات تعمیرات</button>
           </div>
         </form>
       </section>
@@ -157,7 +161,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
               <?php foreach ($logs as $lg):
                 $meta = $classifyAudit((string)($lg['action'] ?? ''));
                 $actorRaw = trim((string)($lg['admin_username'] ?? ''));
-                $actorLbl = ($actorRaw === '' || $actorRaw === 'owner' || $actorRaw === 'admin') ? 'مالک کل' : $actorRaw;
+                $actorLbl = ($actorRaw === '' || $actorRaw === 'owner' || $actorRaw === 'admin') ? 'مدیر اصلی' : $actorRaw;
               ?>
                 <tr data-audit-cat="<?= $e($meta['cat']) ?>">
                   <td class="sys-v2-log-time"><?= $e($fmtDate($lg['created_at'] ?? null)) ?></td>
@@ -208,7 +212,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
     ?>
     <div class="sec-v2-shell<?= $tabHidden('security') ?>" data-fi-tab-group="system" data-fi-tab-panel="security">
       <div class="sec-v2-topbar">
-        <span class="sec-v2-owner-chip"><?= fi_icon('lock', 14) ?><span>فقط قابل مشاهده توسط مالک کل</span></span>
+        <span class="sec-v2-owner-chip"><?= fi_icon('lock', 14) ?><span>فقط قابل مشاهده توسط مدیر اصلی</span></span>
       </div>
 
       <div class="fi-card sec-v2-card">
@@ -673,7 +677,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         e.preventDefault();
         const fd = new FormData(e.currentTarget);
         try {
-          const j = await post({ action: 'maintenance_set', enabled: fd.get('enabled') === 'on', message: (fd.get('message') || '').toString() });
+          const j = await post({ action: 'maintenance_set', enabled: fd.get('enabled') === 'on', message: (fd.get('message') || '').toString(), eta: (fd.get('eta') || '').toString() });
           showMsg(j.message || 'ذخیره شد.');
           if (window.FastilieUX && window.FastilieUX.toast) window.FastilieUX.toast(j.message || 'ذخیره شد.');
         } catch (err) { showMsg(err.message, true); }

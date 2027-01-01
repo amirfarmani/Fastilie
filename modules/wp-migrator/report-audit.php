@@ -50,7 +50,14 @@ function fi_wpm_live_entity_ids(string $entity, string $root): array {
     return $set;
   }
   if ($entity === 'posts') {
-    $j = json_decode((string)@file_get_contents($siteRoot . '/storage/modules/blog/data.json'), true);
+    $blogLib = $siteRoot . '/modules/blog/lib.php';
+    if (!is_file($blogLib)) { $blogLib = FASTILIE_ROOT . '/modules/blog/lib.php'; }
+    if (!function_exists('fi_blog_data_read') && is_file($blogLib)) {
+      require_once $blogLib;
+    }
+    $j = function_exists('fi_blog_data_read')
+      ? fi_blog_data_read($siteRoot)
+      : json_decode((string)@file_get_contents($siteRoot . '/storage/modules/blog/data.json'), true);
     $set = [];
     foreach (is_array($j['posts'] ?? null) ? $j['posts'] : [] as $p) {
       if (is_array($p) && isset($p['id'])) $set[(string)$p['id']] = true;
@@ -202,6 +209,84 @@ function fi_wpm_reconcile_counts(array $job, string $root = FASTILIE_ROOT): arra
   ];
 }
 
+function fi_wpm_analyze_blog_urls(array $job, string $root = FASTILIE_ROOT): array {
+  $blogLib = rtrim($root, '/') . '/modules/blog/lib.php';
+  if (!is_file($blogLib)) $blogLib = FASTILIE_ROOT . '/modules/blog/lib.php';
+  if (!function_exists('fi_blog_data_read') && is_file($blogLib)) {
+    require_once $blogLib;
+  }
+  $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog';
+  $blogData = function_exists('fi_blog_data_read') ? fi_blog_data_read($root) : ['posts' => [], 'permalink_mode' => 'prefix'];
+  $currentMode = function_exists('fi_blog_valid_permalink_mode')
+    ? fi_blog_valid_permalink_mode((string)($blogData['permalink_mode'] ?? 'prefix'))
+    : 'prefix';
+
+  $siteHash = (string)($job['site_hash'] ?? '');
+  $mappedPosts = ($siteHash !== '' && function_exists('fi_wpm_map_list')) ? fi_wpm_map_list($siteHash, 'posts', $root) : [];
+  $mappedSet = [];
+  foreach ($mappedPosts as $rec) {
+    $fid = (string)($rec['fastilie_id'] ?? '');
+    if ($fid !== '') $mappedSet[$fid] = true;
+  }
+
+  $votes = ['prefix' => 0, 'root' => 0, 'category' => 0];
+  $sampleOld = '';
+  $importedCount = 0;
+  $publishedImported = 0;
+  $diffFromCurrent = 0;
+
+  foreach (is_array($blogData['posts'] ?? null) ? $blogData['posts'] : [] as $post) {
+    if (!is_array($post)) continue;
+    $pid = (string)($post['id'] ?? '');
+    if ($mappedSet && !isset($mappedSet[$pid]) && !str_starts_with($pid, 'wp_')) continue;
+    $importedCount++;
+    $isPub = ($post['status'] ?? '') === 'published';
+    if ($isPub) $publishedImported++;
+    $rawSrc = trim((string)($post['source_path'] ?? ''));
+    if ($rawSrc === '') continue;
+    $normOld = function_exists('fi_wpm_audit_norm_legacy_path') ? fi_wpm_audit_norm_legacy_path($rawSrc) : '/' . trim($rawSrc, '/');
+    $normOld = explode('?', $normOld, 2)[0];
+    if ($normOld === '' || $normOld === '/') continue;
+    if ($sampleOld === '' && $isPub) $sampleOld = $normOld . '/';
+
+    $segs = array_values(array_filter(explode('/', trim($normOld, '/')), static fn($s): bool => $s !== ''));
+    if (count($segs) === 1) {
+      $votes['root']++;
+    } elseif (count($segs) === 2 && strtolower($segs[0]) === strtolower($blogBase)) {
+      $votes['prefix']++;
+    } elseif (count($segs) >= 3 && strtolower($segs[0]) === strtolower($blogBase)) {
+      $votes['category']++;
+    } elseif (count($segs) === 2) {
+      $votes['category']++;
+    }
+
+    if ($isPub && function_exists('fi_blog_post_path')) {
+      $curPath = rtrim(fi_blog_post_path($post, $currentMode, $root, false), '/');
+      if ($curPath !== '' && $curPath !== rtrim($normOld, '/')) {
+        $diffFromCurrent++;
+      }
+    }
+  }
+
+  arsort($votes);
+  $topMode = (string)array_key_first($votes);
+  $detectedMode = ($votes[$topMode] ?? 0) > 0 ? $topMode : 'prefix';
+  if ($sampleOld === '' && $importedCount > 0) {
+    $sampleOld = '/' . $blogBase . '/sample-post/';
+  }
+
+  return [
+    'blog_base' => $blogBase,
+    'detected_mode' => $detectedMode,
+    'current_mode' => $currentMode,
+    'sample_old_url' => $sampleOld,
+    'imported_posts_count' => $importedCount,
+    'published_imported_count' => $publishedImported,
+    'diff_from_current_count' => $diffFromCurrent,
+    'votes' => $votes,
+  ];
+}
+
 function fi_wpm_build_migration_report(array $job, string $root = FASTILIE_ROOT, bool $persist = true): array {
   $reconciliation = fi_wpm_reconcile_counts($job, $root);
   $urlAudit = fi_wpm_audit_all_legacy_urls($job, $root);
@@ -229,6 +314,7 @@ function fi_wpm_build_migration_report(array $job, string $root = FASTILIE_ROOT,
     ], is_array($job['failed'] ?? null) ? $job['failed'] : []),
     'reconciliation' => $reconciliation,
     'url_audit' => $urlAudit,
+    'blog_url_analysis' => fi_wpm_analyze_blog_urls($job, $root),
     'logs' => is_array($job['logs'] ?? null) ? $job['logs'] : [],
   ];
   if ($persist && !empty($report['job_id']) && fi_wpm_valid_job_id($report['job_id'])) {

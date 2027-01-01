@@ -48,6 +48,9 @@ try {
     if (function_exists('fi_admin_can') && !fi_admin_can('site')) fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'تغییر تنظیمات وبلاگ فقط برای مالک یا مدیر کل مجاز است.'], 403);
     $data['title'] = $cleanText($input['title'] ?? 'وبلاگ', 160);
     $data['description'] = $cleanText($input['description'] ?? '', 500);
+    if (isset($input['permalink_mode'])) {
+      $data['permalink_mode'] = fi_blog_valid_permalink_mode((string)$input['permalink_mode']);
+    }
   } elseif ($action === 'save_template') {
     if (function_exists('fi_admin_can') && !fi_admin_can('site')) fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'تغییر قالب وبلاگ فقط برای مالک یا مدیر کل مجاز است.'], 403);
     $kind = (string)($input['kind'] ?? '');

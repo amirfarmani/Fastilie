@@ -76,32 +76,45 @@ $showPowered = function_exists('fi_store_theme_read') ? !empty(fi_store_theme_re
 @font-face{font-family:'FiFa';src:url('/assets/fonts/fastilie-fa-bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 <?= $themeCss ?>
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:'FiFa',Tahoma,sans-serif;background:#fafafa;color:#111827;-webkit-font-smoothing:antialiased}
-.card{max-width:460px;width:100%;background:#fff;border:1px solid #e5e7eb;border-radius:24px;padding:38px 28px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.05)}
-.brand{display:inline-flex;align-items:center;gap:8px;margin-bottom:22px;color:#374151;font-size:13.5px;font-weight:700;text-decoration:none}
-.brand img{height:28px;width:auto;max-width:120px;object-fit:contain;display:block}
-.code{font-size:clamp(56px,11vw,80px);font-weight:800;line-height:1;margin:0 0 12px;color:var(--st-pri);letter-spacing:-2px}
-h1{font-size:20px;font-weight:800;margin:0 0 8px;color:#111827}
-p{margin:0 0 24px;font-size:14px;line-height:1.85;color:#6b7280}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;font-family:'FiFa',Tahoma,sans-serif;background:#f5f6f8;color:#111827}
+.card{max-width:560px;width:100%;background:#fff;border:1px solid #eaecf0;border-radius:24px;padding:38px 32px;text-align:center;box-shadow:0 2px 12px rgba(15,23,42,.04)}
+.code-pill{display:inline-flex;align-items:center;justify-content:center;padding:6px 18px;border-radius:999px;background:#f3f4f6;border:1px solid #eaecf0;color:#18181b;font-size:15px;font-weight:800;margin-bottom:16px}
+h1{font-size:22px;font-weight:800;margin:0 0 8px;color:#111827}
+p{margin:0 0 22px;font-size:13.5px;line-height:1.85;color:#6b7280}
+.search-bar{display:flex;align-items:center;gap:8px;max-width:440px;margin:0 auto 24px}
+.search-inp-wrap{position:relative;flex:1 1 auto}
+.search-inp-wrap svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:#9ca3af;width:16px;height:16px;pointer-events:none}
+.search-inp{width:100%;border:1px solid #e5e7eb;border-radius:999px;padding:10px 16px;padding-inline-start:38px;font:inherit;font-size:13px;background:#f8f9fb;color:#111827}
+.search-inp:focus{outline:none;border-color:#18181b;background:#fff}
+.search-btn{border:1px solid #e5e7eb;border-radius:999px;background:#f3f4f6;color:#111827;padding:10px 18px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0}
+.search-btn:hover{background:#e5e7eb}
+.divider{height:1px;background:#f1f3f5;margin:0 0 22px}
 .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 20px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:700;transition:all .15s}
-.btn-primary{background:var(--st-pri);color:#fff}
-.btn-primary:hover{background:var(--st-pri-h)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 22px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:700;transition:background .15s,border-color .15s}
+.btn-primary{background:#18181b;color:#fff}
+.btn-primary:hover{background:#27272a}
 .btn-sec{background:#fff;color:#111827;border:1px solid #e5e7eb}
 .btn-sec:hover{background:#f8fafc;border-color:#d1d5db}
-.powered{margin-top:20px;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;background:#fff;border:1px solid #e5e7eb;font-size:11.5px;color:#6b7280}
+.powered{margin-top:20px;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#fff;border:1px solid #eaecf0;font-size:11.5px;color:#6b7280}
 .powered b{color:#111827}
 </style>
 </head>
 <body>
   <main class="card">
-    <a class="brand" href="/"><img src="<?= $e($siteLogo) ?>" alt="<?= $e($siteName) ?>"><span><?= $e($siteName) ?></span></a>
-    <div class="code">۴۰۴</div>
+    <div class="code-pill">۴۰۴</div>
     <h1>صفحه مورد نظر پیدا نشد</h1>
-    <p>آدرسی که وارد کرده‌اید وجود ندارد یا به مسیر دیگری منتقل شده است.</p>
+    <p>ممکن است نشانی صفحه تغییر کرده باشد یا این محصول و نوشته دیگر در دسترس نباشد.</p>
+    <form class="search-bar" method="get" action="<?= $e($hasShop ? (function_exists('fi_route_path') ? fi_route_path('shop') : '/shop') : '/blog') ?>">
+      <div class="search-inp-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" name="q" class="search-inp" placeholder="جستجو در محصولات و مقالات...">
+      </div>
+      <button type="submit" class="search-btn">جستجو</button>
+    </form>
+    <div class="divider"></div>
     <div class="actions">
-      <a class="btn btn-primary" href="/">بازگشت به صفحه اصلی</a>
-      <?php if ($hasShop): ?><a class="btn btn-sec" href="<?= $e(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop') ?>">مشاهده فروشگاه</a><?php endif; ?>
+      <a class="btn btn-primary" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>بازگشت به صفحه اصلی</span></a>
+      <?php if ($hasShop): ?><a class="btn btn-sec" href="<?= $e(function_exists('fi_route_path') ? fi_route_path('shop') : '/shop') ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg><span>مشاهده فروشگاه</span></a><?php endif; ?>
     </div>
   </main>
   <?php if ($showPowered): ?>

@@ -1,3 +1,11 @@
+## [0.9.8.31] - 2027-01-01
+### Improved & Added (Figma Designer Edition Storefront, Status Pages & Admin v3 UX)
+- **Settings & System Tabs (`admin/system.php`, `assets/fi-design.css`)**: Unified hairline-underline tab navigation across all 8 Settings/System sections including `تیم و دسترسی‌ها` (`?tab=rbac`), removing legacy boxed-tab overrides.
+- **Contact & Legal Storefront Pages (`starter-theme.php`)**: Redesigned `contact.html` (2-column direct message form + 4-tile editable contact info & quick links) and `terms.html` (5-section sticky-TOC terms & privacy page with editable `data-fi-key` blocks).
+- **Storefront Empty States & Auth (`shop/index.php`, `shop/account.php`, `shop/cart.php`, `assets/storefront.css`)**: Added Figma empty search results with removable active-filter chips, OTP-first customer login/verification card + empty orders state, and full-width empty cart card.
+- **Payment Callback & Error/Maintenance Pages (`modules/shop/callback.php`, `403.php`, `404.php`, `500.php`, `maintenance.php`, `core-maintenance.php`, `api/system.php`)**: Wrapped payment success/failed views inside unified storefront header/footer; updated 403, 404 (with store search), 500 (with dynamic `SRV-500-XXX` reference code), and 503 maintenance page (preserving logo, maintenance badge, admin login & adding editable `eta` return time in admin settings).
+- **Admin v3 Validation, Confirm Delete & Semantic Toasts (`modules/shop/views/products.php`, `assets/shop-admin.js`, `assets/admin-ux.js`, `assets/fi-design.css`)**: Added inline product form validation with error-count badge & banner, live products table skeleton state, Designer Edition v3 delete confirmation modal (`FastilieUX.confirm`), and unified bottom-left 4-tone semantic toast stack.
+
 ## [0.9.8.30] - 2027-01-01
 ### رفع باگ‌های UX/UI گزارش‌شده در تست زنده (رسانه، سئو، رنگ برند مشکی، هاب راه‌اندازی و هدر ویترین)
 - **رفع خطای `grid is not defined` در کتابخانه رسانه (`assets/media-admin.js`):** اصلاح رفرنس کانتینر (`container`) در بارگذاری اسکلتون بدون `innerHTML` تا لیست فایل‌ها و تغییر نمای کارتی/لیستی بدون خطا کار کنند.

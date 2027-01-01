@@ -345,12 +345,12 @@ if (!function_exists('fi_dashboard_render_launch_hub')) {
         <div class="fi-launch-card">
           <div>
             <span class="fi-badge fi-badge--neutral">مسیر ۲ — آزادی کامل طراح</span>
-            <h3 class="fi-launch-card-title">ساخت قالب اختصاصی (فیگما، AI یا کلونر)</h3>
-            <p class="fi-muted-sm fi-guide-step-text">ظاهر دلخواهتان را در فیگما بسازید یا از هر سایت آنلاین کلون بگیرید و با هوش مصنوعی ریفاین کنید؛ سپس تیکه‌تیکه به بک‌اند فستی‌لای متصل کنید (و هر ماژول اضافه‌ای خواستید خودتان بسازید).</p>
+            <h3 class="fi-launch-card-title">ساخت قالب اختصاصی (فیگما یا هوش مصنوعی)</h3>
+            <p class="fi-muted-sm fi-guide-step-text">ظاهر دلخواهتان را در فیگما یا با کمک هوش مصنوعی طراحی و بازطراحی کنید؛ سپس بخش‌به‌بخش به سیستم مدیریت فستی‌لای متصل کنید و هر امکان جدیدی خواستید اضافه کنید.</p>
           </div>
           <div class="fi-guide-actions">
             <a class="fi-btn fi-btn--primary fi-btn--sm" href="/admin/site.php?tab=integration">مرکز ساخت و اتصال قالب</a>
-            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php?tab=upload">آپلود مستقیم ZIP</a>
+            <a class="fi-btn fi-btn--secondary fi-btn--sm" href="/admin/site.php?tab=upload">آپلود مستقیم بسته قالب</a>
           </div>
         </div>
 
@@ -358,7 +358,7 @@ if (!function_exists('fi_dashboard_render_launch_hub')) {
           <div>
             <span class="fi-badge fi-badge--neutral">مسیر ۳ — ویژه سایت‌های وردپرسی</span>
             <h3 class="fi-launch-card-title">مهاجرت از وردپرس (دیتا + قالب)</h3>
-            <p class="fi-muted-sm fi-guide-step-text">مقالات، محصولات، رسانه‌ها و کاربران سایت وردپرسی خود را مستقیم منتقل کنید و برای ظاهر سایت، از راهنمای تبدیل قالب (کلون + ریفاین + اتصال به بک‌اند) استفاده کنید.</p>
+            <p class="fi-muted-sm fi-guide-step-text">مقالات، محصولات، رسانه‌ها و کاربران سایت وردپرسی خود را مستقیم منتقل کنید و برای ظاهر سایت، از راهنمای تبدیل قالب (بازطراحی و اتصال به فستی‌لای) استفاده کنید.</p>
           </div>
           <div class="fi-guide-actions">
             <?php if ($wpmOn): ?>

@@ -48,7 +48,6 @@ function fi_wpm_collect_item_legacy_urls(string $entity, array $item, array $res
   $wpId = trim((string)($item['id'] ?? ''));
   if ($entity === 'redirects') {
     $add((string)($item['old_path'] ?? ''), 'redirects', $wpId, false);
-    if (!empty($item['source_shortlink'])) $add((string)$item['source_shortlink'], 'redirects', $wpId, false);
     return;
   }
 
@@ -68,11 +67,9 @@ function fi_wpm_collect_item_legacy_urls(string $entity, array $item, array $res
   if ($entity === 'products') {
     if ($explicit !== '') $add($explicit, 'products', $wpId, $isDraft);
     elseif ($slug !== '') $add('/product/' . $slug . '/', 'products', $wpId, $isDraft);
-    if (!empty($item['source_shortlink'])) $add((string)$item['source_shortlink'], 'products', $wpId, $isDraft);
   } elseif ($entity === 'posts') {
     if ($explicit !== '') $add($explicit, 'posts', $wpId, $isDraft);
     elseif ($slug !== '') $add('/blog/' . $slug . '/', 'posts', $wpId, $isDraft);
-    if (!empty($item['source_shortlink'])) $add((string)$item['source_shortlink'], 'posts', $wpId, $isDraft);
   } elseif ($entity === 'pages') {
     if ($explicit !== '') $add($explicit, 'pages', $wpId, $isDraft);
     elseif ($slug !== '') $add('/' . ltrim($slug, '/') . '/', 'pages', $wpId, $isDraft);
@@ -155,8 +152,14 @@ function fi_wpm_live_url_exists(string $rawUrl, array $cache): bool {
   if (preg_match('#^/product/([^/]+)$#u', $norm, $m)) {
     return $cache['shop_on'] && (is_file($sr . '/product/' . $m[1] . '/index.html') || isset($cache['published_products'][$m[1]]));
   }
-  if ($norm === '/blog') return $cache['blog_on'] && (is_file($sr . '/blog/index.html') || is_file($sr . '/blog.html'));
-  if (preg_match('#^/blog/([^/]+)$#u', $norm, $m)) return $cache['blog_on'] && is_file($sr . '/blog/' . $m[1] . '/index.html');
+  $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $sr) : 'blog';
+  if ($norm === '/' . $blogBase) return $cache['blog_on'] && (is_file($sr . '/' . $blogBase . '/index.html') || is_file($sr . '/blog.html'));
+  if (str_starts_with($norm, '/' . $blogBase . '/')) {
+    $sub = ltrim(substr($norm, strlen('/' . $blogBase . '/')), '/');
+    if ($sub !== '' && !str_contains($sub, '..')) {
+      return $cache['blog_on'] && is_file($sr . '/' . $blogBase . '/' . $sub . '/index.html');
+    }
+  }
 
   if (isset($cache['pages'][$norm])) return true;
   $rel = ltrim($norm, '/');

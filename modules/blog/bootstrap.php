@@ -37,9 +37,9 @@ if (function_exists('fi_filter_add')) {
       $pslug = fi_blog_normalize_slug((string)($post['slug'] ?? ''));
       if (!fi_blog_valid_slug($pslug)) continue;
       $hasPublished = true;
-      $blogBase = function_exists('fi_route_base') ? fi_route_base('blog', $root) : 'blog';
-      $pPath = '/' . $blogBase . '/' . rawurlencode($pslug) . '/';
-      $rawPath = '/' . $blogBase . '/' . $pslug . '/';
+      $pMode = fi_blog_valid_permalink_mode((string)($blogData['permalink_mode'] ?? 'prefix'));
+      $pPath = fi_blog_post_path($post, $pMode, $root, true);
+      $rawPath = fi_blog_post_path($post, $pMode, $root, false);
       if (!empty($pageSeo[$pPath]['noindex']) || !empty($pageSeo[$rawPath]['noindex'])) continue;
       $lastmod = substr((string)($post['updated_at'] ?? $post['published_at'] ?? $post['created_at'] ?? gmdate('c')), 0, 10);
       $urls[$pPath] = [

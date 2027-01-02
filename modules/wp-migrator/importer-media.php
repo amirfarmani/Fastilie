@@ -16,6 +16,8 @@ function fi_wpm_rewrite_media_urls(string $html, array $urlMap): string {
   }
   $search = [];
   $replace = [];
+  $normMap = [];
+  $baseMap = [];
   foreach ($urlMap as $old => $new) {
     $old = trim((string)$old);
     $new = trim((string)$new);
@@ -24,7 +26,6 @@ function fi_wpm_rewrite_media_urls(string $html, array $urlMap): string {
     }
     $search[] = $old;
     $replace[] = $new;
-    // Also handle http <-> https and JSON-escaped variants
     if (str_starts_with($old, 'https://')) {
       $search[] = 'http://' . substr($old, 8);
       $replace[] = $new;
@@ -32,8 +33,67 @@ function fi_wpm_rewrite_media_urls(string $html, array $urlMap): string {
       $search[] = 'https://' . substr($old, 7);
       $replace[] = $new;
     }
+    $dec = rawurldecode($old);
+    if ($dec !== $old) {
+      $search[] = $dec;
+      $replace[] = $new;
+    }
+    $norm = fi_wpm_norm_media_path($old);
+    if ($norm !== '') {
+      $normMap[$norm] = $new;
+      $noScaled = (string)preg_replace('/-scaled(?=\.[a-z0-9]{2,5}$)/i', '', $norm);
+      if ($noScaled !== $norm) $normMap[$noScaled] = $new;
+      $bn = basename($noScaled);
+      if ($bn !== '' && str_contains($bn, '.') && !isset($baseMap[$bn])) {
+        $baseMap[$bn] = $new;
+      }
+    }
   }
-  return str_replace($search, $replace, $html);
+  $html = str_replace($search, $replace, $html);
+
+  if ($normMap) {
+    $lookup = static function (string $rawUrl) use ($normMap, $baseMap): ?string {
+      $n = fi_wpm_norm_media_path($rawUrl);
+      if ($n === '') return null;
+      if (isset($normMap[$n])) return $normMap[$n];
+      $noScaled = (string)preg_replace('/-scaled(?=\.[a-z0-9]{2,5}$)/i', '', $n);
+      if (isset($normMap[$noScaled])) return $normMap[$noScaled];
+      if (str_contains($noScaled, 'wp-content/uploads/')) {
+        $bn = basename($noScaled);
+        if ($bn !== '' && isset($baseMap[$bn])) return $baseMap[$bn];
+      }
+      return null;
+    };
+
+    // Rewrite src / data-src / data-lazy-src / href / poster even with WP -WxH thumbnail suffixes
+    $html = (string)preg_replace_callback(
+      '/\b(src|data-src|data-lazy-src|data-original|poster|href)\s*=\s*(["\'])([^"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^"\']*)?)\2/i',
+      static function (array $m) use ($lookup): string {
+        $rep = $lookup($m[3]);
+        return $rep !== null ? ($m[1] . '=' . $m[2] . $rep . $m[2]) : $m[0];
+      },
+      $html
+    );
+
+    // Rewrite or strip stale WordPress srcset attributes pointing to mapped images so browser uses local src
+    $html = (string)preg_replace_callback(
+      '/\s+srcset\s*=\s*(["\'])([^"\']+)\1/i',
+      static function (array $m) use ($lookup): string {
+        $parts = preg_split('/\s*,\s*/', trim($m[2])) ?: [];
+        $matchedAny = false;
+        foreach ($parts as $p) {
+          $tok = preg_split('/\s+/', trim($p))[0] ?? '';
+          if ($tok !== '' && $lookup($tok) !== null) {
+            $matchedAny = true;
+            break;
+          }
+        }
+        return $matchedAny ? '' : $m[0];
+      },
+      $html
+    );
+  }
+  return $html;
 }
 
 function fi_wpm_resolve_media_url(string $siteHash, mixed $mediaId, string $root = FASTILIE_ROOT): string {
@@ -95,6 +155,7 @@ function fi_wpm_norm_media_path(string $raw): string {
   $path = strtolower(ltrim(rawurldecode($path), '/'));
   // Strip WP thumbnail dimension suffix (e.g. -300x200.jpg -> .jpg)
   $path = (string)preg_replace('/-\d+x\d+(?=\.[a-z0-9]{2,5}$)/i', '', $path);
+  $path = (string)preg_replace('/-scaled(?=\.[a-z0-9]{2,5}$)/i', '', $path);
   return $path;
 }
 
@@ -122,7 +183,7 @@ function fi_wpm_collect_referenced_media(array $job, array $orderedEntities, arr
     if (preg_match_all('/\bwp-image-(\d+)\b/i', $html, $m)) {
       foreach ($m[1] as $id) $addId($id);
     }
-    if (preg_match_all('/(?:src|data-src|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
+    if (preg_match_all('/(?:src|data-src|data-lazy-src|data-original|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
       foreach ($m[1] as $u) $addUrl($u);
     }
     if (preg_match_all('#https?://[^\s\"\'<>\\\\]+\.(?:jpe?g|png|webp|gif|svg)#i', $html, $m)) {
@@ -147,6 +208,9 @@ function fi_wpm_collect_referenced_media(array $job, array $orderedEntities, arr
       foreach (['featured_media_id', 'image_id', 'thumbnail_id'] as $k) {
         if (!empty($it[$k])) $addId($it[$k]);
       }
+      foreach (['featured_image_url', 'cover_url', 'thumbnail_url'] as $uk) {
+        if (!empty($it[$uk]) && is_string($it[$uk])) $addUrl($it[$uk]);
+      }
       if (!empty($it['gallery_media_ids']) && is_array($it['gallery_media_ids'])) {
         foreach ($it['gallery_media_ids'] as $gid) $addId($gid);
       }
@@ -155,7 +219,7 @@ function fi_wpm_collect_referenced_media(array $job, array $orderedEntities, arr
           if (is_array($var) && !empty($var['image_id'])) $addId($var['image_id']);
         }
       }
-      foreach (['content', 'body', 'description', 'short_description', 'excerpt'] as $hk) {
+      foreach (['rendered_html', 'content', 'body', 'description', 'short_description', 'excerpt'] as $hk) {
         if (!empty($it[$hk]) && is_string($it[$hk])) $scanHtml($it[$hk]);
       }
       if (!empty($it['elementor_data'])) {
@@ -230,10 +294,13 @@ function fi_wpm_import_media_item(array $item, array &$job, string $root = FASTI
   $existing = fi_wpm_map_get($siteHash, 'media', $wpId, $root);
   if ($existing !== null && $policy === 'skip') {
     $oldNew = (string)($existing['extra']['url'] ?? '');
-    if ($sourceUrl !== '' && $oldNew !== '') {
-      $job['url_map'][$sourceUrl] = $oldNew;
+    $oldAbs = $oldNew !== '' ? (rtrim($root, '/') . '/' . ltrim($oldNew, '/')) : '';
+    if ($oldAbs !== '' && is_file($oldAbs)) {
+      if ($sourceUrl !== '') {
+        $job['url_map'][$sourceUrl] = $oldNew;
+      }
+      return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id'], 'url' => $oldNew];
     }
-    return ['status' => 'skipped', 'fastilie_id' => $existing['fastilie_id'], 'url' => $oldNew];
   }
 
   $includeSvg = array_key_exists('include_svg', (array)($job['options'] ?? []))
@@ -391,7 +458,7 @@ function fi_wpm_record_item_media_refs(string $entity, array $item, array $res, 
     if (preg_match_all('/\bwp-image-(\d+)\b/i', $html, $m)) {
       foreach ($m[1] as $id) $addId($id);
     }
-    if (preg_match_all('/(?:src|data-src|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
+    if (preg_match_all('/(?:src|data-src|data-lazy-src|data-original|poster|href)\s*=\s*[\"\']([^\"\']+\.(?:jpe?g|png|webp|gif|svg)(?:\?[^\"\']*)?)[\"\']/i', $html, $m)) {
       foreach ($m[1] as $u) $addUrl($u);
     }
     if (preg_match_all('#https?://[^\s\"\'<>\\\\]+\.(?:jpe?g|png|webp|gif|svg)#i', $html, $m)) {
@@ -407,6 +474,9 @@ function fi_wpm_record_item_media_refs(string $entity, array $item, array $res, 
 
   foreach (['featured_media_id', 'image_id', 'thumbnail_id'] as $k) {
     if (!empty($item[$k])) $addId($item[$k]);
+  }
+  foreach (['featured_image_url', 'cover_url', 'thumbnail_url'] as $uk) {
+    if (!empty($item[$uk]) && is_string($item[$uk])) $addUrl($item[$uk]);
   }
   if (!empty($item['gallery_media_ids']) && is_array($item['gallery_media_ids'])) {
     foreach ($item['gallery_media_ids'] as $gid) $addId($gid);
@@ -454,6 +524,15 @@ function fi_wpm_backfill_deferred_media(array &$job, string $root = FASTILIE_ROO
   $links = is_array($job['deferred_media_links'] ?? null) ? $job['deferred_media_links'] : [];
   $urlMap = is_array($job['url_map'] ?? null) ? $job['url_map'] : [];
   $siteHash = (string)($job['site_hash'] ?? '');
+  if ($siteHash !== '' && function_exists('fi_wpm_map_list')) {
+    foreach (fi_wpm_map_list($siteHash, 'media', $root) as $mRow) {
+      $su = trim((string)($mRow['extra']['source_url'] ?? ''));
+      $nu = trim((string)($mRow['extra']['url'] ?? ''));
+      if ($su !== '' && $nu !== '' && !isset($urlMap[$su])) {
+        $urlMap[$su] = $nu;
+      }
+    }
+  }
   $updatedPosts = 0;
   $updatedPages = 0;
   $updatedProducts = 0;

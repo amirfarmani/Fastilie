@@ -192,7 +192,7 @@ fi_admin_shell_start('برگه‌های سایت', 'pages', [
         <span class="fi-muted-xs" id="fiPagesCountLbl">نمایش <?= count($pages) ?> برگه</span>
       </div>
       <div class="fi-table-wrap">
-        <table class="fi-table fi-zebra" id="fiPagesTable">
+        <table class="fi-table fi-zebra" id="fiPagesTable" data-fi-paginate="10">
           <thead>
             <tr>
               <th>عنوان برگه</th>

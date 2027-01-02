@@ -119,6 +119,147 @@ function fi_wpm_conn_clear(string $root = FASTILIE_ROOT): void {
   if (is_file($f)) @unlink($f);
 }
 
+function fi_wpm_delta_history_file(string $root = FASTILIE_ROOT): string {
+  return fi_wpm_data_dir($root) . '/delta-history.json';
+}
+
+function fi_wpm_delta_history_read(string $root = FASTILIE_ROOT, int $limit = 20): array {
+  $f = fi_wpm_delta_history_file($root);
+  if (!is_file($f)) return [];
+  $raw = json_decode((string)@file_get_contents($f), true);
+  if (!is_array($raw)) return [];
+  $items = array_values(array_filter($raw, static fn($r): bool => is_array($r) && !empty($r['job_id'])));
+  usort($items, static fn(array $a, array $b): int => strcmp((string)($b['started_at'] ?? ''), (string)($a['started_at'] ?? '')));
+  return array_slice($items, 0, max(1, $limit));
+}
+
+function fi_wpm_delta_history_upsert(array $entry, string $root = FASTILIE_ROOT): void {
+  $jid = trim((string)($entry['job_id'] ?? ''));
+  if ($jid === '') return;
+  $dir = fi_wpm_data_dir($root);
+  if (!is_dir($dir)) @mkdir($dir, 0750, true);
+  $all = fi_wpm_delta_history_read($root, 40);
+  $found = false;
+  foreach ($all as &$row) {
+    if ((string)($row['job_id'] ?? '') === $jid) {
+      $row = array_merge($row, $entry);
+      $found = true;
+      break;
+    }
+  }
+  unset($row);
+  if (!$found) {
+    array_unshift($all, $entry);
+  }
+  usort($all, static fn(array $a, array $b): int => strcmp((string)($b['started_at'] ?? ''), (string)($a['started_at'] ?? '')));
+  $all = array_slice($all, 0, 30);
+  $payload = json_encode($all, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+  if ($payload !== false) {
+    $f = fi_wpm_delta_history_file($root);
+    @file_put_contents($f, $payload, LOCK_EX);
+    @chmod($f, 0600);
+  }
+}
+
+function fi_wpm_create_pre_migration_backup(string $root = FASTILIE_ROOT): array {
+  $rootTrim = rtrim($root, '/');
+  $backupMgr = $rootTrim . '/backup-manager.php';
+  if (!is_file($backupMgr)) $backupMgr = FASTILIE_ROOT . '/backup-manager.php';
+  if (!function_exists('fi_backup_create') && is_file($backupMgr)) {
+    require_once $backupMgr;
+  }
+  if (function_exists('fi_backup_create')) {
+    $res = fi_backup_create($rootTrim, 'pre-wp-migration');
+    if (!empty($res['ok'])) {
+      $bid = (string)($res['id'] ?? $res['backup_id'] ?? 'backup');
+      return [
+        'ok' => true,
+        'type' => 'full_zip',
+        'backup_id' => $bid,
+        'message' => 'نسخه پشتیبان کامل قبل از انتقال با موفقیت ذخیره شد (' . $bid . ').',
+      ];
+    }
+  }
+  // Fallback to pure-PHP JSON snapshot engine (works even without ZipArchive)
+  $aiSyncMgr = $rootTrim . '/ai-sync-manager.php';
+  if (!is_file($aiSyncMgr)) $aiSyncMgr = FASTILIE_ROOT . '/ai-sync-manager.php';
+  if (!function_exists('fi_ai_sync_create_snapshot') && is_file($aiSyncMgr)) {
+    require_once $aiSyncMgr;
+  }
+  if (function_exists('fi_ai_sync_create_snapshot')) {
+    $snapId = fi_ai_sync_create_snapshot($rootTrim, 'pre-wp-migration');
+    if (is_string($snapId) && $snapId !== '') {
+      return [
+        'ok' => true,
+        'type' => 'snapshot',
+        'backup_id' => $snapId,
+        'message' => 'اسنپ‌شات خودکار قبل از انتقال با موفقیت ذخیره شد (' . $snapId . ').',
+      ];
+    }
+  }
+  return [
+    'ok' => false,
+    'error' => 'backup_failed',
+    'message' => 'ایجاد نسخه پشتیبان خودکار ناموفق بود. لطفاً دسترسی نوشتن پوشه storage را بررسی کنید.',
+  ];
+}
+
+function fi_wpm_trim_sample_text(string $s, int $max = 88): string {
+  $s = trim(preg_replace('/\s+/u', ' ', strip_tags($s)) ?? '');
+  if ($s === '') return '';
+  if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+    return mb_strlen($s, 'UTF-8') > $max ? mb_substr($s, 0, $max - 1, 'UTF-8') . '…' : $s;
+  }
+  return strlen($s) > $max ? substr($s, 0, $max - 1) . '…' : $s;
+}
+
+function fi_wpm_extract_sample_item(string $ent, array $it): ?array {
+  $title = '';
+  $meta = '';
+  if (in_array($ent, ['products', 'posts', 'pages'], true)) {
+    $title = (string)($it['title'] ?? $it['name'] ?? '');
+    $slug = trim((string)($it['slug'] ?? ''));
+    $url = trim((string)($it['url'] ?? $it['link'] ?? ''));
+    $meta = $slug !== '' ? ('/' . ltrim($slug, '/')) : $url;
+  } elseif ($ent === 'media') {
+    $url = trim((string)($it['url'] ?? $it['source_url'] ?? ''));
+    $title = (string)($it['filename'] ?? $it['title'] ?? ($url !== '' ? basename(parse_url($url, PHP_URL_PATH) ?: $url) : ''));
+    $meta = (string)($it['mime_type'] ?? '');
+  } elseif (in_array($ent, ['product_categories', 'product_tags', 'product_brands', 'categories', 'tags'], true)) {
+    $title = (string)($it['name'] ?? $it['title'] ?? '');
+    $slug = trim((string)($it['slug'] ?? ''));
+    $meta = $slug !== '' ? ('/' . ltrim($slug, '/')) : '';
+  } elseif ($ent === 'customers') {
+    $title = (string)($it['name'] ?? $it['display_name'] ?? $it['username'] ?? $it['email'] ?? '');
+    $meta = (string)($it['email'] ?? $it['phone'] ?? '');
+  } elseif ($ent === 'orders') {
+    $num = (string)($it['number'] ?? $it['id'] ?? '');
+    $title = $num !== '' ? ('سفارش #' . $num) : 'سفارش';
+    $parts = array_filter([trim((string)($it['status'] ?? '')), trim((string)($it['total'] ?? ''))]);
+    $meta = implode(' • ', $parts);
+  } elseif ($ent === 'coupons') {
+    $title = (string)($it['code'] ?? $it['title'] ?? '');
+    $meta = (string)($it['amount'] ?? $it['discount_type'] ?? '');
+  } elseif (in_array($ent, ['reviews', 'comments'], true)) {
+    $title = (string)($it['author'] ?? $it['author_name'] ?? 'دیدگاه کاربر');
+    $meta = fi_wpm_trim_sample_text((string)($it['content'] ?? $it['comment'] ?? ''), 60);
+  } elseif ($ent === 'redirects') {
+    $title = (string)($it['old_path'] ?? $it['from'] ?? '');
+    $to = trim((string)($it['new_path'] ?? $it['to'] ?? ''));
+    $meta = $to !== '' ? ('→ ' . $to) : '';
+  } elseif ($ent === 'site_identity') {
+    $title = (string)($it['site_name'] ?? $it['title'] ?? 'تنظیمات هویت سایت');
+    $meta = (string)($it['tagline'] ?? $it['description'] ?? '');
+  } else {
+    $title = (string)($it['title'] ?? $it['name'] ?? $it['label'] ?? '');
+    $meta = (string)($it['slug'] ?? $it['id'] ?? '');
+  }
+  $title = fi_wpm_trim_sample_text($title, 88);
+  $meta = fi_wpm_trim_sample_text($meta, 72);
+  if ($title === '' && $meta === '') return null;
+  return ['title' => $title !== '' ? $title : $meta, 'meta' => $title !== '' ? $meta : ''];
+}
+
 function fi_wpm_list_jobs(string $root = FASTILIE_ROOT, int $limit = 20): array {
   $jobsDir = fi_wpm_data_dir($root) . '/jobs';
   if (!is_dir($jobsDir)) return [];
@@ -332,6 +473,7 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
     $toUpdate = 0;
     $toSkip = 0;
     $warns = [];
+    $samples = [];
 
     if ($ent === 'site_identity') {
       $hasProf = !empty($job['manifest']['site_profile']) && is_array($job['manifest']['site_profile']);
@@ -340,6 +482,10 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
       $toCreate = ($hasProf && !$exists) ? 1 : 0;
       $toUpdate = ($exists && $policy === 'update') ? 1 : 0;
       $toSkip = ($exists && $policy === 'skip') ? 1 : 0;
+      if ($hasProf) {
+        $sp = fi_wpm_extract_sample_item('site_identity', $job['manifest']['site_profile']);
+        if ($sp !== null) $samples[] = $sp;
+      }
     } elseif ($job['source_type'] === 'zip') {
       $items = fi_wpm_load_zip_entity((string)$job['extract_dir'], $ent);
       $total = count($items);
@@ -381,6 +527,10 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
         if ($ent === 'customers' && !$exists) {
           $customersResetCount++;
         }
+        if (count($samples) < 5 && is_array($it)) {
+          $sp = fi_wpm_extract_sample_item($ent, $it);
+          if ($sp !== null) $samples[] = $sp;
+        }
       }
     } else {
       $total = (int)($job['manifest']['counts'][$ent] ?? 0);
@@ -390,6 +540,31 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
       $toSkip = $policy === 'skip' ? $already : 0;
       if ($ent === 'customers') {
         $customersResetCount = $toCreate;
+      }
+      if (!empty($job['manifest']['samples'][$ent]) && is_array($job['manifest']['samples'][$ent])) {
+        foreach (array_slice($job['manifest']['samples'][$ent], 0, 5) as $rawSample) {
+          if (is_array($rawSample)) {
+            $sp = fi_wpm_extract_sample_item($ent, $rawSample);
+            if ($sp !== null) $samples[] = $sp;
+          }
+        }
+      } elseif ($ent === 'product_categories' && !empty($job['manifest']['product_categories_preview']) && is_array($job['manifest']['product_categories_preview'])) {
+        foreach (array_slice($job['manifest']['product_categories_preview'], 0, 5) as $catPrev) {
+          if (is_array($catPrev)) {
+            $sp = fi_wpm_extract_sample_item('product_categories', $catPrev);
+            if ($sp !== null) $samples[] = $sp;
+          }
+        }
+      } elseif ($total > 0 && in_array($ent, ['products', 'posts', 'pages', 'orders', 'media'], true)) {
+        $sampleFetch = fi_wpm_fetch_rest_page($job, $ent, 1, 5);
+        if (!empty($sampleFetch['ok']) && !empty($sampleFetch['items']) && is_array($sampleFetch['items'])) {
+          foreach (array_slice($sampleFetch['items'], 0, 5) as $rawSample) {
+            if (is_array($rawSample)) {
+              $sp = fi_wpm_extract_sample_item($ent, $rawSample);
+              if ($sp !== null) $samples[] = $sp;
+            }
+          }
+        }
       }
     }
 
@@ -436,6 +611,7 @@ function fi_wpm_dry_run(string $jobId, array $selectedEntities, string $conflict
       'update' => $toUpdate,
       'skip' => $toSkip,
       'warnings' => $warns,
+      'samples' => $samples,
     ];
   }
 
@@ -570,6 +746,14 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
       $job['logs'][] = 'خطای اتصال در بخش ' . ($labels[$entity] ?? $entity) . ': ' . $errTxt;
       $job['logs'] = array_slice($job['logs'], -200);
       $job['status'] = 'error';
+      if (!empty($job['is_delta'])) {
+        fi_wpm_delta_history_upsert([
+          'job_id' => $jobId,
+          'status' => 'error',
+          'completed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+          'error' => $errTxt,
+        ], $root);
+      }
       fi_wpm_job_write($jobId, $job, $root);
       return $fetched;
     }
@@ -637,6 +821,21 @@ function fi_wpm_run_batch(string $jobId, bool $retryFailedOnly = false, string $
   if ($done) {
     if (function_exists('fi_wpm_sync_state_save') && !empty($job['site_url'])) {
       fi_wpm_sync_state_save((string)$job['site_url'], gmdate('Y-m-d\TH:i:s\Z'), (string)($job['source_type'] ?? 'zip'), ['job_id' => $jobId], $root);
+    }
+    if (!empty($job['is_delta'])) {
+      $deltaSynced = 0;
+      foreach ((array)($job['stats'] ?? []) as $stRow) {
+        if (is_array($stRow)) {
+          $deltaSynced += (int)($stRow['created'] ?? 0) + (int)($stRow['updated'] ?? 0);
+        }
+      }
+      fi_wpm_delta_history_upsert([
+        'job_id' => $jobId,
+        'status' => 'completed',
+        'completed_at' => gmdate('Y-m-d\TH:i:s\Z'),
+        'synced_count' => $deltaSynced,
+        'failed_count' => count($job['failed'] ?? []),
+      ], $root);
     }
     if (function_exists('fi_wpm_cleanup_job_artifacts')) { fi_wpm_cleanup_job_artifacts($job, $root); }
     if (in_array('redirects', $queue, true) && function_exists('fi_seo_sync_all_links')) { $sr = fi_seo_sync_all_links($root); $batchLogs[] = (string)($sr['message'] ?? 'همگام‌سازی سئو انجام شد.'); }

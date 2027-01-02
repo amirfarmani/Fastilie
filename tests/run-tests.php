@@ -523,10 +523,10 @@ $assert('Unified checklist param helper: appends &from=checklist cleanly and is 
   && fi_checklist_append_param('/admin/site.php?from=checklist') === '/admin/site.php?from=checklist'
 );
 $manJson = json_decode((string)file_get_contents($root . '/release-manifest.json'), true) ?: [];
-$assert('Version 0.9.8.34 sync: core.php, VERSION & release-manifest.json match 0.9.8.34',
-  FASTILIE_VERSION === '0.9.8.34'
-  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.34'
-  && ($manJson['version'] ?? '') === '0.9.8.34'
+$assert('Version 0.9.8.41 sync: core.php, VERSION & release-manifest.json match 0.9.8.41',
+  FASTILIE_VERSION === '0.9.8.41'
+  && trim((string)file_get_contents($root . '/VERSION')) === '0.9.8.41'
+  && ($manJson['version'] ?? '') === '0.9.8.41'
 );
 
 $cpanelHt = "Options -Indexes\n# php -- BEGIN cPanel-generated handler, do not edit\n<IfModule mime_module>\n  AddHandler application/x-httpd-ea-php82 .php .php8 .phtml\n</IfModule>\n# php -- END cPanel-generated handler, do not edit\n";
@@ -849,7 +849,7 @@ $assert('0.9.8.24 Updater has single nav bar, handles is_ahead cleanly & Edit Ad
 $core24 = (string)file_get_contents($root . '/core.php');
 $assert('0.9.8.24 core.php defines mb_check_encoding polyfill & version 0.9.8.24',
   str_contains($core24, "if (!function_exists('mb_check_encoding'))")
-  && FASTILIE_VERSION === '0.9.8.34'
+  && FASTILIE_VERSION === '0.9.8.41'
 );
 
 $aiSrc24 = (string)file_get_contents($root . '/ai-sync-manager.php');
@@ -1223,6 +1223,187 @@ $assert('0.9.8.32 WP Migrator uses fi_blog_data_write, fixes review id & exposes
   && str_contains($wpmEngSrc32, 'function fi_wpm_apply_blog_url_structure(')
   && str_contains($wpmApiSrc32, "action === 'apply_blog_url_structure'")
   && str_contains($wpmV2Src32, 'renderBlogUrlChoiceCard')
+);
+
+
+// --- 0.9.8.39 WP Migrator UX Enhancements (Pre-migration Backup, Dry-Run Samples, ETA, Delta History) ---
+require_once FASTILIE_ROOT . '/modules/wp-migrator/engine.php';
+$wpmTmpRoot = sys_get_temp_dir() . '/fi_wpm_37_' . bin2hex(random_bytes(4));
+@mkdir($wpmTmpRoot . '/storage/wp-migrator/jobs', 0750, true);
+@mkdir($wpmTmpRoot . '/config', 0750, true);
+copy(FASTILIE_ROOT . '/config/site.default.json', $wpmTmpRoot . '/config/site.default.json');
+
+$bRes = fi_wpm_create_pre_migration_backup($wpmTmpRoot);
+$assert('0.9.8.39 Pre-migration auto-backup creates real backup or snapshot', !empty($bRes['ok']) && !empty($bRes['backup_id']));
+
+$j37 = fi_wpm_job_create([
+  'source_type' => 'zip',
+  'site_url' => 'https://example-wp.test',
+  'site_hash' => fi_wpm_site_hash('https://example-wp.test'),
+  'manifest' => [
+    'schema_version' => '1.0',
+    'site_url' => 'https://example-wp.test',
+    'counts' => ['posts' => 2],
+  ],
+], $wpmTmpRoot);
+$ext37 = fi_wpm_job_dir($j37['job_id'], $wpmTmpRoot) . '/extracted/data';
+@mkdir($ext37, 0750, true);
+file_put_contents($ext37 . '/posts.json', json_encode([
+  'items' => [
+    ['id' => '10', 'title' => 'مقاله اول تست', 'slug' => 'first-post'],
+    ['id' => '11', 'title' => 'مقاله دوم تست', 'slug' => 'second-post'],
+  ],
+], JSON_UNESCAPED_UNICODE));
+$j37['extract_dir'] = dirname($ext37);
+fi_wpm_job_write($j37['job_id'], $j37, $wpmTmpRoot);
+$dry37 = fi_wpm_dry_run($j37['job_id'], ['posts'], 'skip', 'draft', $wpmTmpRoot);
+$postRow37 = $dry37['rows'][0] ?? [];
+$assert('0.9.8.39 Dry-run returns real expandable sample items per entity',
+  !empty($dry37['ok']) && !empty($postRow37['samples']) && count($postRow37['samples']) === 2 && ($postRow37['samples'][0]['title'] ?? '') === 'مقاله اول تست'
+);
+
+fi_wpm_delta_history_upsert([
+  'job_id' => 'delta_test_01',
+  'site_url' => 'https://example-wp.test',
+  'started_at' => '2027-01-01T10:00:00Z',
+  'scope' => 'محصولات و سفارش‌ها',
+  'synced_count' => 14,
+  'status' => 'completed',
+], $wpmTmpRoot);
+$dh37 = fi_wpm_delta_history_read($wpmTmpRoot, 10);
+$assert('0.9.8.39 Delta sync history persists and reads cleanly', count($dh37) === 1 && (int)$dh37[0]['synced_count'] === 14 && $dh37[0]['status'] === 'completed');
+
+// Clean up temp test dir
+$it37 = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($wpmTmpRoot, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($it37 as $f37) { $f37->isDir() ? @rmdir($f37->getPathname()) : @unlink($f37->getPathname()); }
+@rmdir($wpmTmpRoot);
+
+
+// --- 0.9.8.39 Core Updater 3-State Progress Modal & Rollback Payload ---
+$updAdm38 = file_get_contents(FASTILIE_ROOT . '/admin/updater.php');
+$updCore38 = file_get_contents(FASTILIE_ROOT . '/updater.php');
+$fiCss38 = file_get_contents(FASTILIE_ROOT . '/assets/fi-design.css');
+$assert('0.9.8.39 Updater 3-state progress modal, error log toggle & rollback metadata wired cleanly',
+  str_contains($updAdm38, 'fi-upd-modal--v3')
+  && str_contains($updAdm38, 'id="updModalPill"')
+  && str_contains($updAdm38, 'id="updModalMeta"')
+  && str_contains($updAdm38, 'id="updModalLogBtn"')
+  && str_contains($updCore38, "'backup_file' => (string)(\$bkp['file'] ?? '')")
+  && str_contains($fiCss38, '.fi-upd-modal--v3')
+);
+
+
+// --- 0.9.8.39 Blog-Only Media Import & Rewrite Fixes ---
+$lazyHtml39 = fi_wpm_sanitize_html('<p><img src="data:image/svg+xml;base64,PHN2Zz4=" data-lazy-src="https://old-wp.test/wp-content/uploads/2025/01/hero-1024x683.jpg" srcset="https://old-wp.test/wp-content/uploads/2025/01/hero-300x200.jpg 300w, https://old-wp.test/wp-content/uploads/2025/01/hero-1024x683.jpg 1024w" alt="test"></p>');
+$rewHtml39 = fi_wpm_rewrite_media_urls($lazyHtml39, [
+  'https://old-wp.test/wp-content/uploads/2025/01/hero.jpg' => '/uploads/wp-import/2027/01/wp_hero.jpg',
+]);
+$assert('0.9.8.39 Blog media sanitizer & rewriter promotes data-lazy-src, rewrites -WxH thumbnails & strips stale srcset',
+  str_contains($rewHtml39, 'src="/uploads/wp-import/2027/01/wp_hero.jpg"')
+  && !str_contains($rewHtml39, 'srcset=')
+  && !str_contains($rewHtml39, 'old-wp.test')
+);
+
+$zipTmp39 = sys_get_temp_dir() . '/fi_wpm_39_' . bin2hex(random_bytes(4));
+@mkdir($zipTmp39 . '/data', 0750, true);
+file_put_contents($zipTmp39 . '/data/posts.json', json_encode([
+  'items' => [[
+    'id' => '55',
+    'title' => 'پست تست تصویر',
+    'featured_media_id' => '701',
+    'rendered_html' => '<p><img data-lazy-src="https://old-wp.test/wp-content/uploads/2025/01/inline-768x512.webp"></p>',
+  ]],
+], JSON_UNESCAPED_UNICODE));
+$refs39 = fi_wpm_collect_referenced_media(['extract_dir' => $zipTmp39], ['posts']);
+$assert('0.9.8.39 ZIP media_scope=used scans rendered_html & data-lazy-src in blog posts',
+  !empty($refs39['ids']['701']) && !empty($refs39['basenames']['inline.webp'])
+);
+@unlink($zipTmp39 . '/data/posts.json'); @rmdir($zipTmp39 . '/data'); @rmdir($zipTmp39);
+
+
+// --- 0.9.8.40 WP Migrator Resume/Step4 + Blog Permalink & Category Edit ---
+require_once FASTILIE_ROOT . '/modules/blog/lib.php';
+$assert('0.9.8.40 Blog slugify & category_slug handle Persian spaces and custom slug map',
+  fi_blog_slugify_segment('سئو و محتوا') === 'سئو-و-محتوا'
+  && fi_blog_category_slug(['category' => 'سئو و محتوا'], ['سئو و محتوا' => 'seo-content']) === 'seo-content'
+  && fi_blog_post_path(['slug' => 'my-post', 'category' => 'سئو و محتوا', 'category_slug' => 'seo-content'], 'category', FASTILIE_ROOT, false) === '/blog/seo-content/my-post/'
+  && fi_blog_post_path(['slug' => 'my-post'], 'root', FASTILIE_ROOT, false) === '/my-post/'
+);
+
+$redirTmp40 = sys_get_temp_dir() . '/fi_blog_40_' . bin2hex(random_bytes(4));
+@mkdir($redirTmp40 . '/storage', 0750, true);
+$rCount40 = fi_blog_register_redirects([
+  ['from' => '/blog/old-cat/post-1/', 'to' => '/blog/new-cat/post-1/'],
+  ['from' => '/blog/old-cat/post-1/', 'to' => '/blog/new-cat/post-1/'],
+  ['from' => '/same/', 'to' => '/same/'],
+], $redirTmp40);
+$seo40 = fi_seo_read($redirTmp40);
+$assert('0.9.8.40 Blog fi_blog_register_redirects saves deduplicated 301s and skips self-loops',
+  $rCount40 === 1 && count($seo40['redirects'] ?? []) === 1 && (int)($seo40['redirects'][0]['code'] ?? 0) === 301
+);
+$it40 = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($redirTmp40, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($it40 as $f40) { $f40->isDir() ? @rmdir($f40->getPathname()) : @unlink($f40->getPathname()); }
+@rmdir($redirTmp40);
+
+$blogAdm40 = file_get_contents(FASTILIE_ROOT . '/modules/blog/admin.php');
+$blogApi40 = file_get_contents(FASTILIE_ROOT . '/modules/blog/api.php');
+$assert('0.9.8.40 Blog Admin & API wire prominent permalink card, auto-301s, dynamic post URLs & category edit',
+  str_contains($blogAdm40, 'id="blogPermalinkCard"')
+  && str_contains($blogAdm40, 'id="blogAutoRedirects"')
+  && str_contains($blogAdm40, 'id="taxEditCatBox"')
+  && str_contains($blogAdm40, 'data-edit-cat=')
+  && str_contains($blogAdm40, 'fi_blog_post_path($pViewRow')
+  && !str_contains($blogAdm40, 'href="/blog/<?= $e(rawurlencode($slug)) ?>/"')
+  && str_contains($blogApi40, "\$action === 'rename_category'")
+  && str_contains($blogApi40, 'fi_blog_register_redirects')
+);
+
+$wpmAdm40 = file_get_contents(FASTILIE_ROOT . '/modules/wp-migrator/admin.php');
+$wpmJs40 = file_get_contents(FASTILIE_ROOT . '/assets/wp-migrator.js');
+$assert('0.9.8.40 WP Migrator wires interrupted-job recovery banner, Step 4 reopen & URL state persistence',
+  str_contains($wpmAdm40, 'id="wpmResumeCard"')
+  && str_contains($wpmAdm40, 'id="wpmResumeRunBtn"')
+  && str_contains($wpmAdm40, 'id="wpmBackToStartBtn"')
+  && str_contains($wpmJs40, 'function openJobInStep4(')
+  && str_contains($wpmJs40, 'function resumeJobInStep4(')
+  && str_contains($wpmJs40, 'function syncStep4Url(')
+  && str_contains($wpmJs40, 'باز کردن مرحله ۴ (گزارش و لینک‌ها)')
+);
+
+
+// --- 0.9.8.41 Unified Pill Pagination (.fi-pager) & Full CRUD Completions ---
+$css41 = file_get_contents(FASTILIE_ROOT . '/assets/fi-design.css');
+$ux41 = file_get_contents(FASTILIE_ROOT . '/assets/admin-ux.js');
+$assert('0.9.8.41 Unified Designer Edition pill pagination (.fi-pager) defined in CSS & admin-ux.js',
+  str_contains($css41, '.fi-pager {')
+  && str_contains($css41, '.fi-pager-size {')
+  && str_contains($ux41, 'const renderPager =')
+  && str_contains($ux41, 'const paginateList =')
+  && str_contains($ux41, 'initAutoPagers();')
+);
+
+$pagedFiles41 = [
+  'admin/seo.php', 'admin/content.php', 'admin/system.php',
+  'modules/blog/admin.php', 'modules/users/admin.php', 'modules/reviews/admin.php',
+  'modules/collections/admin.php', 'modules/campaigns/admin.php',
+  'modules/shop/views/coupons.php', 'modules/shop/views/categories.php',
+  'modules/shop/views/shipping.php', 'modules/wp-migrator/admin.php',
+];
+$allPaged41 = true;
+foreach ($pagedFiles41 as $pf41) {
+  $c41 = (string)file_get_contents(FASTILIE_ROOT . '/' . $pf41);
+  if (!str_contains($c41, 'data-fi-paginate=')) { $allPaged41 = false; break; }
+}
+$assert('0.9.8.41 All 12 admin tables/lists wire unified data-fi-paginate pagination', $allPaged41);
+
+$assert('0.9.8.41 All 6 CRUD gaps closed (rename_tag, delete_shipping, delete_job, admin_update_user, rename_form, review edit)',
+  str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/blog/api.php'), "\$action === 'rename_tag'")
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/shop/api.php'), "\$action === 'delete_shipping'")
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/shop/coupons-shipping.php'), 'function fi_shop_shipping_delete(')
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/wp-migrator/api.php'), "\$action === 'delete_job'")
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/users/api.php'), "\$action === 'admin_update_user'")
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/forms/api.php'), "\$action === 'rename_form'")
+  && str_contains((string)file_get_contents(FASTILIE_ROOT . '/modules/reviews/admin.php'), 'rv-edit-toggle')
 );
 
 echo "TEST SUMMARY: {$pass} PASS, {$fail} FAIL\n";

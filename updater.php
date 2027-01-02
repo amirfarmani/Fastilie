@@ -453,7 +453,7 @@ function fi_updater_apply_zip(string $zipPath, string $root = FASTILIE_ROOT, str
       $bkpPath = rtrim($root, '/') . '/storage/core-backups/' . basename((string)($bkp['file'] ?? ''));
       $rbOk = fi_updater_restore_backup($bkpPath, $root, $createdFiles);
       if (function_exists('fi_log_error')) fi_log_error('UPDATER_ROLLBACK', 'Core update failed on ' . $failedRel, ['rolled_back' => $rbOk, 'backup' => $bkp['file'] ?? ''], $root);
-      return ['ok' => false, 'error' => 'apply_failed_rolled_back', 'failed_file' => $failedRel, 'rolled_back' => $rbOk, 'message' => 'خطا در جایگزینی فایل ' . $failedRel . '؛ ' . ($rbOk ? 'نسخه قبلی به‌صورت خودکار بازگردانی شد.' : 'بازگردانی خودکار با خطا مواجه شد.')];
+      return ['ok' => false, 'error' => 'apply_failed_rolled_back', 'failed_file' => $failedRel, 'rolled_back' => $rbOk, 'backup_file' => (string)($bkp['file'] ?? ''), 'current_version' => defined('FASTILIE_VERSION') ? FASTILIE_VERSION : '', 'message' => 'خطا در جایگزینی فایل ' . $failedRel . '؛ ' . ($rbOk ? 'نسخه قبلی به‌صورت خودکار بازگردانی شد.' : 'بازگردانی خودکار با خطا مواجه شد.')];
     }
 
     fi_updater_cache_clear($root);

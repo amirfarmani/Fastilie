@@ -110,7 +110,7 @@ if ($action === 'profile_save') {
 
 if ($action === 'module_install') {
   if (fi_admin_role() !== 'owner') {
-    fi_json(['ok' => false, 'error' => 'owner_only', 'message' => 'نصب ماژول جدید فقط برای مالک کل (Owner) مجاز است.'], 403);
+    fi_json(['ok' => false, 'error' => 'owner_only', 'message' => 'نصب ماژول جدید فقط برای مالک سایت مجاز است.'], 403);
   }
   fi_require_reauth();
   if (!function_exists('fi_module_install_zip')) {
@@ -142,7 +142,7 @@ if ($action === 'module_install') {
 
 if ($action === 'module_delete') {
   if (fi_admin_role() !== 'owner') {
-    fi_json(['ok' => false, 'error' => 'owner_only', 'message' => 'حذف ماژول فقط برای مالک کل (Owner) مجاز است.'], 403);
+    fi_json(['ok' => false, 'error' => 'owner_only', 'message' => 'حذف ماژول فقط برای مالک سایت مجاز است.'], 403);
   }
   fi_require_reauth();
   if (!function_exists('fi_module_delete')) {

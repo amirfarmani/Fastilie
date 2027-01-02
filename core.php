@@ -46,7 +46,7 @@ if (!function_exists('mb_check_encoding')) {
 if (!defined('FASTILIE_ROOT')) {
   define('FASTILIE_ROOT', __DIR__);
 }
-const FASTILIE_VERSION = '0.9.8.34';
+const FASTILIE_VERSION = '0.9.8.41';
 
 function fi_config(bool $reload = false, string $root = FASTILIE_ROOT): array {
   static $c = null;

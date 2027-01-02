@@ -31,7 +31,7 @@ declare(strict_types=1);
 
     <?php if ($categories): ?>
       <div class="fi-table-wrap fi-mt-md">
-        <table class="fi-table fi-zebra">
+        <table class="fi-table fi-zebra" id="shopCatsTable" data-fi-paginate="10">
           <thead><tr><th>عنوان</th><th>نشانی</th><th>ترتیب</th><th class="fi-col-actions">عملیات</th></tr></thead>
           <tbody>
             <?php foreach ($categories as $c): ?>

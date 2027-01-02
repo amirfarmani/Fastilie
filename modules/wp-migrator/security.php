@@ -559,6 +559,18 @@ function fi_wpm_sanitize_html(string $html): string {
       $all = $dom->getElementsByTagName('*');
       foreach ($all as $el) {
         if (!$el->hasAttributes()) { continue; }
+        if (strtolower($el->nodeName) === 'img') {
+          $curSrc = trim((string)$el->getAttribute('src'));
+          if ($curSrc === '' || preg_match('/^data:/i', $curSrc)) {
+            foreach (['data-src', 'data-lazy-src', 'data-original', 'data-actualsrc'] as $lazyAttr) {
+              $lazyVal = trim((string)$el->getAttribute($lazyAttr));
+              if ($lazyVal !== '' && !preg_match('/^(javascript|vbscript|data):/i', $lazyVal)) {
+                $el->setAttribute('src', $lazyVal);
+                break;
+              }
+            }
+          }
+        }
         $toRemove = [];
         foreach ($el->attributes as $attr) {
           $name = strtolower($attr->nodeName);

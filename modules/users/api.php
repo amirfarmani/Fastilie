@@ -104,6 +104,45 @@ if (in_array($action, $adminActions, true)) {
     fi_json(['ok' => true, 'message' => 'کاربر حذف شد.']);
   }
 
+  if ($action === 'admin_update_user') {
+    $uid = trim((string)($in['user_id'] ?? ''));
+    $name = mb_substr(trim((string)($in['name'] ?? '')), 0, 120);
+    $email = strtolower(trim((string)($in['email'] ?? '')));
+    $mobile = trim((string)($in['mobile'] ?? ''));
+    if ($name === '') {
+      fi_json(['ok' => false, 'error' => 'invalid_name', 'message' => 'نام کاربر نمی‌تواند خالی باشد.'], 422);
+    }
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      fi_json(['ok' => false, 'error' => 'invalid_email', 'message' => 'نشانی ایمیل معتبر نیست.'], 422);
+    }
+    $users = fi_users_index_read(FASTILIE_ROOT);
+    $found = false;
+    foreach ($users as &$u) {
+      if (($u['id'] ?? '') === $uid) {
+        $u['name'] = $name;
+        $u['email'] = $email;
+        $u['mobile'] = $mobile;
+        $u['updated_at'] = gmdate('c');
+        $found = true;
+        break;
+      }
+    }
+    unset($u);
+    if (!$found) {
+      fi_json(['ok' => false, 'error' => 'user_not_found', 'message' => 'کاربر پیدا نشد.'], 404);
+    }
+    fi_users_index_write($users, FASTILIE_ROOT);
+    $prof = fi_users_profile_read($uid, FASTILIE_ROOT);
+    $prof['name'] = $name;
+    $prof['email'] = $email;
+    $prof['mobile'] = $mobile;
+    $prof['updated_at'] = gmdate('c');
+    if (function_exists('fi_users_profile_write')) {
+      fi_users_profile_write($uid, $prof, FASTILIE_ROOT);
+    }
+    fi_json(['ok' => true, 'message' => 'اطلاعات کاربر با موفقیت ذخیره شد.']);
+  }
+
   if ($action === 'admin_save_note') {
     $uid = (string)($in['user_id'] ?? '');
     if ($uid === '' || fi_users_find_by_id($uid, FASTILIE_ROOT) === null) {

@@ -950,6 +950,183 @@
     else setTimeout(run, 1200);
   };
 
+
+  /* Unified Designer Edition Pagination Component (v0.9.8.41) */
+  const toFaDigits = (n) => Number(n || 0).toLocaleString('fa-IR');
+
+  const buildPageWindow = (cur, total) => {
+    if (total <= 7) {
+      const out = [];
+      for (let i = 1; i <= total; i++) out.push(i);
+      return out;
+    }
+    const pages = [1];
+    let start = Math.max(2, cur - 1);
+    let end = Math.min(total - 1, cur + 1);
+    if (cur <= 3) { start = 2; end = 4; }
+    else if (cur >= total - 2) { start = total - 3; end = total - 1; }
+    if (start > 2) pages.push('...');
+    for (let i = start; i <= end; i++) pages.push(i);
+    if (end < total - 1) pages.push('...');
+    pages.push(total);
+    return pages;
+  };
+
+  const renderPager = (container, opts = {}) => {
+    if (!container) return;
+    const total = Math.max(0, Number(opts.total || 0));
+    const pageSizes = Array.isArray(opts.pageSizes) && opts.pageSizes.length ? opts.pageSizes : [10, 20, 50, 100];
+    const perPage = Math.max(1, Number(opts.perPage || pageSizes[0] || 10));
+    const totalPages = Math.max(1, Math.ceil(total / perPage));
+    const page = Math.min(totalPages, Math.max(1, Number(opts.page || 1)));
+    const minHide = opts.alwaysShow ? 0 : Math.min(perPage, pageSizes[0] || 10);
+
+    container.classList.add('fi-pager');
+    if (total === 0 || (total <= minHide && totalPages <= 1)) {
+      container.hidden = true;
+      container.textContent = '';
+      return;
+    }
+    container.hidden = false;
+    container.textContent = '';
+
+    const from = (page - 1) * perPage + 1;
+    const to = Math.min(total, page * perPage);
+
+    const info = document.createElement('div');
+    info.className = 'fi-pager-info';
+    info.append('نمایش ');
+    const sRange = document.createElement('strong');
+    sRange.textContent = `${toFaDigits(from)} تا ${toFaDigits(to)}`;
+    info.append(sRange, ' از ');
+    const sTot = document.createElement('strong');
+    sTot.textContent = toFaDigits(total);
+    info.append(sTot, ' مورد');
+
+    const controls = document.createElement('div');
+    controls.className = 'fi-pager-controls';
+
+    const nav = document.createElement('div');
+    nav.className = 'fi-pager-nav';
+    nav.setAttribute('role', 'navigation');
+    nav.setAttribute('aria-label', 'صفحه‌بندی');
+
+    const mkBtn = (label, targetPage, disabled, active, aria) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'fi-pager-btn' + (active ? ' is-active' : '');
+      b.disabled = !!disabled;
+      if (aria) b.setAttribute('aria-label', aria);
+      if (active) b.setAttribute('aria-current', 'page');
+      b.textContent = label;
+      if (!disabled && !active && typeof opts.onPageChange === 'function') {
+        b.addEventListener('click', () => opts.onPageChange(targetPage));
+      }
+      return b;
+    };
+
+    // RTL: right-pointing chevron (›) goes to previous page, left-pointing (‹) goes to next page
+    nav.appendChild(mkBtn('›', page - 1, page <= 1, false, 'صفحه قبلی'));
+    buildPageWindow(page, totalPages).forEach((item) => {
+      if (item === '...') {
+        const sp = document.createElement('span');
+        sp.className = 'fi-pager-ellipsis';
+        sp.textContent = '...';
+        nav.appendChild(sp);
+      } else {
+        nav.appendChild(mkBtn(toFaDigits(item), item, false, item === page, `صفحه ${toFaDigits(item)}`));
+      }
+    });
+    nav.appendChild(mkBtn('‹', page + 1, page >= totalPages, false, 'صفحه بعدی'));
+    controls.appendChild(nav);
+
+    if (typeof opts.onPerPageChange === 'function' && pageSizes.length > 1) {
+      const sep = document.createElement('span');
+      sep.className = 'fi-pager-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      controls.appendChild(sep);
+
+      const wrap = document.createElement('label');
+      wrap.className = 'fi-pager-size-wrap';
+      const sel = document.createElement('select');
+      sel.className = 'fi-pager-size';
+      sel.setAttribute('aria-label', 'تعداد نمایش در هر صفحه');
+      const sizes = pageSizes.includes(perPage) ? pageSizes : [...pageSizes, perPage].sort((a, b) => a - b);
+      sizes.forEach((sz) => {
+        const o = document.createElement('option');
+        o.value = String(sz);
+        o.textContent = `${toFaDigits(sz)} در صفحه`;
+        if (sz === perPage) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', () => opts.onPerPageChange(Number(sel.value || perPage)));
+      const chev = document.createElement('span');
+      chev.className = 'fi-pager-size-chev';
+      chev.setAttribute('aria-hidden', 'true');
+      chev.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+      wrap.append(sel, chev);
+      controls.appendChild(wrap);
+    }
+
+    container.append(info, controls);
+  };
+
+  const paginateList = (host, opts = {}) => {
+    if (!host) return null;
+    const rowSel = opts.rowSelector || (host.tagName === 'TABLE' ? 'tbody > tr' : ':scope > *');
+    let perPage = Math.max(1, Number(opts.perPage || host.dataset.fiPaginate || 10));
+    let curPage = 1;
+    const pageSizes = Array.isArray(opts.pageSizes) ? opts.pageSizes : [10, 20, 50, 100];
+
+    let pagerEl = opts.pagerEl || null;
+    if (!pagerEl) {
+      pagerEl = document.createElement('div');
+      pagerEl.className = 'fi-pager';
+      const anchor = host.closest('.fi-table-wrap, .wpm-table-wrap') || host;
+      anchor.insertAdjacentElement('afterend', pagerEl);
+    }
+
+    const getRows = () => Array.from(host.querySelectorAll(rowSel)).filter((el) => el.dataset.fiFiltered !== '0');
+
+    const apply = (resetPage = false) => {
+      if (resetPage) curPage = 1;
+      const rows = getRows();
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / perPage));
+      if (curPage > totalPages) curPage = totalPages;
+      const start = (curPage - 1) * perPage;
+      const end = start + perPage;
+      rows.forEach((el, idx) => {
+        el.style.display = (idx >= start && idx < end) ? '' : 'none';
+      });
+      renderPager(pagerEl, {
+        page: curPage,
+        perPage,
+        total,
+        pageSizes,
+        onPageChange: (p) => { curPage = p; apply(false); },
+        onPerPageChange: (sz) => { perPage = sz; curPage = 1; apply(false); },
+      });
+    };
+
+    const targetNode = host.tagName === 'TABLE' ? (host.tBodies[0] || host) : host;
+    const obs = new MutationObserver(() => apply(false));
+    obs.observe(targetNode, { childList: true });
+
+    host._fiPager = { refresh: apply, setPage: (p) => { curPage = p; apply(false); } };
+    apply(true);
+    return host._fiPager;
+  };
+
+  const initAutoPagers = () => {
+    document.querySelectorAll('[data-fi-paginate]').forEach((el) => {
+      if (el._fiPager) return;
+      const perPage = Number(el.dataset.fiPaginate || 10) || 10;
+      const rowSelector = el.dataset.fiRow || '';
+      paginateList(el, { perPage, rowSelector: rowSelector || undefined });
+    });
+  };
+
   const init = () => {
     initSidebar();
     initUpdateBadgeCheck();
@@ -957,9 +1134,10 @@
     initTabKeyboard();
     attachMediaPickers();
     document.querySelectorAll('textarea[data-fi-richtext]').forEach(attachToolbar);
-    const api = { openMediaPicker, attachToolbar, attachMediaPickers, toast, confirm: confirmDialog, prompt: promptDialog, copyModal, setBusy, openDrawer, closeDrawer };
+    const api = { openMediaPicker, attachToolbar, attachMediaPickers, toast, confirm: confirmDialog, prompt: promptDialog, copyModal, setBusy, openDrawer, closeDrawer, renderPager, paginateList };
     window.FastilieAdminUX = api;
     window.FastilieUX = api;
+    initAutoPagers();
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

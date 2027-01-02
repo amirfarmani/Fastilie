@@ -32,7 +32,7 @@ declare(strict_types=1);
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">
-        <table class="fi-table fi-zebra" id="couponsTable">
+        <table class="fi-table fi-zebra" id="couponsTable" data-fi-paginate="10">
           <thead>
             <tr>
               <th>کد تخفیف</th>

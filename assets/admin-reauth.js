@@ -16,7 +16,7 @@
     const u = (window.FASTILIE_ADMIN_USER && typeof window.FASTILIE_ADMIN_USER === 'object')
       ? window.FASTILIE_ADMIN_USER
       : {};
-    const name = String(u.name || u.username || 'مالک کل').trim() || 'مالک کل';
+    const name = String(u.name || u.username || 'مالک سایت').trim() || 'مالک سایت';
     const avatar = String(u.avatar || '').trim();
     const initial = String(u.initial || name.charAt(0) || 'م').trim() || 'م';
     return { name, avatar, initial };

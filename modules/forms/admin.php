@@ -49,7 +49,8 @@ $formLabelMap = [
   'newsletter' => 'عضویت خبرنامه', 'support' => 'پشتیبانی', 'feedback' => 'بازخورد',
   'booking' => 'رزرو وقت', 'register' => 'ثبت‌نام',
 ];
-$formTitle = static fn(string $slug): string => $formLabelMap[strtolower($slug)] ?? $slug;
+$customFormTitles = is_array($settings['form_titles'] ?? null) ? $settings['form_titles'] : [];
+$formTitle = static fn(string $slug): string => trim((string)($customFormTitles[strtolower($slug)] ?? '')) ?: ($formLabelMap[strtolower($slug)] ?? $slug);
 
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
 fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms', ['subtitle' => 'مدیریت پیام‌های دریافتی کاربران، فرم‌های تماس و اعضای خبرنامه']);
@@ -76,6 +77,7 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms', ['subtitle' =>
         <?php if ($selected !== ''): ?>
           <div class="fi-row-actions">
             <a class="fi-btn fi-btn--secondary fi-btn--sm" href="api.php?action=export_csv&form=<?= urlencode($selected) ?>"><?= fi_icon('download-cloud', 14) ?><span>خروجی اکسل</span></a>
+            <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="renameFormBtn" data-form="<?= $e($selected) ?>" data-title="<?= $e($formTitle($selected)) ?>"><?= fi_icon('edit-2', 14) ?><span>ویرایش نام فرم</span></button>
             <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" id="deleteFormBtn" data-form="<?= $e($selected) ?>"><?= fi_icon('trash', 14) ?><span>حذف این فرم</span></button>
           </div>
         <?php endif; ?>
@@ -268,6 +270,20 @@ fi_admin_shell_start('فرم‌ها و پیام‌ها', 'forms', ['subtitle' =>
     const fd = new FormData(e.currentTarget);
     const j = await post({ action: 'save_settings', enabled: fd.get('enabled') === '1', notify_email: fd.get('notify_email') || '', success_message: fd.get('success_message') || '' });
     if (j.ok) show('تنظیمات با موفقیت ذخیره شد.', true); else show('خطا در ذخیره تنظیمات.', false);
+  });
+
+  document.getElementById('renameFormBtn')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const form = btn.dataset.form || '';
+    const curTitle = btn.dataset.title || form;
+    if (!form) return;
+    const nextTitle = window.FastilieUX?.prompt
+      ? await window.FastilieUX.prompt('نام نمایشی جدید برای این فرم وارد کنید:', { title: 'ویرایش نام فرم', defaultValue: curTitle, confirmText: 'ذخیره' })
+      : prompt('نام نمایشی جدید فرم:', curTitle);
+    const clean = (nextTitle || '').trim();
+    if (!clean || clean === curTitle) return;
+    const j = await post({ action: 'rename_form', form, title: clean });
+    if (j.ok) location.reload(); else show(j.message || 'خطا در تغییر نام فرم.', false);
   });
 })();
 document.getElementById('fiFormsStatusSel')?.addEventListener('change', (e) => { e.target.form?.submit(); });

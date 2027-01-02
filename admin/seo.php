@@ -202,7 +202,7 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         <span>نوع کد وضعیت</span>
         <span>عملیات</span>
       </div>
-      <div id="redirectsList">
+      <div id="redirectsList" data-fi-paginate="10" data-fi-row=".redir-row">
         <?php foreach ($redirects as $r): $rc = (int)($r['code'] ?? 301); ?>
           <div class="redir-row">
             <input type="text" class="r-from" dir="ltr" value="<?= $e($r['from'] ?? '') ?>" placeholder="/old-url">
@@ -392,7 +392,8 @@ fi_admin_shell_start('سئو، نقشه سایت و ریدایرکت ۳۰۱', 's
         row.className = 'redir-row';
         row.innerHTML = '<input type="text" class="r-from" dir="ltr" placeholder="/old-url"><input type="text" class="r-to" dir="ltr" placeholder="/new-url/"><select class="r-code"><option value="301">301 — انتقال دائمی</option><option value="302">302 — انتقال موقت</option><option value="410">410 — حذف دائمی (Gone)</option></select><button type="button" class="fi-btn fi-btn--danger fi-btn--sm r-del">حذف</button>';
         bindRow(row);
-        redirList.appendChild(row);
+        redirList.prepend(row);
+        redirList._fiPager?.setPage(1);
       });
 
       document.getElementById('saveRedirsBtn')?.addEventListener('click', async () => {

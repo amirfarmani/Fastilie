@@ -369,6 +369,11 @@ if ($action === 'save_shipping') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'delete_shipping') {
+  $res = fi_shop_shipping_delete((int)($in['id'] ?? 0), FASTILIE_ROOT);
+  fi_json($res, !empty($res['ok']) ? 200 : 422);
+}
+
 if ($action === 'upload_digital') {
   if (!isset($_FILES['file']) || !is_array($_FILES['file'])) {
     fi_json(['ok' => false, 'error' => 'missing_file', 'message' => 'فایلی انتخاب نشده است.'], 422);

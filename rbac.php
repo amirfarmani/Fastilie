@@ -16,7 +16,7 @@ const FASTILIE_ROLES = [
 ];
 
 const FASTILIE_ROLE_LABELS = [
-  'owner' => 'مالک کل',
+  'owner' => 'مالک سایت',
   'admin' => 'مدیر سایت',
   'shop_manager' => 'اپراتور فروشگاه و سفارش‌ها',
   'editor' => 'نویسنده و ویرایشگر محتوا',
@@ -477,7 +477,7 @@ function fi_rbac_create_admin(array $input, string $root = FASTILIE_ROOT): array
 function fi_rbac_update_admin(string $targetUsername, array $input, string $root = FASTILIE_ROOT): array {
   $u = strtolower(trim($targetUsername));
   if ($u === '' || $u === 'owner') {
-    return ['ok' => false, 'error' => 'protected_account', 'message' => 'حساب مالک کل از این بخش قابل تغییر نیست.'];
+    return ['ok' => false, 'error' => 'protected_account', 'message' => 'حساب مالک سایت از این بخش قابل تغییر نیست.'];
   }
   $role = isset($input['role']) ? strtolower(trim((string)$input['role'])) : null;
   if ($role !== null && !in_array($role, ['admin', 'shop_manager', 'editor', 'seo'], true)) {
@@ -549,7 +549,7 @@ function fi_rbac_update_admin(string $targetUsername, array $input, string $root
 function fi_rbac_delete_admin(string $targetUsername, string $root = FASTILIE_ROOT): array {
   $u = strtolower(trim($targetUsername));
   if ($u === '' || $u === 'owner') {
-    return ['ok' => false, 'error' => 'protected_account', 'message' => 'حساب مالک کل قابل حذف نیست.'];
+    return ['ok' => false, 'error' => 'protected_account', 'message' => 'حساب مالک سایت قابل حذف نیست.'];
   }
   if ($u === strtolower(fi_admin_username())) {
     return ['ok' => false, 'error' => 'cannot_delete_self', 'message' => 'نمی‌توانید حساب کاربری فعال خودتان را حذف کنید.'];

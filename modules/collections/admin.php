@@ -106,7 +106,7 @@ fi_admin_shell_start('مجموعه‌های ساختاریافته', 'collection
         </div>
       <?php else: ?>
         <div class="fi-table-wrap">
-          <table class="fi-table fi-zebra fi-mobile-cards">
+          <table class="fi-table fi-zebra fi-mobile-cards" id="fiCollectionsTable" data-fi-paginate="10">
             <thead>
               <tr>
                 <th>عنوان</th>

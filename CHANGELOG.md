@@ -1,3 +1,53 @@
+## [0.9.8.39] - 2027-01-01
+### Fixed
+- **رفع کامل باگ عدم انتقال/نمایش تصاویر در مهاجرت وبلاگ (فقط بلاگ)**:
+  - ارتقای `fi_wpm_rewrite_media_urls()` برای بازنویسی آدرس تصاویر تغییراندازه‌داده‌شده وردپرس (`-1024x683.jpg`، `-scaled.jpg` و نام‌های فارسی کدگذاری‌شده) و حذف `srcset`های شکسته دامنه قدیمی تا مرورگر تصویر محلی `/uploads/wp-import/` را بارگذاری کند.
+  - ارتقای `fi_wpm_sanitize_html()` برای انتقال خودکار `data-src` / `data-lazy-src` به `src` در تصاویر Lazy-Load پیش از حذف placeholderهای `data:`.
+  - افزودن اسکن `rendered_html` و `data-lazy-src` و `featured_image_url` در `fi_wpm_collect_referenced_media()` (رفع حذف شدن عکس‌های داخل متن وبلاگ در حالت «فقط تصاویر استفاده‌شده» بسته ZIP).
+  - بررسی وجود فیزیکی فایل روی دیسک قبل از رد کردن رسانه‌های تکراری، ادغام نقشه رسانه‌های قبلی در `fi_wpm_backfill_deferred_media()`، و ترمیم خودکار کاور خالی یا لینک‌های قدیمی نوشته‌های قبلاً منتقل‌شده حتی در حالت `conflict_policy=skip`.
+  - گسترش هشدار وابستگی رسانه در مرحله ۲ به وبلاگ و برگه‌ها (علاوه بر محصولات) در صورت تیک‌نخوردن «رسانه‌ها و تصاویر».
+
+## [0.9.8.38] - 2027-01-01
+### Changed
+- بازطراحی کامل مودال سه‌حالته پیشرفت نصب/به‌روزرسانی هسته در `admin/updater.php` و `assets/fi-design.css` (حالت در حال نصب ۳ مرحله‌ای با نوار پیشرفت و نشانگر مرحله، حالت موفقیت با خلاصه تعداد فایل‌ها و نام فایل بکاپ، و حالت خطا/بازگشت خودکار با نمایش وضعیت سالم نسخه فعلی، بکاپ بازیابی‌شده، کد خطا و دکمه «مشاهده لاگ خطا») به‌همراه بازگرداندن `backup_file` و `current_version` در پاسخ بازگشت خودکار `updater.php`.
+
+## [0.9.8.37] - 2027-01-01
+### Added
+- **پشتیبان‌گیری خودکار قبل از انتقال (مرحله ۳)**: افزودن سوئیچ `#wpmAutoBackup` و اندپوینت `action=create_backup` متصل به موتور بکاپ کامل فستی‌لای (`fi_backup_create`) با fallback خودکار به اسنپ‌شات JSON (`fi_ai_sync_create_snapshot`).
+- **ردیف‌های نمونه بازشونده در جدول پیش‌نمایش (مرحله ۳)**: بازگرداندن تا ۵ نمونه واقعی (`samples`) از هر بخش در خروجی `fi_wpm_dry_run()` و نمایش بازشونده آن‌ها در جدول مرحله ۳.
+- **تخمین زمان باقی‌مانده حین انتقال (مرحله ۴)**: محاسبه میانگین سرعت پردازش دسته‌ها (با حذف زمان توقف موقت) و نمایش زمان تقریبی پایان کار در کنار درصد پیشرفت (`#wpmProgressEta`).
+- **جدول تاریخچه اختصاصی همگام‌سازی‌های افزایشی (مرحله ۴ تب ۳)**: ثبت مستقل هر اجرای `delta_sync` در `delta-history.json`، بازگرداندن آن در `action=sync_state` و نمایش جدول ۴ ستونه تاریخچه همگام‌سازی در تب ۳.
+
+## [0.9.8.36] - 2027-01-01
+### Changed
+- بازطراحی کامل رابط کاربری ۴ مرحله‌ای ماژول «مهاجرت از وردپرس» (`modules/wp-migrator/admin.php`, `assets/wp-migrator.css`, `assets/wp-migrator.js`, `assets/wp-migrator-v2.js`) دقیقاً مطابق طرح نهایی Designer Edition (استپر متصل با تیک سبز، کارت‌های انتخاب روش اتصال و دکمه چسباندن کلید در مرحله ۱، سه کارت مستقل دسته‌بندی‌شده با فیلترهای داخلی و خلاصه چسبان در مرحله ۲، نمای پیش‌نمایش و کارت‌های KPI در مرحله ۳، و کارت گزارش نهایی + تب‌بندی ۴تایی با شمارنده زنده در مرحله ۴) بدون تغییر در هسته و منطق بک‌اند.
+
+## [0.9.8.35] - 2027-01-01
+### Improved (WordPress Migrator UI Polish & Core Copy Cleanup)
+- **WordPress Migrator 4-Step UX (`modules/wp-migrator/admin.php`, `assets/wp-migrator.css`, `assets/wp-migrator.js`, `assets/wp-migrator-v2.js`)**:
+  - Added Step 1 security & trust sidebar alongside the existing ZIP and direct REST connection tabs (using native `--fi-*` tokens, zero external CDN).
+  - Grouped the 13 `ENTITY_GROUPS` in Step 2 into 3 logical categories (`فروشگاه و سفارش‌ها`, `وبلاگ، برگه‌ها و رسانه`, `ساختار سایت، فرم‌ها و ریدایرکت`) with a live sticky selection summary panel.
+  - Added 4 summary KPI cards and a client-side row filter (`همه بخش‌ها` / `فقط موارد دارای هشدار`) to Step 3 dry-run preview.
+  - Organized Step 4 final report cards into 4 hairline-underline tabs (`خلاصه و تطبیق`, `آدرس‌ها و لینک وبلاگ`, `همگام‌سازی تغییرات جدید`, `چک‌لیست انتقال دامنه`) while preserving returning-user access to `#wpmDeltaCard`.
+  - Fixed duplicate `class` attribute on `#wpmProgressFill` and replaced English jargon (`Delta Sync`, `Go-Live Checklist`, `JSON`, `REST`) with plain Persian UX copy.
+- **Core Copy Cleanup (`admin/views/setup-checklist.php`, `rbac.php`, `api/system.php`, `assets/admin-reauth.js`)**: Simplified technical jargon in setup checklist and unified role label from `مالک کل` to `مالک سایت`.
+- **Release Sync**: Bumped `VERSION`, `core.php`, `release-manifest.json`, and `tests/run-tests.php` to `0.9.8.35`.
+
+## [0.9.8.34] - 2027-01-01
+### Improved (WordPress Migrator Media Scope & Icon Polish)
+- **Smart Media Scope (`modules/wp-migrator/engine.php`, `modules/wp-migrator/importer-media.php`, `modules/wp-migrator/admin.php`)**: Added «فقط تصاویر استفاده‌شده در بخش‌های انتخاب‌شده» filter to avoid importing unused gallery media in both ZIP and REST modes.
+- **Admin Topbar Icon (`admin/layout.php`, `icons.php`)**: Verified and wired the `user` icon definition for profile settings link.
+
+## [0.9.8.33] - 2027-01-01
+### Fixed (WordPress Migrator Media Dependency & Blog URL Modes)
+- **Media Dependency UX (`assets/wp-migrator.js`)**: Fixed media dependency warning toggle and button wiring when selecting products alongside media.
+- **3-Mode Blog URL Structure (`modules/wp-migrator/report-audit.php`, `modules/wp-migrator/api.php`, `assets/wp-migrator-v2.js`)**: Added post-migration blog permalink structure selector (`/slug/`, `/blog/slug/`, `/blog/category/slug/`) with optional 301 redirects.
+
+## [0.9.8.32] - 2027-01-01
+### Fixed (WordPress Migrator Reliability & SEO Decoupling)
+- **Blog Import & Comments (`modules/wp-migrator/importer-content.php`)**: Fixed post deletion/overwrite bug during blog migration and stabilized comment import.
+- **SEO Decoupling (`modules/wp-migrator/admin.php`, `assets/wp-migrator.js`)**: Decoupled automatic 301 redirects from default migration presets so users opt in explicitly after review.
+
 ## [0.9.8.31] - 2027-01-01
 ### Improved & Added (Figma Designer Edition Storefront, Status Pages & Admin v3 UX)
 - **Settings & System Tabs (`admin/system.php`, `assets/fi-design.css`)**: Unified hairline-underline tab navigation across all 8 Settings/System sections including `تیم و دسترسی‌ها` (`?tab=rbac`), removing legacy boxed-tab overrides.

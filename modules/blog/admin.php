@@ -47,14 +47,17 @@ foreach ($posts as $p) {
 $allTags = array_values(array_unique(array_filter(array_merge(array_map('strval', (array)($data['tags'] ?? [])), array_keys($tagCounts)))));
 $editTags = array_values(array_filter(array_map('strval', (array)($editing['tags'] ?? []))));
 $siteHost = preg_replace('/[^a-zA-Z0-9.\-]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'site.ir')) ?: 'site.ir';
+$curPMode = function_exists('fi_blog_valid_permalink_mode') ? fi_blog_valid_permalink_mode((string)($data['permalink_mode'] ?? 'prefix')) : 'prefix';
+$bBase = function_exists('fi_route_base') ? fi_route_base('blog', FASTILIE_ROOT) : 'blog';
+$catSlugMap = function_exists('fi_blog_category_slug_map') ? fi_blog_category_slug_map($data) : [];
 
 require_once dirname(__DIR__, 2) . '/admin/layout.php';
 $pageHeading = $initialTab === 'editor'
   ? ($editing ? 'ویرایش مقاله' : 'نوشتن مقاله جدید')
-  : ($initialTab === 'settings' ? 'دسته‌بندی‌ها و برچسب‌ها' : 'مقالات و نوشته‌ها');
+  : ($initialTab === 'settings' ? 'دسته‌بندی‌ها و تنظیمات آدرس' : 'مقالات و نوشته‌ها');
 $pageSubtitle = $initialTab === 'editor'
   ? 'نوشتن، ویرایش و انتشار مقاله با خروجی سریع و بهینه برای موتورهای جستجو'
-  : ($initialTab === 'settings' ? 'سازمان‌دهی موضوعی مقالات و برچسب‌های پرکاربرد مجله فستی‌لای' : 'مدیریت، جستجو و انتشار مقالات وبلاگ');
+  : ($initialTab === 'settings' ? 'تنظیم ساختار آدرس مقالات (پرمالینک)، ویرایش دسته‌بندی‌ها، اسلاگ‌ها و برچسب‌های وبلاگ' : 'مدیریت، جستجو و انتشار مقالات وبلاگ');
 
 fi_admin_shell_start($pageHeading, 'blog', [
   'subtitle' => $pageSubtitle,
@@ -63,7 +66,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
 <div class="fi-page-wrap">
   <nav class="fi-tabs" role="tablist" aria-label="بخش‌های وبلاگ">
     <a class="fi-tab<?= $initialTab !== 'settings' ? ' active' : '' ?>" href="/modules/blog/admin.php">مقاله‌ها و نوشته‌ها</a>
-    <a class="fi-tab<?= $initialTab === 'settings' ? ' active' : '' ?>" href="/modules/blog/admin.php?tab=settings">دسته‌بندی‌ها و برچسب‌ها</a>
+    <a class="fi-tab<?= $initialTab === 'settings' ? ' active' : '' ?>" href="/modules/blog/admin.php?tab=settings">دسته‌بندی‌ها و تنظیمات آدرس</a>
   </nav>
   <div id="notice" class="fi-notice" role="status" aria-live="polite"></div>
 
@@ -123,8 +126,15 @@ fi_admin_shell_start($pageHeading, 'blog', [
                 </td>
                 <td>
                   <div class="fi-row-actions">
-                    <?php if ($st === 'published'): ?>
-                      <a class="fi-btn fi-btn--ghost fi-btn--sm" href="/blog/<?= $e(rawurlencode($slug)) ?>/" target="_blank" rel="noopener">مشاهده</a>
+                    <?php if ($st === 'published'):
+                      $pViewRow = $p;
+                      if (empty($pViewRow['category_slug']) && !empty($pViewRow['category']) && isset($catSlugMap[$pViewRow['category']])) {
+                        $pViewRow['category_slug'] = $catSlugMap[$pViewRow['category']];
+                      }
+                      $postLiveHref = function_exists('fi_blog_post_path') ? fi_blog_post_path($pViewRow, $curPMode, FASTILIE_ROOT, true) : ('/' . $bBase . '/' . rawurlencode($slug) . '/');
+                      if ($postLiveHref === '') $postLiveHref = '/' . $bBase . '/' . rawurlencode($slug) . '/';
+                    ?>
+                      <a class="fi-btn fi-btn--ghost fi-btn--sm" href="<?= $e($postLiveHref) ?>" target="_blank" rel="noopener">مشاهده</a>
                     <?php endif; ?>
                     <a class="fi-btn fi-btn--secondary fi-btn--sm" href="?edit=<?= $e($p['id'] ?? '') ?>">ویرایش</a>
                     <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" data-delete="<?= $e($p['id'] ?? '') ?>">حذف</button>
@@ -135,14 +145,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
           </tbody>
         </table>
       </div>
-      <div class="fi-toolbar fi-mt-14 fi-m-0" id="blogPagination" hidden>
-        <span class="fi-help" id="blogPageInfo"></span>
-        <div class="fi-row-actions">
-          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="blogPrevPage">قبلی</button>
-          <div id="blogPageNums" class="fi-row-actions"></div>
-          <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" id="blogNextPage">بعدی</button>
-        </div>
-      </div>
+      <div class="fi-pager" id="blogPagination" hidden></div>
     <?php endif; ?>
   </section>
 
@@ -240,10 +243,20 @@ fi_admin_shell_start($pageHeading, 'blog', [
             <div class="fi-tag-chips" id="postTagsList"></div>
           </div>
 
+          <?php
+            $editCatName = trim((string)($editing['category'] ?? ''));
+            $editCatSlug = '';
+            if ($curPMode === 'category' && $editCatName !== '') {
+              $editCatSlug = $catSlugMap[$editCatName] ?? (function_exists('fi_blog_slugify_segment') ? fi_blog_slugify_segment($editCatName) : '');
+            }
+            $editorPrefix = $curPMode === 'root'
+              ? ($siteHost . '/')
+              : ($curPMode === 'category' && $editCatSlug !== '' ? ($siteHost . '/' . $bBase . '/' . $editCatSlug . '/') : ($siteHost . '/' . $bBase . '/'));
+          ?>
           <label class="fi-field fi-m-0">
             <span>نشانی مقاله</span>
             <div class="fi-url-prefix-wrap" dir="ltr">
-              <span class="fi-url-prefix" dir="ltr"><?= $e($siteHost) ?>/blog/</span>
+              <span class="fi-url-prefix" id="postUrlPrefix" dir="ltr"><?= $e($editorPrefix) ?></span>
               <input name="slug" id="postSlugInput" class="fi-input fi-dir-ltr" dir="ltr" maxlength="180" required value="<?= $e($editing['slug'] ?? '') ?>" placeholder="article-slug">
             </div>
           </label>
@@ -283,8 +296,44 @@ fi_admin_shell_start($pageHeading, 'blog', [
     </form>
   </section>
 
-  <!-- TAB 3: Categories & Tags (2-Column Stitch Layout) + Collapsible Blog Settings -->
+  <!-- TAB 3: Permalink Settings + Categories & Tags (2-Column Stitch Layout) -->
   <section class="<?= $initialTab === 'settings' ? '' : 'fi-tab-hidden' ?> fi-stack-md" id="tab-settings">
+    <?php if ($canEditBlogSettings): ?>
+      <div class="fi-card fi-stack-sm" id="blogPermalinkCard">
+        <div class="fi-card-hd fi-m-0">
+          <div>
+            <h2 class="fi-card-title">ساختار آدرس مقالات (پرمالینک) و تنظیمات وبلاگ</h2>
+            <p class="fi-help fi-m-0">الگوی نشانی مقالات را مطابق سایت فعلی یا وردپرس قبلی انتخاب کنید تا همه صفحات استاتیک و ریدایرکت‌های ۳۰۱ خودکار تنظیم شوند.</p>
+          </div>
+        </div>
+        <form id="settingsForm" class="fi-stack-sm">
+          <div class="fi-grid-2">
+            <label class="fi-field fi-m-0"><span>عنوان وبلاگ</span><input name="title" class="fi-input" maxlength="160" value="<?= $e($data['title'] ?? 'وبلاگ') ?>"></label>
+            <label class="fi-field fi-m-0"><span>توضیحات وبلاگ</span><input name="description" class="fi-input" maxlength="500" value="<?= $e($data['description'] ?? 'آخرین نوشته‌ها و مطالب') ?>"></label>
+          </div>
+          <label class="fi-field fi-m-0">
+            <span>ساختار آدرس مقالات (لینک یکتا)</span>
+            <select name="permalink_mode" id="blogPermalinkSelect" class="fi-select">
+              <option value="prefix"<?= $curPMode === 'prefix' ? ' selected' : '' ?>>کوتاه با پیشوند وبلاگ — /<?= $e($bBase) ?>/نام-مقاله/ (پیشنهادی)</option>
+              <option value="root"<?= $curPMode === 'root' ? ' selected' : '' ?>>مستقیم روی دامنه اصلی (بدون /<?= $e($bBase) ?>/) — /نام-مقاله/</option>
+              <option value="category"<?= $curPMode === 'category' ? ' selected' : '' ?>>همراه با نام دسته‌بندی — /<?= $e($bBase) ?>/دسته‌بندی/نام-مقاله/</option>
+            </select>
+            <span class="fi-help" id="blogPermalinkPreview" dir="ltr"></span>
+          </label>
+          <label class="fi-switch-row">
+            <span class="fi-switch-row-label">ساخت خودکار ریدایرکت ۳۰۱ از آدرس‌های قبلی (و مسیرهای منتقل‌شده از وردپرس) به آدرس جدید</span>
+            <span class="fi-pill-switch">
+              <input type="checkbox" name="auto_redirects" id="blogAutoRedirects" value="1" checked>
+              <span class="fi-pill-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="fi-form-actions">
+            <button class="fi-btn fi-btn--primary" type="submit" id="saveBlogSettingsBtn">ذخیره و بازسازی صفحات وبلاگ</button>
+          </div>
+        </form>
+      </div>
+    <?php endif; ?>
+
     <div id="taxonomy" class="fi-editor-grid">
       <!-- Right: Categories Table -->
       <div class="fi-card">
@@ -297,8 +346,37 @@ fi_admin_shell_start($pageHeading, 'blog', [
         </div>
 
         <div id="taxNewCatBox" class="fi-cat-add-row fi-mb-12 fi-tab-hidden">
-          <input type="text" id="settingsCatInput" class="fi-input fi-flex-1" placeholder="نام دسته‌بندی جدید…">
+          <input type="text" id="settingsCatInput" class="fi-input fi-flex-1" placeholder="نام دسته‌بندی جدید…" maxlength="80">
+          <input type="text" id="settingsCatSlugInput" class="fi-input fi-flex-1 fi-dir-ltr" dir="ltr" placeholder="اسلاگ آدرس (اختیاری، مثلاً seo-tips)" maxlength="80">
           <button type="button" id="settingsAddCatBtn" class="fi-btn fi-btn--primary fi-btn--sm">ثبت دسته‌بندی</button>
+        </div>
+
+        <div id="taxEditCatBox" class="fi-subpanel fi-mb-12 fi-stack-sm fi-tab-hidden">
+          <div class="fi-flex-between">
+            <strong id="editCatBoxTitle">ویرایش دسته‌بندی</strong>
+            <button type="button" id="cancelEditCatBtn" class="fi-btn fi-btn--ghost fi-btn--sm">انصراف</button>
+          </div>
+          <input type="hidden" id="editCatOldName">
+          <div class="fi-grid-2">
+            <label class="fi-field fi-m-0">
+              <span>نام جدید دسته‌بندی</span>
+              <input type="text" id="editCatNameInput" class="fi-input" maxlength="80" placeholder="نام دسته‌بندی…">
+            </label>
+            <label class="fi-field fi-m-0">
+              <span>اسلاگ آدرس (Slug)</span>
+              <input type="text" id="editCatSlugInput" class="fi-input fi-dir-ltr" dir="ltr" maxlength="80" placeholder="مثلاً: seo-content">
+            </label>
+          </div>
+          <label class="fi-switch-row">
+            <span class="fi-switch-row-label">ثبت خودکار ریدایرکت ۳۰۱ در صورت تغییر آدرس مقالات این دسته‌بندی</span>
+            <span class="fi-pill-switch">
+              <input type="checkbox" id="editCatAutoRedir" value="1" checked>
+              <span class="fi-pill-track" aria-hidden="true"></span>
+            </span>
+          </label>
+          <div class="fi-form-actions">
+            <button type="button" id="saveEditCatBtn" class="fi-btn fi-btn--primary fi-btn--sm">ذخیره تغییرات دسته‌بندی</button>
+          </div>
         </div>
 
         <?php if (!$categories): ?>
@@ -307,25 +385,30 @@ fi_admin_shell_start($pageHeading, 'blog', [
           </div>
         <?php else: ?>
           <div class="fi-table-wrap">
-            <table class="fi-table fi-zebra" id="taxCatsTable">
+            <table class="fi-table fi-zebra" id="taxCatsTable" data-fi-paginate="10">
               <thead>
                 <tr>
                   <th>نام دسته‌بندی</th>
-                  <th class="fi-col-130">تعداد مقالات</th>
+                  <th class="fi-col-140">اسلاگ آدرس</th>
+                  <th class="fi-col-110">تعداد مقالات</th>
                   <th class="fi-col-110">وضعیت</th>
-                  <th class="fi-col-110">عملیات</th>
+                  <th class="fi-col-160">عملیات</th>
                 </tr>
               </thead>
               <tbody>
                 <?php foreach ($categories as $cat):
                   $cnt = (int)($catCounts[$cat] ?? 0);
+                  $cSlug = $catSlugMap[$cat] ?? '';
+                  $cSlugDisplay = $cSlug !== '' ? $cSlug : (function_exists('fi_blog_slugify_segment') ? fi_blog_slugify_segment($cat) : '');
                 ?>
-                  <tr data-cat-name="<?= $e(mb_strtolower($cat)) ?>">
+                  <tr data-cat-name="<?= $e(mb_strtolower($cat . ' ' . $cSlugDisplay)) ?>">
                     <td><div class="fi-cell-title"><?= $e($cat) ?></div></td>
+                    <td class="fi-cell-muted fi-dir-ltr" dir="ltr"><?= $cSlugDisplay !== '' ? $e($cSlugDisplay) : '—' ?></td>
                     <td><?= $cnt ?> مقاله</td>
                     <td><span class="fi-badge <?= $cnt > 0 ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= $cnt > 0 ? 'فعال' : 'بدون مقاله' ?></span></td>
                     <td>
                       <div class="fi-row-actions">
+                        <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm" data-edit-cat="<?= $e($cat) ?>" data-edit-slug="<?= $e($cSlug) ?>"><?= fi_icon('edit-2', 14) ?><span>ویرایش</span></button>
                         <button type="button" class="fi-btn fi-btn--danger fi-btn--sm" data-del-cat="<?= $e($cat) ?>"><?= fi_icon('trash', 14) ?><span>حذف</span></button>
                       </div>
                     </td>
@@ -357,7 +440,8 @@ fi_admin_shell_start($pageHeading, 'blog', [
               <span class="fi-tag-chip">
                 <span><?= $e($tg) ?></span>
                 <?php if ($tCnt > 0): ?><small class="fi-muted-xs"><?= $tCnt ?></small><?php endif; ?>
-                <button type="button" data-del-tag="<?= $e($tg) ?>" aria-label="حذف برچسب">×</button>
+                <button type="button" data-edit-tag="<?= $e($tg) ?>" aria-label="ویرایش برچسب" title="ویرایش برچسب">✎</button>
+                <button type="button" data-del-tag="<?= $e($tg) ?>" aria-label="حذف برچسب" title="حذف برچسب">×</button>
               </span>
             <?php endforeach; ?>
           <?php endif; ?>
@@ -369,35 +453,16 @@ fi_admin_shell_start($pageHeading, 'blog', [
       <details class="fi-set-advanced">
         <summary class="fi-set-advanced-sum">
           <span class="fi-set-advanced-hd">
-            <strong>تنظیمات پایه وبلاگ و قالب اختصاصی</strong>
-            <span>عنوان صفحه اصلی وبلاگ، توضیحات سئو و آپلود قالب HTML اختصاصی</span>
+            <strong>قالب HTML اختصاصی وبلاگ (پیشرفته)</strong>
+            <span>آپلود یا بازنشانی قالب سفارشی لیست مقالات و صفحه تکی مقاله</span>
           </span>
           <span class="fi-set-advanced-chev" aria-hidden="true"><?= fi_icon('chevron-down', 15) ?></span>
         </summary>
         <div class="fi-card fi-stack-md">
-          <form id="settingsForm">
-            <?php $curPMode = function_exists('fi_blog_valid_permalink_mode') ? fi_blog_valid_permalink_mode((string)($data['permalink_mode'] ?? 'prefix')) : 'prefix'; $bBase = function_exists('fi_route_base') ? fi_route_base('blog', FASTILIE_ROOT) : 'blog'; ?>
-            <div class="fi-grid-2">
-              <label class="fi-field"><span>عنوان وبلاگ</span><input name="title" class="fi-input" maxlength="160" value="<?= $e($data['title'] ?? 'وبلاگ') ?>"></label>
-              <label class="fi-field"><span>توضیحات وبلاگ</span><input name="description" class="fi-input" maxlength="500" value="<?= $e($data['description'] ?? 'آخرین نوشته‌ها و مطالب') ?>"></label>
-            </div>
-            <label class="fi-field fi-mt-sm">
-              <span>ساختار آدرس مقالات (لینک یکتا)</span>
-              <select name="permalink_mode" class="fi-select">
-                <option value="prefix"<?= $curPMode === 'prefix' ? ' selected' : '' ?>>کوتاه با پیشوند وبلاگ — /<?= $e($bBase) ?>/نام-مقاله/ (پیشنهادی)</option>
-                <option value="root"<?= $curPMode === 'root' ? ' selected' : '' ?>>مستقیم روی دامنه اصلی (بدون /<?= $e($bBase) ?>/) — /نام-مقاله/</option>
-                <option value="category"<?= $curPMode === 'category' ? ' selected' : '' ?>>همراه با نام دسته‌بندی — /<?= $e($bBase) ?>/دسته‌بندی/نام-مقاله/</option>
-              </select>
-            </label>
-            <div class="fi-form-actions">
-              <button class="fi-btn fi-btn--primary" type="submit">ذخیره تنظیمات وبلاگ</button>
-            </div>
-          </form>
-
           <div class="fi-grid-2">
             <form class="fi-subpanel" data-tpl-form="index">
               <div class="fi-flex-between fi-mb-sm">
-                <b>قالب لیست مقالات (/blog/)</b>
+                <b>قالب لیست مقالات (/<?= $e($bBase) ?>/)</b>
                 <span class="fi-badge <?= $idxTpl['source'] !== 'default' ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= $e($idxTpl['label']) ?></span>
               </div>
               <input type="file" name="template_file" accept=".html,.htm" required class="fi-input fi-mb-sm">
@@ -410,7 +475,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
 
             <form class="fi-subpanel" data-tpl-form="post">
               <div class="fi-flex-between fi-mb-sm">
-                <b>قالب تکی مقاله (/blog/slug/)</b>
+                <b>قالب تکی مقاله (/<?= $e($bBase) ?>/slug/)</b>
                 <span class="fi-badge <?= $postTpl['source'] !== 'default' ? 'fi-badge--ok' : 'fi-badge--neutral' ?>"><?= $e($postTpl['label']) ?></span>
               </div>
               <input type="file" name="template_file" accept=".html,.htm" required class="fi-input fi-mb-sm">
@@ -438,9 +503,8 @@ fi_admin_shell_start($pageHeading, 'blog', [
     if (window.FastilieUX?.toast) window.FastilieUX.toast(text, bad ? 'error' : 'success', opts);
   };
 
-  // Posts table search, category, status filter + pagination
-  let activeStatus = 'all', activeCat = '', curPage = 1;
-  const PER_PAGE = 20;
+  // Posts table search, category, status filter + unified Designer Edition pagination
+  let activeStatus = 'all', activeCat = '', curPage = 1, perPage = 10;
   const toFaNum = (n) => Number(n || 0).toLocaleString('fa-IR');
   const filterTable = (resetPage = true) => {
     if (resetPage) curPage = 1;
@@ -452,42 +516,31 @@ fi_admin_shell_start($pageHeading, 'blog', [
       const okQ = !q || (tr.dataset.search || '').includes(q);
       return okSt && okCat && okQ;
     });
-    const totalPages = Math.max(1, Math.ceil(matched.length / PER_PAGE));
+    const totalPages = Math.max(1, Math.ceil(matched.length / perPage));
     if (curPage > totalPages) curPage = totalPages;
-    const start = (curPage - 1) * PER_PAGE, end = start + PER_PAGE;
+    const start = (curPage - 1) * perPage, end = start + perPage;
     const visibleSet = new Set(matched.slice(start, end));
     rows.forEach((tr) => { tr.style.display = visibleSet.has(tr) ? '' : 'none'; });
     const pager = document.getElementById('blogPagination');
-    if (pager) {
-      pager.hidden = totalPages <= 1;
-      const info = document.getElementById('blogPageInfo');
-      if (info) info.textContent = `صفحه ${toFaNum(curPage)} از ${toFaNum(totalPages)} (${toFaNum(matched.length)} مقاله)`;
-      const prev = document.getElementById('blogPrevPage'), next = document.getElementById('blogNextPage');
-      if (prev) prev.disabled = curPage <= 1;
-      if (next) next.disabled = curPage >= totalPages;
-      const nums = document.getElementById('blogPageNums');
-      if (nums) {
-        nums.textContent = '';
-        for (let i = Math.max(1, curPage - 2); i <= Math.min(totalPages, curPage + 2); i++) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'fi-btn fi-btn--sm ' + (i === curPage ? 'fi-btn--primary' : 'fi-btn--secondary');
-          b.textContent = toFaNum(i);
-          b.addEventListener('click', () => { curPage = i; filterTable(false); });
-          nums.appendChild(b);
-        }
-      }
+    if (pager && window.FastilieUX && typeof window.FastilieUX.renderPager === 'function') {
+      window.FastilieUX.renderPager(pager, {
+        page: curPage,
+        perPage,
+        total: matched.length,
+        pageSizes: [10, 20, 50, 100],
+        onPageChange: (p) => { curPage = p; filterTable(false); },
+        onPerPageChange: (sz) => { perPage = sz; curPage = 1; filterTable(false); },
+      });
     }
   };
   document.getElementById('blogSearch')?.addEventListener('input', () => filterTable(true));
   document.getElementById('blogCatFilter')?.addEventListener('change', (e) => { activeCat = e.target.value || ''; filterTable(true); });
-  document.getElementById('blogPrevPage')?.addEventListener('click', () => { if (curPage > 1) { curPage--; filterTable(false); } });
-  document.getElementById('blogNextPage')?.addEventListener('click', () => { curPage++; filterTable(false); });
   document.querySelectorAll('#blogStatusFilter .fi-pill').forEach((p) => {
     p.addEventListener('click', () => {
       activeStatus = p.dataset.st || 'all';
       document.querySelectorAll('#blogStatusFilter .fi-pill').forEach((x) => x.classList.toggle('active', x === p));
       filterTable(true);
+  window.addEventListener('DOMContentLoaded', () => filterTable(false), { once: true });
     });
   });
   filterTable(true);
@@ -502,11 +555,14 @@ fi_admin_shell_start($pageHeading, 'blog', [
   document.getElementById('taxCatSearch')?.addEventListener('input', (e) => {
     const q = (e.target.value || '').trim().toLowerCase();
     let vis = 0;
+    const tbl = document.getElementById('taxCatsTable');
     document.querySelectorAll('#taxCatsTable tbody tr').forEach((tr) => {
       const ok = !q || (tr.dataset.catName || '').includes(q);
-      tr.style.display = ok ? '' : 'none';
+      tr.dataset.fiFiltered = ok ? '1' : '0';
+      if (!ok) tr.style.display = 'none';
       if (ok) vis++;
     });
+    tbl?._fiPager?.refresh(true);
     const cnt = document.getElementById('taxCatCount');
     if (cnt) cnt.textContent = `نمایش ${toFaNum(vis)} دسته‌بندی`;
   });
@@ -600,14 +656,84 @@ fi_admin_shell_start($pageHeading, 'blog', [
     return j;
   }
 
+  // Live permalink preview & dynamic editor URL prefix
+  const BLOG_HOST = <?= json_encode($siteHost, JSON_UNESCAPED_UNICODE) ?>;
+  const BLOG_BASE = <?= json_encode($bBase, JSON_UNESCAPED_UNICODE) ?>;
+  const BLOG_PMODE = <?= json_encode($curPMode, JSON_UNESCAPED_UNICODE) ?>;
+  const CAT_SLUG_MAP = <?= json_encode($catSlugMap, JSON_UNESCAPED_UNICODE) ?>;
+
+  const pSelect = document.getElementById('blogPermalinkSelect');
+  const pPreview = document.getElementById('blogPermalinkPreview');
+  const syncPermalinkPreview = () => {
+    if (!pSelect || !pPreview) return;
+    const m = pSelect.value || 'prefix';
+    if (m === 'root') pPreview.textContent = 'نمونه آدرس: https://' + BLOG_HOST + '/sample-article/';
+    else if (m === 'category') pPreview.textContent = 'نمونه آدرس: https://' + BLOG_HOST + '/' + BLOG_BASE + '/category-slug/sample-article/';
+    else pPreview.textContent = 'نمونه آدرس: https://' + BLOG_HOST + '/' + BLOG_BASE + '/sample-article/';
+  };
+  pSelect?.addEventListener('change', syncPermalinkPreview);
+  syncPermalinkPreview();
+
+  const postCatSel = document.getElementById('postCategorySelect');
+  const postUrlPrefixEl = document.getElementById('postUrlPrefix');
+  const syncEditorUrlPrefix = () => {
+    if (!postUrlPrefixEl) return;
+    if (BLOG_PMODE === 'root') { postUrlPrefixEl.textContent = BLOG_HOST + '/'; return; }
+    if (BLOG_PMODE === 'category') {
+      const cat = (postCatSel?.value || '').trim();
+      const cSlug = cat ? (CAT_SLUG_MAP[cat] || cat.replace(/[\s_]+/g, '-')) : '';
+      postUrlPrefixEl.textContent = cSlug ? (BLOG_HOST + '/' + BLOG_BASE + '/' + cSlug + '/') : (BLOG_HOST + '/' + BLOG_BASE + '/');
+      return;
+    }
+    postUrlPrefixEl.textContent = BLOG_HOST + '/' + BLOG_BASE + '/';
+  };
+  postCatSel?.addEventListener('change', syncEditorUrlPrefix);
+
   // Categories & Tags actions
   document.getElementById('settingsAddCatBtn')?.addEventListener('click', async () => {
     const inp = document.getElementById('settingsCatInput');
+    const slugInp = document.getElementById('settingsCatSlugInput');
     const name = (inp?.value || '').trim();
+    const slug = (slugInp?.value || '').trim();
     if (!name) return;
-    try { await call({ action: 'save_category', name }); show('دسته‌بندی اضافه شد.'); setTimeout(() => { location.href = 'admin.php?tab=settings#taxonomy'; }, 400); }
+    try { await call({ action: 'save_category', name, slug }); show('دسته‌بندی اضافه شد.'); setTimeout(() => { location.href = 'admin.php?tab=settings#taxonomy'; }, 400); }
     catch (x) { show(x.message, true); }
   });
+
+  const editCatBox = document.getElementById('taxEditCatBox');
+  const editCatOldEl = document.getElementById('editCatOldName');
+  const editCatNameEl = document.getElementById('editCatNameInput');
+  const editCatSlugEl = document.getElementById('editCatSlugInput');
+  const editCatTitleEl = document.getElementById('editCatBoxTitle');
+  const editCatRedirEl = document.getElementById('editCatAutoRedir');
+  document.querySelectorAll('[data-edit-cat]').forEach((b) => b.addEventListener('click', () => {
+    const oldName = b.dataset.editCat || '';
+    const oldSlug = b.dataset.editSlug || '';
+    if (!editCatBox || !oldName) return;
+    if (editCatOldEl) editCatOldEl.value = oldName;
+    if (editCatNameEl) editCatNameEl.value = oldName;
+    if (editCatSlugEl) editCatSlugEl.value = oldSlug;
+    if (editCatTitleEl) editCatTitleEl.textContent = 'ویرایش دسته‌بندی «' + oldName + '»';
+    editCatBox.classList.remove('fi-tab-hidden');
+    editCatBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    editCatNameEl?.focus();
+  }));
+  document.getElementById('cancelEditCatBtn')?.addEventListener('click', () => {
+    editCatBox?.classList.add('fi-tab-hidden');
+  });
+  document.getElementById('saveEditCatBtn')?.addEventListener('click', async () => {
+    const old_name = (editCatOldEl?.value || '').trim();
+    const new_name = (editCatNameEl?.value || '').trim();
+    const slug = (editCatSlugEl?.value || '').trim();
+    const auto_redirects = !!(editCatRedirEl && editCatRedirEl.checked);
+    if (!old_name || !new_name) { show('نام دسته‌بندی نمی‌تواند خالی باشد.', true); return; }
+    try {
+      const res = await call({ action: 'rename_category', old_name, new_name, slug, auto_redirects });
+      show(res.message || 'دسته‌بندی ویرایش شد.');
+      setTimeout(() => { location.href = 'admin.php?tab=settings#taxonomy'; }, 550);
+    } catch (x) { show(x.message, true); }
+  });
+
   document.querySelectorAll('[data-del-cat]').forEach((b) => b.addEventListener('click', async () => {
     const name = b.dataset.delCat || '';
     if (!name || !(await FastilieUX.confirm('حذف دسته‌بندی «' + name + '»؟ مقالات آن بدون دسته‌بندی می‌شوند.'))) return;
@@ -621,6 +747,20 @@ fi_admin_shell_start($pageHeading, 'blog', [
     try { await call({ action: 'save_tag', name }); show('برچسب اضافه شد.'); setTimeout(() => { location.href = 'admin.php?tab=settings#taxonomy'; }, 400); }
     catch (x) { show(x.message, true); }
   });
+  document.querySelectorAll('[data-edit-tag]').forEach((b) => b.addEventListener('click', async () => {
+    const old_name = b.dataset.editTag || '';
+    if (!old_name) return;
+    const new_name = window.FastilieUX?.prompt
+      ? await window.FastilieUX.prompt('نام جدید برچسب را وارد کنید:', { title: 'ویرایش برچسب', defaultValue: old_name, confirmText: 'ذخیره' })
+      : prompt('نام جدید برچسب:', old_name);
+    const clean = (new_name || '').trim();
+    if (!clean || clean === old_name) return;
+    try {
+      const res = await call({ action: 'rename_tag', old_name, new_name: clean });
+      show(res.message || 'برچسب ویرایش شد.');
+      setTimeout(() => { location.href = 'admin.php?tab=settings#taxonomy'; }, 400);
+    } catch (x) { show(x.message, true); }
+  }));
   document.querySelectorAll('[data-del-tag]').forEach((b) => b.addEventListener('click', async () => {
     const name = b.dataset.delTag || '';
     if (!name) return;
@@ -655,9 +795,18 @@ fi_admin_shell_start($pageHeading, 'blog', [
 
   document.getElementById('settingsForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = document.getElementById('saveBlogSettingsBtn');
     const d = Object.fromEntries(new FormData(e.currentTarget).entries());
-    try { await call({ action: 'save_settings', ...d }); show('تنظیمات وبلاگ ذخیره شد.'); }
-    catch (x) { show(x.message, true); }
+    d.auto_redirects = !!document.getElementById('blogAutoRedirects')?.checked;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await call({ action: 'save_settings', ...d });
+      show(res.message || 'تنظیمات وبلاگ ذخیره شد.');
+    } catch (x) {
+      show(x.message, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   document.querySelectorAll('[data-tpl-form]').forEach((form) => {
@@ -705,7 +854,7 @@ fi_admin_shell_start($pageHeading, 'blog', [
     try {
       const res = await call({ action: 'save_post', ...d });
       const slug = (res.post?.slug || d.slug || '').trim();
-      const postHref = slug ? ('../../blog/' + encodeURIComponent(slug) + '/') : '';
+      const postHref = res.post_url || (slug ? ('/' + BLOG_BASE + '/' + encodeURIComponent(slug) + '/') : '');
       const opts = (postHref && targetStatus === 'published') ? { action: { label: 'مشاهده مقاله ↗', href: postHref, external: true } } : {};
       show(targetStatus === 'published' ? 'مقاله منتشر شد.' : 'مقاله به‌عنوان پیش‌نویس ذخیره شد.', false, opts);
       setTimeout(() => { location.href = 'admin.php'; }, 1200);

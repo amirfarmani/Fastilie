@@ -148,7 +148,7 @@ fi_admin_shell_start('دیتابیس، مدیران و بکاپ', 'system', ['su
         <p class="sys-v2-empty">هنوز رویداد امنیتی یا سیستمی ثبت نشده است.</p>
       <?php else: ?>
         <div class="fi-table-wrap">
-          <table class="sys-v2-log-table" id="sysAuditTable">
+          <table class="sys-v2-log-table" id="sysAuditTable" data-fi-paginate="10">
             <thead>
               <tr>
                 <th>زمان</th>

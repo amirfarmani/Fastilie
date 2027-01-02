@@ -61,7 +61,7 @@ declare(strict_types=1);
 
     <?php if ($shipping): ?>
       <div class="fi-table-wrap fi-mt-md">
-        <table class="fi-table fi-zebra">
+        <table class="fi-table fi-zebra" id="shopShippingTable" data-fi-paginate="10">
           <thead><tr><th>کد</th><th>عنوان</th><th>هزینه پایه / مازاد</th><th>استان‌ها</th><th>ارسال رایگان از</th><th>وضعیت</th><th>عملیات</th></tr></thead>
           <tbody>
             <?php foreach ($shipping as $sp): ?>
@@ -77,7 +77,7 @@ declare(strict_types=1);
                 <td><?= !empty($sp['provinces']) ? $e(implode('، ', $sp['provinces'])) : 'سراسری (۳۱ استان)' ?></td>
                 <td><?= $sp['free_over'] !== null ? $e($fmtPrice((int)$sp['free_over'])) : '—' ?></td>
                 <td><span class="fi-badge <?= !empty($sp['enabled']) ? 'fi-badge--ok' : 'fi-badge--warn' ?>"><?= !empty($sp['enabled']) ? 'فعال' : 'غیرفعال' ?></span></td>
-                <td><div class="fi-row-actions"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm edit-ship-btn" data-json="<?= $e(json_encode($sp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">ویرایش</button></div></td>
+                <td><div class="fi-row-actions"><button type="button" class="fi-btn fi-btn--secondary fi-btn--sm edit-ship-btn" data-json="<?= $e(json_encode($sp, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>">ویرایش</button><button type="button" class="fi-btn fi-btn--danger fi-btn--sm del-ship-btn" data-id="<?= (int)$sp['id'] ?>" data-title="<?= $e($sp['title']) ?>">حذف</button></div></td>
               </tr>
             <?php endforeach; ?>
           </tbody>

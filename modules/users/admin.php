@@ -135,7 +135,7 @@ fi_admin_shell_start(
             </div>
           <?php else: ?>
             <div class="fi-table-wrap">
-              <table class="fi-table fi-zebra">
+              <table class="fi-table fi-zebra" id="fiUsersTable" data-fi-paginate="10">
                 <thead>
                   <tr>
                     <th>شماره سفارش</th>
@@ -167,20 +167,25 @@ fi_admin_shell_start(
 
         <!-- Left: Contact Info + Admin Note -->
         <aside class="fi-card fi-stack-sm">
-          <h3 class="fi-card-title">اطلاعات تماس</h3>
-          <div class="fi-switch-list">
-            <div class="fi-switch-item">
-              <div class="fi-switch-meta">
-                <span>شماره موبایل</span>
-                <strong dir="ltr"><?= $e($viewUser['mobile'] ?: 'ثبت نشده') ?></strong>
-              </div>
+          <h3 class="fi-card-title">اطلاعات تماس و ویرایش پروفایل</h3>
+          <form id="userEditProfileForm" class="fi-stack-sm">
+            <input type="hidden" name="user_id" value="<?= $e($viewUser['id']) ?>">
+            <label class="fi-field fi-m-0">
+              <span>نام و نام خانوادگی</span>
+              <input type="text" name="name" class="fi-input" maxlength="120" required value="<?= $e($viewUser['name'] ?? '') ?>">
+            </label>
+            <label class="fi-field fi-m-0">
+              <span>شماره موبایل</span>
+              <input type="text" name="mobile" class="fi-input fi-dir-ltr" dir="ltr" maxlength="32" value="<?= $e($viewUser['mobile'] ?? '') ?>" placeholder="0912...">
+            </label>
+            <label class="fi-field fi-m-0">
+              <span>نشانی ایمیل</span>
+              <input type="email" name="email" class="fi-input fi-dir-ltr" dir="ltr" maxlength="160" value="<?= $e($viewUser['email'] ?? '') ?>" placeholder="user@example.com">
+            </label>
+            <div class="fi-form-actions">
+              <button type="submit" class="fi-btn fi-btn--primary fi-btn--sm">ذخیره اطلاعات کاربر</button>
             </div>
-            <div class="fi-switch-item">
-              <div class="fi-switch-meta">
-                <span>نشانی ایمیل</span>
-                <strong dir="ltr"><?= $e($viewUser['email'] ?: 'ثبت نشده') ?></strong>
-              </div>
-            </div>
+          </form>
             <?php if (!empty($viewUser['bio'])): ?>
               <div class="fi-switch-item">
                 <div class="fi-switch-meta">
@@ -543,6 +548,16 @@ fi_admin_shell_start(
       try { await api({ action: 'admin_delete_user', user_id: btn.dataset.deleteUser }); location.reload(); }
       catch (err) { show(err.message, true); }
     }));
-  })();
+  
+  document.getElementById('userEditProfileForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.currentTarget).entries());
+    try {
+      const r = await api({ action: 'admin_update_user', ...d });
+      show(r.message || 'اطلاعات کاربر ذخیره شد.');
+      setTimeout(() => location.reload(), 450);
+    } catch (err) { show(err.message, true); }
+  });
+})();
 </script>
 <?php fi_admin_shell_end(); ?>

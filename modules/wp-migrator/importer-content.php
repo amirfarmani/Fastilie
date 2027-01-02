@@ -63,6 +63,38 @@ function fi_wpm_import_post(array $item, array &$job, string $root = FASTILIE_RO
       }
     }
     if ($existsLive) {
+      // Heal missing cover or unrewritten WP media URLs on already-imported post
+      $healedCover = fi_wpm_resolve_media_url($siteHash, $item['featured_media_id'] ?? '', $root);
+      $healMap = is_array($job['url_map'] ?? null) ? $job['url_map'] : [];
+      if ($siteHash !== '' && function_exists('fi_wpm_map_list')) {
+        foreach (fi_wpm_map_list($siteHash, 'media', $root) as $mRow) {
+          $su = trim((string)($mRow['extra']['source_url'] ?? ''));
+          $nu = trim((string)($mRow['extra']['url'] ?? ''));
+          if ($su !== '' && $nu !== '' && !isset($healMap[$su])) $healMap[$su] = $nu;
+        }
+      }
+      if (($healedCover !== '' || $healMap) && function_exists('fi_blog_data_read') && function_exists('fi_blog_data_write')) {
+        $bData = fi_blog_data_read($root);
+        $bChanged = false;
+        foreach ($bData['posts'] as $bIdx => $bPost) {
+          if (!is_array($bPost) || (string)($bPost['id'] ?? '') !== $mappedFid) continue;
+          if ($healedCover !== '' && trim((string)($bPost['cover'] ?? '')) === '') {
+            $bData['posts'][$bIdx]['cover'] = $healedCover;
+            $bChanged = true;
+          }
+          if ($healMap && !empty($bPost['content']) && is_string($bPost['content'])) {
+            $rew = fi_wpm_rewrite_media_urls($bPost['content'], $healMap);
+            if ($rew !== $bPost['content']) {
+              $bData['posts'][$bIdx]['content'] = $rew;
+              $bChanged = true;
+            }
+          }
+          break;
+        }
+        if ($bChanged) {
+          fi_blog_data_write($bData, $root);
+        }
+      }
       return ['status' => 'skipped', 'fastilie_id' => $mappedFid];
     }
   }

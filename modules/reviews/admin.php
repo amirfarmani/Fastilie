@@ -71,6 +71,7 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
     <?php if (!$items): ?>
       <p class="fi-muted-sm">دیدگاهی در این بخش وجود ندارد.</p>
     <?php else: ?>
+      <div id="reviewsList" data-fi-paginate="10" data-fi-row=".rv-item">
       <?php foreach ($items as $r):
         $st = (string)($r['status'] ?? 'pending');
         $hasReply = trim((string)($r['admin_reply'] ?? '')) !== '';
@@ -83,13 +84,15 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
             <?php if (!empty($r['verified_buyer'])): ?><span class="rv-pill ok">خریدار واقعی ✓</span><?php endif; ?>
             <span class="rv-pill <?= $st === 'approved' ? 'ok' : 'warn' ?>"><?= $e($statusLabels[$st] ?? $st) ?></span>
           </div>
-          <p class="fi-rv-body"><?= nl2br($e($r['body'])) ?></p>
+          <p class="fi-rv-body" data-rv-body="<?= (int)$r['id'] ?>"><?= nl2br($e($r['body'])) ?></p>
+          <textarea class="fi-textarea rv-edit-body" data-edit-body="<?= (int)$r['id'] ?>" hidden><?= $e($r['body']) ?></textarea>
           <textarea class="rv-reply" data-id="<?= (int)$r['id'] ?>" placeholder="پاسخ مدیر (اختیاری)..." <?= $hasReply ? '' : 'hidden' ?>><?= $e($r['admin_reply'] ?? '') ?></textarea>
           <div class="rv-actions">
             <?php if ($st !== 'approved'): ?>
               <button type="button" class="fi-btn fi-btn--primary fi-btn--sm mod-btn" data-id="<?= (int)$r['id'] ?>" data-status="approved"><?= fi_icon('check-circle', 14) ?><span>تأیید و انتشار</span></button>
             <?php endif; ?>
             <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm rv-reply-toggle" data-id="<?= (int)$r['id'] ?>"><?= $hasReply ? 'ذخیره پاسخ' : 'پاسخ مدیر' ?></button>
+            <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm rv-edit-toggle" data-id="<?= (int)$r['id'] ?>">ویرایش متن</button>
             <?php if ($st !== 'rejected'): ?>
               <button type="button" class="fi-btn fi-btn--secondary fi-btn--sm mod-btn" data-id="<?= (int)$r['id'] ?>" data-status="rejected">رد دیدگاه</button>
             <?php endif; ?>
@@ -97,6 +100,7 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
           </div>
         </article>
       <?php endforeach; ?>
+      </div>
     <?php endif; ?>
   </section>
 </div>
@@ -149,6 +153,28 @@ fi_admin_shell_start('دیدگاه‌ها و امتیازدهی', 'reviews', ['s
       await api({ action: 'moderate', id: Number(c.dataset.rvId), status: 'approved' });
     }
     location.reload();
+  });
+
+  document.querySelectorAll('.rv-edit-toggle').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = Number(btn.dataset.id);
+      const ta = document.querySelector(`.rv-edit-body[data-edit-body="${id}"]`);
+      const p = document.querySelector(`.fi-rv-body[data-rv-body="${id}"]`);
+      if (!ta) return;
+      if (ta.hidden) {
+        ta.hidden = false;
+        if (p) p.hidden = true;
+        ta.focus();
+        btn.textContent = 'ذخیره متن';
+        return;
+      }
+      const nextBody = (ta.value || '').trim();
+      if (!nextBody) { show('متن دیدگاه نمی‌تواند خالی باشد.', true); return; }
+      try {
+        await call({ action: 'moderate', id, body: nextBody });
+        location.reload();
+      } catch (e) { show(e.message, true); }
+    });
   });
 })();
 </script>

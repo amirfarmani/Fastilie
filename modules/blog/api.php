@@ -44,12 +44,45 @@ $cleanTags = static function ($raw): array {
 };
 
 try {
+  $pendingRedirects = [];
+  $customMessage = null;
   if ($action === 'save_settings') {
     if (function_exists('fi_admin_can') && !fi_admin_can('site')) fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'تغییر تنظیمات وبلاگ فقط برای مالک یا مدیر کل مجاز است.'], 403);
+    $oldPMode = fi_blog_valid_permalink_mode((string)($data['permalink_mode'] ?? 'prefix'));
     $data['title'] = $cleanText($input['title'] ?? 'وبلاگ', 160);
     $data['description'] = $cleanText($input['description'] ?? '', 500);
+    $newPMode = $oldPMode;
     if (isset($input['permalink_mode'])) {
-      $data['permalink_mode'] = fi_blog_valid_permalink_mode((string)$input['permalink_mode']);
+      $newPMode = fi_blog_valid_permalink_mode((string)$input['permalink_mode']);
+      $data['permalink_mode'] = $newPMode;
+    }
+    $autoRedirects = array_key_exists('auto_redirects', $input)
+      ? filter_var($input['auto_redirects'], FILTER_VALIDATE_BOOLEAN)
+      : false;
+    if ($autoRedirects) {
+      $catSlugMap = fi_blog_category_slug_map($data);
+      foreach ((array)($data['posts'] ?? []) as $p) {
+        if (!is_array($p) || ($p['status'] ?? '') !== 'published') continue;
+        $postForPath = $p;
+        if (empty($postForPath['category_slug']) && !empty($postForPath['category']) && isset($catSlugMap[$postForPath['category']])) {
+          $postForPath['category_slug'] = $catSlugMap[$postForPath['category']];
+        }
+        $newPath = fi_blog_post_path($postForPath, $newPMode, FASTILIE_ROOT, false);
+        if ($newPath === '') continue;
+        if ($newPMode !== $oldPMode) {
+          $oldPath = fi_blog_post_path($postForPath, $oldPMode, FASTILIE_ROOT, false);
+          if ($oldPath !== '' && rtrim($oldPath, '/') !== rtrim($newPath, '/')) {
+            $pendingRedirects[] = ['from' => $oldPath, 'to' => $newPath];
+          }
+        }
+        $srcPath = trim((string)($p['source_path'] ?? ''));
+        if ($srcPath !== '') {
+          $srcPathClean = '/' . ltrim(explode('?', $srcPath, 2)[0], '/');
+          if ($srcPathClean !== '/' && rtrim($srcPathClean, '/') !== rtrim($newPath, '/')) {
+            $pendingRedirects[] = ['from' => $srcPathClean, 'to' => $newPath];
+          }
+        }
+      }
     }
   } elseif ($action === 'save_template') {
     if (function_exists('fi_admin_can') && !fi_admin_can('site')) fi_json(['ok' => false, 'error' => 'forbidden', 'message' => 'تغییر قالب وبلاگ فقط برای مالک یا مدیر کل مجاز است.'], 403);
@@ -105,6 +138,8 @@ try {
     }
     $cover = $cleanText($input['cover'] ?? '', 1000);
     $category = $cleanText($input['category'] ?? '', 80);
+    $catSlugMapNow = fi_blog_category_slug_map($data);
+    $resolvedCatSlug = ($category !== '' && isset($catSlugMapNow[$category])) ? $catSlugMapNow[$category] : '';
     $tags = $cleanTags($input['tags'] ?? []);
     $metaTitle = $cleanText($input['meta_title'] ?? '', 180);
     $metaDesc = $cleanText($input['meta_description'] ?? '', 360);
@@ -130,6 +165,7 @@ try {
           'body' => $body,
           'cover' => $cover,
           'category' => $category,
+          'category_slug' => $resolvedCatSlug,
           'tags' => $tags,
           'meta_title' => $metaTitle,
           'meta_description' => $metaDesc,
@@ -160,6 +196,7 @@ try {
         'body' => $body,
         'cover' => $cover,
         'category' => $category,
+        'category_slug' => $resolvedCatSlug,
         'tags' => $tags,
         'meta_title' => $metaTitle,
         'meta_description' => $metaDesc,
@@ -187,17 +224,131 @@ try {
   } elseif ($action === 'save_category') {
     $cat = $cleanText($input['name'] ?? '', 80);
     if ($cat === '') fi_json(['ok' => false, 'error' => 'invalid_category'], 422);
+    $rawSlug = trim((string)($input['slug'] ?? ''));
+    $catSlug = '';
+    if ($rawSlug !== '') {
+      $catSlug = fi_blog_slugify_segment($rawSlug);
+      if ($catSlug === '') fi_json(['ok' => false, 'error' => 'invalid_category_slug', 'message' => 'اسلاگ دسته‌بندی معتبر نیست (فقط حروف، عدد و خط تیره).'], 422);
+    }
     $cats = array_values(array_unique(array_filter(array_map('strval', (array)($data['categories'] ?? [])))));
     if (!in_array($cat, $cats, true)) $cats[] = $cat;
     $data['categories'] = $cats;
+    if (!isset($data['category_slugs']) || !is_array($data['category_slugs'])) $data['category_slugs'] = [];
+    if ($catSlug !== '') {
+      $data['category_slugs'][$cat] = $catSlug;
+    }
     fi_blog_data_write($data, FASTILIE_ROOT);
-    fi_json(['ok' => true, 'categories' => $cats]);
+    fi_json(['ok' => true, 'categories' => $cats, 'category_slugs' => fi_blog_category_slug_map($data)]);
+  } elseif ($action === 'rename_category') {
+    $oldName = $cleanText($input['old_name'] ?? '', 80);
+    $newName = $cleanText($input['new_name'] ?? '', 80);
+    if ($oldName === '' || $newName === '') {
+      fi_json(['ok' => false, 'error' => 'invalid_category', 'message' => 'نام دسته‌بندی نمی‌تواند خالی باشد.'], 422);
+    }
+    $rawSlug = trim((string)($input['slug'] ?? ''));
+    $newSlug = '';
+    if ($rawSlug !== '') {
+      $newSlug = fi_blog_slugify_segment($rawSlug);
+      if ($newSlug === '') {
+        fi_json(['ok' => false, 'error' => 'invalid_category_slug', 'message' => 'اسلاگ دسته‌بندی معتبر نیست (فقط حروف، عدد و خط تیره مجاز است).'], 422);
+      }
+    }
+    $autoRedirects = array_key_exists('auto_redirects', $input)
+      ? filter_var($input['auto_redirects'], FILTER_VALIDATE_BOOLEAN)
+      : true;
+    $curPMode = fi_blog_valid_permalink_mode((string)($data['permalink_mode'] ?? 'prefix'));
+    $oldCatSlugMap = fi_blog_category_slug_map($data);
+
+    $cats = [];
+    $replaced = false;
+    foreach ((array)($data['categories'] ?? []) as $c) {
+      $cs = trim((string)$c);
+      if ($cs === '') continue;
+      if ($cs === $oldName) {
+        if (!in_array($newName, $cats, true)) $cats[] = $newName;
+        $replaced = true;
+      } else {
+        if (!in_array($cs, $cats, true)) $cats[] = $cs;
+      }
+    }
+    if (!$replaced && !in_array($newName, $cats, true)) {
+      $cats[] = $newName;
+    }
+    $data['categories'] = $cats;
+
+    if (!isset($data['category_slugs']) || !is_array($data['category_slugs'])) $data['category_slugs'] = [];
+    if ($oldName !== $newName) {
+      unset($data['category_slugs'][$oldName]);
+    }
+    if ($newSlug !== '') {
+      $data['category_slugs'][$newName] = $newSlug;
+    } else {
+      unset($data['category_slugs'][$newName]);
+    }
+
+    $updatedPosts = 0;
+    $catRedirects = [];
+    foreach ($data['posts'] as &$p) {
+      if (!is_array($p) || trim((string)($p['category'] ?? '')) !== $oldName) continue;
+      $oldPostCopy = $p;
+      if (empty($oldPostCopy['category_slug']) && isset($oldCatSlugMap[$oldName])) {
+        $oldPostCopy['category_slug'] = $oldCatSlugMap[$oldName];
+      }
+      $oldPostPath = (($p['status'] ?? '') === 'published') ? fi_blog_post_path($oldPostCopy, $curPMode, FASTILIE_ROOT, false) : '';
+
+      $p['category'] = $newName;
+      if ($newSlug !== '') {
+        $p['category_slug'] = $newSlug;
+      } else {
+        unset($p['category_slug']);
+      }
+      $updatedPosts++;
+
+      if ($autoRedirects && $oldPostPath !== '') {
+        $newPostPath = fi_blog_post_path($p, $curPMode, FASTILIE_ROOT, false);
+        if ($newPostPath !== '' && rtrim($oldPostPath, '/') !== rtrim($newPostPath, '/')) {
+          $catRedirects[] = ['from' => $oldPostPath, 'to' => $newPostPath];
+        }
+      }
+    }
+    unset($p);
+
+    if (!empty($data['generated_files']) || array_filter($data['posts'], fn($p) => ($p['status'] ?? '') === 'published')) {
+      $resCat = fi_blog_render_candidate($data, FASTILIE_ROOT);
+      if (empty($resCat['ok'])) fi_json($resCat, 409);
+      if (is_array($resCat['data'] ?? null)) $data = $resCat['data'];
+    }
+    if (!fi_blog_data_write($data, FASTILIE_ROOT)) {
+      fi_json(['ok' => false, 'error' => 'storage_write_failed'], 500);
+    }
+    $redirectsCreated = $catRedirects ? fi_blog_register_redirects($catRedirects, FASTILIE_ROOT) : 0;
+    if (function_exists('fi_seo_build_sitemap')) {
+      fi_seo_build_sitemap(FASTILIE_ROOT);
+    }
+    $msg = 'دسته‌بندی «' . $newName . '» ذخیره شد';
+    if ($updatedPosts > 0) $msg .= ' و ' . $updatedPosts . ' مقاله به‌روزرسانی شد';
+    if ($redirectsCreated > 0) $msg .= ' (' . $redirectsCreated . ' ریدایرکت ۳۰۱ ثبت شد)';
+    $msg .= '.';
+    fi_json([
+      'ok' => true,
+      'message' => $msg,
+      'categories' => $cats,
+      'category_slugs' => fi_blog_category_slug_map($data),
+      'updated_posts' => $updatedPosts,
+      'redirects_created' => $redirectsCreated,
+    ]);
   } elseif ($action === 'delete_category') {
     $cat = $cleanText($input['name'] ?? '', 80);
     $cats = array_values(array_filter(array_map('strval', (array)($data['categories'] ?? [])), fn($x) => $x !== $cat));
     $data['categories'] = $cats;
+    if (isset($data['category_slugs']) && is_array($data['category_slugs'])) {
+      unset($data['category_slugs'][$cat]);
+    }
     foreach ($data['posts'] as &$p) {
-      if (($p['category'] ?? '') === $cat) $p['category'] = '';
+      if (($p['category'] ?? '') === $cat) {
+        $p['category'] = '';
+        unset($p['category_slug']);
+      }
     }
     unset($p);
     if (!empty($data['generated_files']) || array_filter($data['posts'], fn($p) => ($p['status'] ?? '') === 'published')) {
@@ -214,6 +365,39 @@ try {
     $data['tags'] = $allTags;
     fi_blog_data_write($data, FASTILIE_ROOT);
     fi_json(['ok' => true, 'tags' => $allTags]);
+  } elseif ($action === 'rename_tag') {
+    $oldTag = $cleanText($input['old_name'] ?? '', 50);
+    $newTag = $cleanText($input['new_name'] ?? '', 50);
+    if ($oldTag === '' || $newTag === '') fi_json(['ok' => false, 'error' => 'invalid_tag', 'message' => 'نام برچسب نمی‌تواند خالی باشد.'], 422);
+    $allTags = [];
+    foreach ((array)($data['tags'] ?? []) as $t) {
+      $ts = trim((string)$t);
+      if ($ts === '') continue;
+      $mapped = ($ts === $oldTag) ? $newTag : $ts;
+      if (!in_array($mapped, $allTags, true)) $allTags[] = $mapped;
+    }
+    if (!in_array($newTag, $allTags, true)) $allTags[] = $newTag;
+    $data['tags'] = $allTags;
+    $updatedPosts = 0;
+    foreach ($data['posts'] as &$p) {
+      if (!is_array($p['tags'] ?? null)) continue;
+      $changed = false;
+      $next = [];
+      foreach ($p['tags'] as $pt) {
+        $pts = trim((string)$pt);
+        if ($pts === '') continue;
+        if ($pts === $oldTag) { $pts = $newTag; $changed = true; }
+        if (!in_array($pts, $next, true)) $next[] = $pts;
+      }
+      if ($changed) { $p['tags'] = $next; $updatedPosts++; }
+    }
+    unset($p);
+    if ($updatedPosts > 0 && (!empty($data['generated_files']) || array_filter($data['posts'], fn($p) => ($p['status'] ?? '') === 'published'))) {
+      $resTag = fi_blog_render_candidate($data, FASTILIE_ROOT);
+      if (!empty($resTag['ok']) && is_array($resTag['data'] ?? null)) $data = $resTag['data'];
+    }
+    fi_blog_data_write($data, FASTILIE_ROOT);
+    fi_json(['ok' => true, 'tags' => $allTags, 'updated_posts' => $updatedPosts, 'message' => 'برچسب به «' . $newTag . '» تغییر یافت' . ($updatedPosts > 0 ? ' (' . $updatedPosts . ' مقاله به‌روز شد).' : '.')]);
   } elseif ($action === 'delete_tag') {
     $tag = $cleanText($input['name'] ?? '', 50);
     $allTags = array_values(array_filter(array_map('strval', (array)($data['tags'] ?? [])), fn($x) => $x !== $tag));
@@ -251,14 +435,32 @@ try {
       if (is_file($blogBaseDir . '/.fastilie-generated')) fi_blog_render_candidate($original, FASTILIE_ROOT);
     fi_json(['ok' => false, 'error' => 'storage_write_failed'], 500);
   }
+  $redirectsCreated = 0;
+  if ($pendingRedirects) {
+    $redirectsCreated = fi_blog_register_redirects($pendingRedirects, FASTILIE_ROOT);
+  }
+  if ($action === 'save_settings') {
+    if (function_exists('fi_seo_build_sitemap')) {
+      fi_seo_build_sitemap(FASTILIE_ROOT);
+    }
+    $customMessage = 'تنظیمات وبلاگ ذخیره و ' . $publishedCount . ' مقاله منتشر بازسازی شد';
+    if ($redirectsCreated > 0) {
+      $customMessage .= ' (' . $redirectsCreated . ' ریدایرکت ۳۰۱ ثبت شد)';
+    }
+    $customMessage .= '.';
+  }
   $resp = [
     'ok' => true,
-    'message' => 'ذخیره شد',
+    'message' => $customMessage ?? 'ذخیره شد',
     'published_url' => (function_exists('fi_route_path') ? fi_route_path('blog', '', FASTILIE_ROOT) : '/blog/'),
     'posts' => count($data['posts']),
     'published_posts' => $publishedCount,
+    'redirects_created' => $redirectsCreated,
   ];
-  if (isset($savedPost) && is_array($savedPost)) $resp['post'] = $savedPost;
+  if (isset($savedPost) && is_array($savedPost)) {
+    $resp['post'] = $savedPost;
+    $resp['post_url'] = fi_blog_post_path($savedPost, (string)($data['permalink_mode'] ?? 'prefix'), FASTILIE_ROOT, true);
+  }
   fi_json($resp);
 } catch (InvalidArgumentException $ex) {
   fi_json(['ok' => false, 'error' => $ex->getMessage()], 422);

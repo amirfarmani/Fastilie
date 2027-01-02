@@ -50,7 +50,7 @@ fi_admin_shell_start('بنرها، اسلایدرها و کمپین‌ها', 'ca
       </div>
     <?php else: ?>
       <div class="fi-table-wrap">
-        <table class="fi-table fi-zebra">
+        <table class="fi-table fi-zebra" id="fiCampaignsTable" data-fi-paginate="10">
           <thead>
             <tr>
               <th class="fi-col-70">پیش‌نمایش</th>

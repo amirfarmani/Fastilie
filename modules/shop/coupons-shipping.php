@@ -195,5 +195,17 @@ function fi_shop_shipping_save(array $in, string $root = FASTILIE_ROOT): array {
   return ['ok' => true, 'message' => 'روش ارسال ذخیره شد.'];
 }
 
+function fi_shop_shipping_delete(int $id, string $root = FASTILIE_ROOT): array {
+  if ($id <= 0) return ['ok' => false, 'error' => 'invalid_id', 'message' => 'شناسه روش ارسال معتبر نیست.'];
+  fi_shop_init_schema($root);
+  $pdo = fi_db_pdo($root);
+  if (!$pdo) return ['ok' => false, 'error' => 'db_unavailable', 'message' => 'دیتابیس در دسترس نیست.'];
+  $t = fi_db_table('shop_shipping', $root);
+  $st = $pdo->prepare("DELETE FROM {$t} WHERE id = :id");
+  $st->execute([':id' => $id]);
+  if ($st->rowCount() === 0) return ['ok' => false, 'error' => 'not_found', 'message' => 'روش ارسال مورد نظر یافت نشد.'];
+  return ['ok' => true, 'message' => 'روش ارسال حذف شد.'];
+}
+
 /* ==================== SERVER-SIDE CART ENGINE ==================== */
 

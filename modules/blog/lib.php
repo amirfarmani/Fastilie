@@ -89,6 +89,7 @@ function fi_blog_data_read(string $root = FASTILIE_ROOT): array {
   if (!isset($meta['description']) || !is_string($meta['description'])) $meta['description'] = 'آخرین نوشته‌ها و مطالب';
   if (!isset($meta['generated_files']) || !is_array($meta['generated_files'])) $meta['generated_files'] = [];
   if (!isset($meta['generated_root_files']) || !is_array($meta['generated_root_files'])) $meta['generated_root_files'] = [];
+  if (!isset($meta['category_slugs']) || !is_array($meta['category_slugs'])) $meta['category_slugs'] = [];
   $meta['permalink_mode'] = fi_blog_valid_permalink_mode((string)($meta['permalink_mode'] ?? 'prefix'));
   return $meta;
 }
@@ -98,18 +99,107 @@ function fi_blog_valid_permalink_mode(string $mode): string {
   return in_array($m, ['prefix', 'root', 'category'], true) ? $m : 'prefix';
 }
 
-function fi_blog_category_slug(array $post): string {
+function fi_blog_slugify_segment(string $raw): string {
+  $s = trim($raw);
+  if ($s === '') return '';
+  if (str_contains($s, '%')) {
+    $dec = rawurldecode($s);
+    if (mb_check_encoding($dec, 'UTF-8')) $s = trim($dec);
+  }
+  $s = (string)preg_replace('/[\s_]+/u', '-', $s);
+  $s = (string)preg_replace('/[^\p{L}\p{N}\x{200C}\-]+/u', '', $s);
+  $s = (string)preg_replace('/-+/u', '-', $s);
+  $s = trim($s, "-\xE2\x80\x8C");
+  $s = fi_blog_normalize_slug($s);
+  return fi_blog_valid_slug($s) ? $s : '';
+}
+
+function fi_blog_category_slug_map(array $data): array {
+  $out = [];
+  foreach ((array)($data['category_slugs'] ?? []) as $k => $v) {
+    $name = trim((string)$k);
+    $slug = fi_blog_slugify_segment((string)$v);
+    if ($name !== '' && $slug !== '') $out[$name] = $slug;
+  }
+  foreach ((array)($data['posts'] ?? []) as $p) {
+    if (!is_array($p)) continue;
+    $name = trim((string)($p['category'] ?? ''));
+    if ($name === '' || isset($out[$name])) continue;
+    $ps = fi_blog_slugify_segment((string)($p['category_slug'] ?? ''));
+    if ($ps !== '') $out[$name] = $ps;
+  }
+  return $out;
+}
+
+function fi_blog_category_slug(array $post, array $catSlugMap = []): string {
   $raw = trim((string)($post['category_slug'] ?? ''));
   if ($raw !== '') {
-    $norm = fi_blog_normalize_slug($raw);
-    if (fi_blog_valid_slug($norm)) return $norm;
+    $norm = fi_blog_slugify_segment($raw);
+    if ($norm !== '') return $norm;
   }
   $cat = trim((string)($post['category'] ?? ''));
   if ($cat !== '') {
-    $norm = fi_blog_normalize_slug($cat);
-    if (fi_blog_valid_slug($norm)) return $norm;
+    if (isset($catSlugMap[$cat]) && $catSlugMap[$cat] !== '') {
+      $mapped = fi_blog_slugify_segment((string)$catSlugMap[$cat]);
+      if ($mapped !== '') return $mapped;
+    }
+    $norm = fi_blog_slugify_segment($cat);
+    if ($norm !== '') return $norm;
   }
   return '';
+}
+
+/**
+ * Register 301 redirects cleanly via core SEO redirect storage (deduplicated & loop-safe).
+ * @param array<int, array{from:string,to:string}> $pairs
+ */
+function fi_blog_register_redirects(array $pairs, string $root = FASTILIE_ROOT): int {
+  if (!$pairs || !function_exists('fi_seo_read') || !function_exists('fi_seo_save_redirects')) {
+    return 0;
+  }
+  $seoState = fi_seo_read($root);
+  $existing = is_array($seoState['redirects'] ?? null) ? $seoState['redirects'] : [];
+  $canonKey = static function (string $u): string {
+    return function_exists('fi_seo_redirect_canonical_key')
+      ? fi_seo_redirect_canonical_key($u)
+      : strtolower(rtrim($u, '/'));
+  };
+  $byFrom = [];
+  foreach ($existing as $r) {
+    $f = (string)($r['from'] ?? '');
+    if ($f !== '') $byFrom[$canonKey($f)] = $r;
+  }
+  $changed = 0;
+  foreach ($pairs as $pair) {
+    $rawFrom = trim((string)($pair['from'] ?? ''));
+    $rawTo = trim((string)($pair['to'] ?? ''));
+    if ($rawFrom === '' || $rawTo === '') continue;
+    $normFrom = function_exists('fi_seo_normalize_redirect_from') ? fi_seo_normalize_redirect_from($rawFrom) : $rawFrom;
+    $normTo = function_exists('fi_seo_normalize_redirect_to') ? fi_seo_normalize_redirect_to($rawTo) : $rawTo;
+    if ($normFrom === null || $normTo === null || $normFrom === $normTo || $canonKey($normFrom) === $canonKey($normTo)) {
+      continue;
+    }
+    $fk = $canonKey($normFrom);
+    $prev = $byFrom[$fk] ?? null;
+    if ($prev !== null && ($prev['to'] ?? '') === $normTo && (int)($prev['code'] ?? 301) === 301) {
+      continue;
+    }
+    $byFrom[$fk] = ['from' => $normFrom, 'to' => $normTo, 'code' => 301];
+    if (function_exists('fi_seo_detect_redirect_loop')) {
+      $chk = fi_seo_detect_redirect_loop(array_values($byFrom));
+      if (!empty($chk['has_loop'])) {
+        if ($prev !== null) $byFrom[$fk] = $prev;
+        else unset($byFrom[$fk]);
+        continue;
+      }
+    }
+    $changed++;
+  }
+  if ($changed > 0) {
+    $saveRes = fi_seo_save_redirects(array_values($byFrom), $root);
+    if (empty($saveRes['ok'])) return 0;
+  }
+  return $changed;
 }
 
 function fi_blog_is_reserved_root_slug(string $slug, string $root = FASTILIE_ROOT): bool {

@@ -25,7 +25,8 @@ if ($method === 'GET') {
   if ($action === 'sync_state') {
     $latestRest = fi_wpm_sync_state_latest(FASTILIE_ROOT, 'rest');
     $latestAny = $latestRest ?? fi_wpm_sync_state_latest(FASTILIE_ROOT);
-    fi_json(['ok' => true, 'latest_rest' => $latestRest, 'latest' => $latestAny]);
+    $deltaHistory = fi_wpm_delta_history_read(FASTILIE_ROOT, 20);
+    fi_json(['ok' => true, 'latest_rest' => $latestRest, 'latest' => $latestAny, 'delta_history' => $deltaHistory]);
   }
   if ($action === 'elementor_prompt') {
     $slug = trim((string)($_GET['slug'] ?? ''));
@@ -210,6 +211,24 @@ if ($action === 'dry_run') {
   fi_json($res);
 }
 
+if ($action === 'create_backup') {
+  $jobId = trim((string)($in['job_id'] ?? ''));
+  $res = fi_wpm_create_pre_migration_backup(FASTILIE_ROOT);
+  if (!$res['ok']) {
+    fi_json($res, 500);
+  }
+  if ($jobId !== '') {
+    $job = fi_wpm_job_read($jobId, FASTILIE_ROOT);
+    if (is_array($job)) {
+      $job['pre_migration_backup'] = $res['backup_id'];
+      $job['logs'][] = (string)$res['message'];
+      $job['logs'] = array_slice($job['logs'], -200);
+      fi_wpm_job_write($jobId, $job, FASTILIE_ROOT);
+    }
+  }
+  fi_json($res);
+}
+
 if ($action === 'run_batch') {
   $jobId = trim((string)($in['job_id'] ?? ''));
   $retry = !empty($in['retry_failed']);
@@ -223,6 +242,24 @@ if ($action === 'run_batch') {
 if ($action === 'clear_connection') {
   fi_wpm_conn_clear(FASTILIE_ROOT);
   fi_json(['ok' => true]);
+}
+
+if ($action === 'delete_job') {
+  $jid = trim((string)($in['job_id'] ?? ''));
+  if ($jid === '' || !preg_match('/^[a-zA-Z0-9_\-]{6,64}$/', $jid)) {
+    fi_json(['ok' => false, 'error' => 'invalid_job_id', 'message' => 'شناسه گزارش معتبر نیست.'], 422);
+  }
+  $jobDir = fi_wpm_jobs_dir(FASTILIE_ROOT) . '/' . $jid;
+  if (!is_dir($jobDir)) {
+    fi_json(['ok' => false, 'error' => 'job_not_found', 'message' => 'گزارش مورد نظر یافت نشد.'], 404);
+  }
+  $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($jobDir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+  foreach ($it as $f) {
+    if ($f->isDir()) @rmdir($f->getPathname());
+    else @unlink($f->getPathname());
+  }
+  @rmdir($jobDir);
+  fi_json(['ok' => true, 'message' => 'رکورد مهاجرت از تاریخچه حذف شد.']);
 }
 
 if ($action === 'delta_sync') {
@@ -258,6 +295,16 @@ if ($action === 'delta_sync') {
     'site_hash' => fi_wpm_site_hash((string)$manifest['site_url']),
     'manifest' => $manifest, 'currency_info' => $currInfo,
     'rest_url' => rtrim($siteUrl, '/'), 'rest_token' => $token, 'updated_after' => $validAfter,
+    'is_delta' => true,
+  ], FASTILIE_ROOT);
+  fi_wpm_delta_history_upsert([
+    'job_id' => $job['job_id'],
+    'site_url' => (string)$manifest['site_url'],
+    'started_at' => gmdate('Y-m-d\TH:i:s\Z'),
+    'updated_after' => $validAfter,
+    'scope' => 'محصولات، سفارش‌ها، مشتریان و نوشته‌ها',
+    'synced_count' => 0,
+    'status' => 'running',
   ], FASTILIE_ROOT);
   $deltaEntities = ['media', 'products', 'customers', 'orders', 'posts', 'comments', 'reviews'];
   $dry = fi_wpm_dry_run($job['job_id'], $deltaEntities, 'update', 'draft', FASTILIE_ROOT, ['convert_currency' => (bool)$currInfo['mismatch']]);

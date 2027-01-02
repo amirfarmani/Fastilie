@@ -390,4 +390,15 @@
       }
     });
   });
+
+  document.querySelectorAll('.del-ship-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const title = btn.dataset.title || '';
+      if (!(await askConfirm(`روش ارسال «${title}» حذف شود؟`, { confirmText: 'بله، حذف شود', danger: true }))) return;
+      try {
+        await apiPost({ action: 'delete_shipping', id: Number(btn.dataset.id) });
+        location.reload();
+      } catch (err) { showMsg(err.message, true); }
+    });
+  });
 })();

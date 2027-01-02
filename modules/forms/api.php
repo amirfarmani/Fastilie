@@ -98,4 +98,25 @@ if ($action === 'save_settings') {
   fi_json($res, !empty($res['ok']) ? 200 : 422);
 }
 
+if ($action === 'rename_form') {
+  $slug = trim((string)($in['form'] ?? ''));
+  $title = mb_substr(trim((string)($in['title'] ?? '')), 0, 80);
+  if ($slug === '' || !preg_match('/^[a-z0-9_-]{1,60}$/i', $slug) || $title === '') {
+    fi_json(['ok' => false, 'error' => 'invalid_form_title', 'message' => 'نام نمایشی فرم معتبر نیست.'], 422);
+  }
+  $cur = fi_forms_settings_read(FASTILIE_ROOT);
+  if (!is_array($cur['form_titles'] ?? null)) $cur['form_titles'] = [];
+  $cur['form_titles'][strtolower($slug)] = $title;
+  $dir = fi_module_data_dir('forms', FASTILIE_ROOT);
+  $path = $dir . '/settings.json';
+  $tmp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
+  $enc = json_encode($cur, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+  if ($enc === false || @file_put_contents($tmp, $enc, LOCK_EX) === false || !@rename($tmp, $path)) {
+    @unlink($tmp);
+    fi_json(['ok' => false, 'error' => 'write_failed', 'message' => 'ذخیره نام فرم ناموفق بود.'], 500);
+  }
+  @chmod($path, 0600);
+  fi_json(['ok' => true, 'title' => $title, 'message' => 'نام نمایشی فرم ذخیره شد.']);
+}
+
 fi_json(['ok' => false, 'error' => 'unknown_action'], 400);
